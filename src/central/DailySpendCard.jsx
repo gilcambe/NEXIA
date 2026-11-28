@@ -117,11 +117,6 @@ const DailySpendCard = () => {
                 {isTest && (
                   <span className="text-sky-700 bg-sky-50 border border-sky-200 text-xs font-semibold px-2 py-0.5 rounded-full">Modo de teste</span>
                 )}
-                {pct > 70 && (
-                  <span className={pct > 90 ? 'text-red-600 text-xs font-semibold' : 'text-amber-600 text-xs font-semibold'}>
-                    {pct > 90 ? 'Acima de 90%' : 'Acima de 70%'}
-                  </span>
-                )}
               </span>
             </div>
             <div
