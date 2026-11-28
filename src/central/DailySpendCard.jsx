@@ -1,6 +1,6 @@
 import React from 'react';
 import { utilBarColor } from './utilBarColor';
-import { api } from '../services/api';
+import { getUsage } from './api';
 
 /**
  * Percentual de uso do limite gratuito de um provedor.
@@ -29,8 +29,8 @@ const DailySpendCard = () => {
     let cancelado = false;
     const fetchUsage = async () => {
       try {
-        // /api/usage (parte 2) devolve { providers: [...] } com uso e limite grátis por IA.
-        const resp = await api.usage();
+        // getUsage (parte 2) consulta /api/usage e devolve { providers: [...] } com uso e limite grátis por IA.
+        const resp = await getUsage();
         if (cancelado) return;
         if (resp.error || !resp.data) {
           console.error('Falha ao consultar /api/usage:', resp.error);
