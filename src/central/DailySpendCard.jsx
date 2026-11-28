@@ -98,44 +98,28 @@ const DailySpendCard = () => {
   return (
     <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.06)] p-5">
       <h2 className="font-semibold text-slate-900 mb-4">Gasto de hoje</h2>
-              <p className="text-slate-500 text-xs mb-3">
-          Uso do limite grátis de cada IA (dados da matriz): amarelo acima de 70%, vermelho acima de 90%. Provedor sem limite informado fica em 0%.
-        </p>
-        <span className="sr-only" aria-live="polite">
-          {status === 'ready' ? `Uso de ${usageData.length} provedores carregado.` : ''}
-        </span>
+      <p className="text-slate-500 text-xs mb-3">
+        Uso do limite grátis de cada IA (dados da matriz): amarelo acima de 70%, vermelho acima de 90%.
+      </p>
       <div className="space-y-3">
         {usageData.map((provider) => {
           const pct = Number(percentual(provider) ?? 0);
           const nome = provider?.name || provider?.provider || provider?.model || 'Provedor';
-          const isTest = provider.is_test === true || provider.mode === 'test';
           return (
           <div key={provider?.id || nome} className="space-y-1">
-            <div className="flex justify-between items-start gap-2 text-sm">
-              <span className="text-slate-700 font-medium break-words">
-                {nome}
-              </span>
-              <span className="flex flex-wrap justify-end items-center gap-1 shrink-0 text-right">
-                <span className="text-slate-500">{Math.round(pct)}% do limite grátis</span>
-                {isTest && (
-                  <span className="text-sky-700 bg-sky-50 border border-sky-200 text-xs font-semibold px-2 py-0.5 rounded-full">Modo de teste</span>
-                )}
-              </span>
+            <div className="flex justify-between text-sm">
+              <span className="text-slate-700 font-medium">{nome}</span>
+              <span className="text-slate-500">{Math.round(pct)}%</span>
             </div>
             <div
-              title={`${Math.round(pct)}% do limite grátis`}
-              className="relative h-3 rounded-full bg-slate-100 overflow-hidden mt-1"
-              data-provider={nome}
-              data-percent={Math.round(pct)}
+              className="relative h-2 rounded-full bg-slate-100 overflow-hidden"
               role="progressbar"
               aria-label={`Uso de ${nome}`}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(pct)}
-              aria-valuetext={`${Math.round(pct)}% do limite grátis`}
             >
               <div
-                aria-hidden="true"
                 className={`h-full rounded-full transition-all duration-300 ${utilBarColor(pct)}`}
                 style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
               ></div>
