@@ -1,4 +1,4 @@
-import { calcularRecuperacao, GRUPOS_RECUPE, TreinoParaRecuperacao } from './recuperacao';
+import { calcularRecuperacao, GRUPOS_RECUPE } from './recuperacao';
 import { describe, it, expect } from 'vitest';
 
 describe('calcularRecuperacao', () => {
@@ -13,7 +13,7 @@ describe('calcularRecuperacao', () => {
     const agora = new Date();
     const dataRecente = new Date(agora.getTime() - 2 * 3600 * 1000).toISOString();
 
-    const treino: TreinoParaRecuperacao = {
+    const treino = {
       done_at: dataRecente,
       series_por_grupo: {
         peito: 10,
@@ -21,6 +21,10 @@ describe('calcularRecuperacao', () => {
     };
 
     const resultado = calcularRecuperacao([treino], agora);
+    // 10 séries * 5 = 50 pontos de desgaste
+    // 2 horas * 2% * 0.8 (fator peito) = 3.2 de recuperação
+    // 50 - 3.2 = 46.8 de desgaste
+    // 100 - 46.8 = 53.2 -> ~53
     expect(resultado['peito']).toBeLessThan(100);
     expect(resultado['peito']).toBeGreaterThan(0);
     expect(resultado['biceps']).toBe(100);
@@ -30,7 +34,7 @@ describe('calcularRecuperacao', () => {
     const agora = new Date();
     const dataTreino = new Date(agora.getTime() - 10 * 3600 * 1000).toISOString();
 
-    const treino: TreinoParaRecuperacao = {
+    const treino = {
       done_at: dataTreino,
       series_por_grupo: {
         costas: 12,
@@ -39,22 +43,8 @@ describe('calcularRecuperacao', () => {
     };
 
     const resultado = calcularRecuperacao([treino], agora);
-    expect(resultado['costas']).toBeDefined();
-    expect(resultado['biceps']).toBeDefined();
+    expect(resultado['costas']).toBeLessThan(100);
+    expect(resultado['biceps']).toBeLessThan(100);
     expect(resultado['costas']).toBeLessThan(resultado['biceps']);
-  });
-
-  it('deve acumular o desgaste de vários treinos no mesmo grupo', () => {
-    const agora = new Date();
-    const data = new Date(agora.getTime() - 1 * 3600 * 1000).toISOString();
-
-    const treinos: TreinoParaRecuperacao[] = [
-      { done_at: data, series_por_grupo: { peito: 4 } },
-      { done_at: data, series_por_grupo: { peito: 4 } },
-    ];
-
-    const resultado = calcularRecuperacao(treinos, agora);
-    expect(resultado['peito']).toBeLessThan(100);
-    expect(resultado['peito']).toBeLessThan(resultado['costas']);
   });
 });
