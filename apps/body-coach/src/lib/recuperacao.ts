@@ -72,6 +72,12 @@ export function calcularRecuperacao(
 
       const desgasteRestante = Math.max(0, pontosDesgaste - recuperado);
       desgaste[g.id] = (desgaste[g.id] || 0) + desgasteRestante;
+    }ase * fator;
+
+      const recuperado = horasPassadas * taxaRecuperacaoHora;
+
+      const desgasteRestante = Math.max(0, pontosDesgaste - recuperado);
+      desgaste[g.id] = (desgaste[g.id] || 0) + desgasteRestante;
     }
   }
 
