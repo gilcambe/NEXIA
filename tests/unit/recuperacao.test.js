@@ -39,10 +39,10 @@ test('treino acabado de fazer deve reduzir pontos proporcionalmente às séries'
   ];
 
   const rec = calcularRecuperacao(treinos, agora);
-  // 4 series de peito * 8 = 32% de desgaste => 68% de recuperacao
-  assert.equal(rec.peito, 68);
-  // 3 series de triceps * 8 = 24% de desgaste => 76% de recuperacao
-  assert.equal(rec.triceps, 76);
+  // 4 series de peito * 5 = 20% de desgaste => 80% de recuperacao
+  assert.equal(rec.peito, 80);
+  // 3 series de triceps * 5 = 15% de desgaste => 85% de recuperacao
+  assert.equal(rec.triceps, 85);
   // Outros grupos sem treino recente ficam 100%
   assert.equal(rec.costas, 100);
   assert.equal(rec.quadriceps, 100);
@@ -56,7 +56,7 @@ test('após decorridas várias horas, a recuperação deve evoluir (~2%/h)', asy
   const treinos = [
     {
       done_at: dataTreino.toISOString(),
-      series_por_grupo: { biceps: 5 } // 5 * 8 = 40% desgaste inicial => 60%
+      series_por_grupo: { biceps: 5 } // 5 * 5 = 25% desgaste inicial => 75%
     }
   ];
 

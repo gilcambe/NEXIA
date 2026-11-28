@@ -53,7 +53,7 @@ export function calcularRecuperacao(
     if (isNaN(dataTreino.getTime())) continue;
 
     const horasPassadas = (agoraMs - dataTreino.getTime()) / (1000 * 60 * 60);
-    if (horasPassadas < 0) continue;
+    if (horasPassadas < 0 || horasPassadas > 96) continue;
 
     const seriesMap = extrairSeriesPorGrupo(t);
 
@@ -61,9 +61,9 @@ export function calcularRecuperacao(
       const numSeries = seriesMap[g.id] || 0;
       if (numSeries <= 0) continue;
 
-      // Cada série concluída diminui ~5 pontos
+      // Cada série concluída diminui 5 pontos
       const pontosDesgaste = numSeries * 5;
-      // Recuperação é ~2% por hora, com fator de desaceleração para grupos grandes (ex.: multiplicador 0.8)
+      // Recuperação é ~2% por hora, com fator de desaceleração para grupos grandes (multiplicador 0.8)
       const taxaBase = 2.0;
       const fator = g.grande ? 0.8 : 1.0;
       const taxaRecuperacaoHora = taxaBase * fator;
