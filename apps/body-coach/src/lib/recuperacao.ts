@@ -35,8 +35,18 @@ export function extrairSeriesPorGrupo(t: TreinoParaRecuperacao): Record<string, 
 // Calcula o percentual de recuperação (0 a 100) para cada grupo muscular
 // 100 = totalmente descansado. Cada série desgasta 5 pontos.
 // Grupos pequenos recuperam 2%/h, grupos grandes recuperam 1.6%/h (2% * 0.8).
+import { Session } from '@/mocks/workout';
+
+export interface Workout {
+  done_at?: string;
+  created_at?: string;
+  series_por_grupo?: Record<string, number>;
+  exercises?: { id?: string; name?: string; sets?: unknown[] }[];
+  sessao?: Session;
+}
+
 export function calcularRecuperacao(
-  workouts: TreinoParaRecuperacao[],
+  workouts: Workout[],
   agora = new Date()
 ): Record<string, number> {
   const agoraMs = agora.getTime();
