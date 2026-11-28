@@ -33,8 +33,8 @@ export function extrairSeriesPorGrupo(t: TreinoParaRecuperacao): Record<string, 
 }
 
 // Calcula o percentual de recuperação (0 a 100) para cada grupo muscular
-// 100 = totalmente descansado. Cada série desgasta ~8 pontos.
-// Grupos pequenos recuperam ~2.2%/h, grupos grandes recuperam ~1.75%/h (mais devagar).
+// 100 = totalmente descansado. Cada série desgasta 5 pontos.
+// Grupos pequenos recuperam 2%/h, grupos grandes recuperam 1.6%/h (2% * 0.8).
 export function calcularRecuperacao(
   workouts: TreinoParaRecuperacao[],
   agora = new Date()
@@ -67,12 +67,6 @@ export function calcularRecuperacao(
       const taxaBase = 2.0;
       const fator = g.grande ? 0.8 : 1.0;
       const taxaRecuperacaoHora = taxaBase * fator;
-
-      const recuperado = horasPassadas * taxaRecuperacaoHora;
-
-      const desgasteRestante = Math.max(0, pontosDesgaste - recuperado);
-      desgaste[g.id] = (desgaste[g.id] || 0) + desgasteRestante;
-    }ase * fator;
 
       const recuperado = horasPassadas * taxaRecuperacaoHora;
 
