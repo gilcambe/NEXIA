@@ -1,6 +1,6 @@
 import React from 'react';
 import { utilBarColor } from './utilBarColor';
-import { getUsage } from '@/services/api';
+import { getUsage } from './api';
 
 /**
  * Percentual de uso do limite gratuito de um provedor.
@@ -103,7 +103,7 @@ const DailySpendCard = () => {
       </p>
       <div className="space-y-3">
         {usageData.map((provider) => {
-          const pct = Number(percentual(provider)) || 0;
+          const pct = Number(percentual(provider) ?? 0);
           const nome = provider?.name || provider?.provider || provider?.model || 'Provedor';
           const isTest = provider.is_test === true || provider.mode === 'test';
           return (
