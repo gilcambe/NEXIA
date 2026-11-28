@@ -2,7 +2,6 @@ import React from 'react';
 import { utilBarColor } from './utilBarColor';
 import { getUsage } from './api';
 
-
 /**
  * Percentual de uso do limite gratuito de um provedor.
  * Aceita pct/percent/percentual direto ou calcula used/limit.
