@@ -3,7 +3,6 @@
 // Fluxo: getRegistration -> update() ao abrir/30min/visivel -> faixa -> postMessage -> reload 1x.
 // Pronto para incluir nos apps: <script src="/js/update-banner.js" defer></script>.
 // Versao final e revisada (Frontend Agent).
-// Salvo pelo Frontend Agent (commit na branch nexia/criar-o-novo-arquivo-public-js-update-ba-f38841).
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 (function (global) {
   if (global.__kxUpdateBanner) return;
@@ -21,6 +20,9 @@
     b.setAttribute("aria-label", "Aviso de atualização");
     b.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;width:calc(100% - 24px);max-width:520px;margin:0 auto";
     b.innerHTML = '<button id="kx-atualizar-btn" type="button" style="width:100%;min-height:48px;cursor:pointer;background:#f3f4f6;color:#111827;border:1px solid #d1d5db;border-radius:14px;padding:14px 16px;font:bold 16px/1.35 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.2)">Tem atualização nova 🎉 — Toque para atualizar</button>';
+    btn.style.outline = "none";
+    btn.onfocus = function () { btn.style.outline = "3px solid #111827"; btn.style.outlineOffset = "2px"; };
+    btn.onblur = function () { btn.style.outline = "none"; };
     var btn = b.querySelector("#kx-atualizar-btn");
     btn.onclick = function () {
       btn.disabled = true;
@@ -61,7 +63,12 @@
         if (novo.state === "installed" && navigator.serviceWorker.controller) mostrar(novo);
       });
     });
-    var checar = function () { reg.update().catch(function () {}); };
+    var checar = function () {
+      reg.update().then(function () {
+        // Recheca: worker waiting pode surgir depois do update().
+        if (reg.waiting) mostrar(reg.waiting);
+      }).catch(function () {});
+    };
     if (temporizador) clearInterval(temporizador);
     temporizador = setInterval(checar, 30 * 60 * 1000);
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") checar(); });
@@ -84,10 +91,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", function () {
       // Recarrega uma única vez e só se o app já tinha controlador antes da troca
       // (evita recarregar apps no ar na primeira instalação).
-      if (recarregou) return;
       if (!global.__kxTinhaController) return;
-      recarregou = true;
-      location.reload();
+      recarregarUmaVez();
     });
     global.__kxTinhaController = !!navigator.serviceWorker.controller;
     // Sem fallback por tempo: a página só recarrega no controllerchange (uma vez),
