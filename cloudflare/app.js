@@ -212,10 +212,11 @@ async function fromAssets(assets, url, path, method) {
   if (r.status !== 200) return null;
   const headers = new Headers(r.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
-  // Service worker (arquivos que contêm "sw") e version.json nunca ficam em cache:
-  // o navegador precisa verificar sempre se há uma nova versão (Cache-Control: no-cache).
-  const isSw = /sw/i.test(path);
-  const isVersion = path === '/version.json';
+  // Service worker (arquivos *sw*.js, ex.: sw.js, service-worker.js) e version.json nunca
+  // ficam em cache: o navegador precisa verificar sempre se há uma nova versão
+  // (Cache-Control: no-cache).
+  const isSw = /sw/i.test(path) && /\.js$/i.test(path);
+  const isVersion = /(^|\/)version\.json$/.test(path);
   if (isSw || isVersion) {
     headers.set('Cache-Control', 'no-cache');
   } else {
