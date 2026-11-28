@@ -118,6 +118,7 @@ const DailySpendCard = () => {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(pct)}
+              aria-valuetext={`${Math.round(pct)}% do limite grátis`}
             >
               <div
                 className={`h-full rounded-full transition-all duration-300 ${utilBarColor(pct)}`}
