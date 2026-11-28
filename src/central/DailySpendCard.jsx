@@ -1,6 +1,6 @@
 import React from 'react';
 import { utilBarColor } from './utilBarColor';
-import { getUsage } from './api';
+import { getUsage } from '@/services/api';
 
 /**
  * Percentual de uso do limite gratuito de um provedor.
@@ -102,12 +102,12 @@ const DailySpendCard = () => {
         Uso do limite grátis de cada IA (dados da matriz): amarelo acima de 70%, vermelho acima de 90%. Provedor sem limite informado fica em 0%.
       </p>
       <div className="space-y-3">
-        {usageData.map((provider, index) => {
-          const pct = percentual(provider);
-          const nome = provider.name || provider.provider || provider.model || 'Provedor';
+        {usageData.map((provider) => {
+          const pct = Number(percentual(provider)) || 0;
+          const nome = provider?.name || provider?.provider || provider?.model || 'Provedor';
           const isTest = provider.is_test === true || provider.mode === 'test';
           return (
-          <div key={`${nome}-${index}`} className="space-y-1">
+          <div key={provider?.id || nome} className="space-y-1">
             <div className="flex justify-between items-start gap-2 text-sm">
               <span className="text-slate-700 font-medium break-words">
                 {nome}
