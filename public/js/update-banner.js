@@ -29,8 +29,7 @@
       btn.textContent = "Aguarde…";
       if (worker) {
         worker.postMessage({ tipo: "atualizar" });
-        // Reserva: se o worker não trocar o controller em 3s, recarrega uma vez.
-        setTimeout(recarregarUmaVez, 3000);
+        // Recarga só no controllerchange (uma vez), sem tempo fixo.
       } else {
         // Sem service worker: fallback com a MESMA trava de reload único.
         recarregarUmaVez();
