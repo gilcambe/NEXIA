@@ -8,7 +8,7 @@ self.addEventListener("message", (e) => {
   if (e.data && e.data.tipo === "atualizar") self.skipWaiting();
 });
 // Versão do cache: suba o número a cada mudança deste arquivo (o activate apaga os caches antigos).
-const CACHE = "central-v37";
+const CACHE = "central-v38";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/central"])).catch(() => undefined));
 });
