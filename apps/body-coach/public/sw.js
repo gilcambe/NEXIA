@@ -23,7 +23,7 @@ function aparar(c) {
 
 // Versão do cache: suba o número a cada mudança deste arquivo (o activate apaga os caches antigos).
 // Caches de outros apps no mesmo domínio não são tocados (só 'body-coach-').
-const CACHE = 'body-coach-v42';
+const CACHE = 'body-coach-v43';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])).catch(() => undefined));
@@ -111,9 +111,6 @@ self.addEventListener('notificationclick', (e) => {
 let descanso = 0;
 self.addEventListener('message', (e) => {
   const m = e.data || {};
-  if (e.origin !== self.location.origin) return;
-  // #2917: a versão nova só assume o controle depois do toque em "Atualizar".
-  if (m.tipo === 'atualizar') { self.skipWaiting(); return; }
   if (e.origin !== self.location.origin) return;
   // #2917: a versão nova só assume o controle depois do toque em "Atualizar".
   if (m.tipo === 'atualizar') { self.skipWaiting(); return; }
