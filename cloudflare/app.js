@@ -212,12 +212,10 @@ async function fromAssets(assets, url, path, method) {
   if (r.status !== 200) return null;
   const headers = new Headers(r.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
-  // Service worker (*sw*.js) e version.json nunca ficam em cache:
+  // Service worker (arquivos que contêm "sw") e version.json nunca ficam em cache:
   // o navegador precisa verificar sempre se há uma nova versão (Cache-Control: no-cache).
-  // 3264: *sw*.js vale para qualquer arquivo com "sw" no nome (sw.js, service-worker.js),
-  // não só os que começam com "sw".
-  const isSw = /sw.*\.js$/i.test(path);
-  const isVersion = /version\.json$/i.test(path);
+  const isSw = /sw/i.test(path);
+  const isVersion = path === '/version.json';
   if (isSw || isVersion) {
     headers.set('Cache-Control', 'no-cache');
   } else {
@@ -328,6 +326,9 @@ async function atender(request, env, { getFunction }, reqId) {
     // Acrescenta às digitais do arquivo (chave de envio): com a Play, a chave que assina o app instalado é outra (Assinatura de apps do Play Console).
     const links = digitais.length ? base.map(l => ({ ...l, target: { ...l.target, sha256_cert_fingerprints: [...new Set([...(l.target.sha256_cert_fingerprints || []), ...digitais])] } })) : base;
     return json(200, links, { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
+  }
+  if (pathname === '/version.json') {
+    return json(200, { versao: VERSION }, { 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
   }
   if (pathname === '/health') {
     return json(200, { status: 'ok', version: VERSION, runtime: 'cloudflare-worker', frontend: !!env.ASSETS, timestamp: new Date().toISOString() },
