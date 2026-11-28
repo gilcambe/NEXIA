@@ -5,6 +5,8 @@
 // Versao final e revisada (Frontend Agent) - pronta para incluir nos apps.
 // Revisao 2: faixa, reload unico e checagem 30min/visivel conferidos.
 // Regravado na branch nexia/criar-o-novo-arquivo-public-js-update-ba-f38841.
+// Confirmado pelo Frontend Agent: getRegistration + update() ao abrir/30min/visivel,
+// faixa fixa embaixo, postMessage {tipo:'atualizar'} e reload unico no controllerchange.
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 (function (global) {
   if (global.__kxUpdateBanner) return;
