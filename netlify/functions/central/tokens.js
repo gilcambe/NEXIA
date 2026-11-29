@@ -1,31 +1,36 @@
 'use strict';
-// #2857 (parte 5 de #2729): card "Tokens próprios" da Central Kernex. Lê do D1 grátis o que os jobs salvam:
-// cache exato (ia_cota/cache), cache semântico (ia_cota/cache_semantico) e uso de hoje por IA (ia_cota/uso).
-const DOCS = ['ia_cota/cache', 'ia_cota/cache_semantico', 'ia_cota/uso'];
+const { getSharedCache } = require('../../../nexia-ai/model-router/cache');
+const { getCacheSemantico } = require('../../../nexia-ai/model-router/cache-semantico');
+const { getUso } = require('../../../nexia-ai/model-router/cota');
 
-function montar(docs, hoje = new Date().toISOString().slice(0, 10)) {
-  const f = (p) => (docs.get(p) && docs.get(p).fields) || {};
-  const cache = f('ia_cota/cache'); const sem = f('ia_cota/cache_semantico'); const uso = f('ia_cota/uso').uso || {};
-  const usoHoje = Object.entries(uso)
-    .filter(([k]) => k.slice(k.lastIndexOf(':') + 1) === hoje)
-    .map(([k, v]) => ({ provedor: k.slice(0, k.lastIndexOf(':')), pedidos: Number(v.requests) || 0, tokens: Number(v.tokens) || 0, semCota: Number(v.errors) || 0 }))
-    .sort((a, b) => b.tokens - a.tokens);
+async function buscar(env = process.env, o = {}) {
+  const { carregarCacheDoD1 } = require('../../../nexia-ai/model-router/cache');
+  const { carregarSemanticoDoD1 } = require('../../../nexia-ai/model-router/cache-semantico');
+  const { carregarUsoDoD1 } = require('../../../nexia-ai/model-router/cota');
+
+  const ok = await carregarCacheDoD1(env, o) && await carregarSemanticoDoD1(env, o) && await carregarUsoDoD1(env, o);
+  if (!ok) return { configurado: false };
+
+  const cache = getSharedCache();
+  const semantico = getCacheSemantico();
+  const uso = getUso();
+  
+  const hoje = o.hoje || new Date().toISOString().slice(0, 10);
+  const doDia = uso.doDia(hoje);
+  const usoHoje = Object.entries(doDia).map(([provedor, v]) => ({
+    provedor, pedidos: v.requests, tokens: v.tokens, semCota: v.errors
+  }));
+  const totalHoje = usoHoje.reduce((acc, curr) => ({ 
+    pedidos: acc.pedidos + curr.pedidos, tokens: acc.tokens + curr.tokens 
+  }), { pedidos: 0, tokens: 0 });
+
   return {
     configurado: true,
-    cache: { guardadas: Object.keys(cache.itens || {}).length, acertos: Number(cache.acertos) || 0, economiaTokens: Number(cache.economiaTokens) || 0 },
-    semantico: { guardadas: Array.isArray(sem.itens) ? sem.itens.length : 0, acertos: Number(sem.acertos) || 0 },
+    cache: { guardadas: cache.size, acertos: cache.stats().hits, economiaTokens: cache.stats().economiaTokens },
+    semantico: { guardadas: semantico.stats().tamanho, acertos: semantico.stats().acertos },
     usoHoje,
-    totalHoje: usoHoje.reduce((s, x) => ({ pedidos: s.pedidos + x.pedidos, tokens: s.tokens + x.tokens }), { pedidos: 0, tokens: 0 }),
+    totalHoje
   };
 }
 
-async function buscar(env = process.env, o = {}) {
-  let d = o.driver;
-  if (!d) {
-    if (!env.NEXIA_D1_TOKEN || !env.NEXIA_D1_ACCOUNT_ID) return { configurado: false };
-    d = require('../../../lib/firebase-lite/d1-backend').createD1Driver({ token: env.NEXIA_D1_TOKEN, accountId: env.NEXIA_D1_ACCOUNT_ID });
-  }
-  return montar(await d.get(DOCS), o.hoje);
-}
-
-module.exports = { montar, buscar, DOCS };
+module.exports = { buscar };
