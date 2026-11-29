@@ -53,7 +53,7 @@ async function createCache({ d1, max = 500, ttlMs = 7 * 24 * 3600e3, agora = () 
       }
     };
   }
-=======
+
   const m = new Map();
   if (arquivo) {
     try { for (const [k, e] of Object.entries(JSON.parse(fs.readFileSync(arquivo, 'utf8')))) if (e && e.ate > agora()) m.set(k, e); } catch { /* sem arquivo ainda */ }
