@@ -4,12 +4,12 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const ABAS = ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil'];
+  const ABAS = ['inicio', 'painel', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil'];
   // Redesign fase 2: cada tela antiga "mora" numa das 5 abas de baixo (a aba fica acesa) ou no Perfil.
-  const CASA = { inicio: 'inicio', mes: 'mes', orcamento: 'mes', contas: 'mes', cartoes: 'mes', gastos: 'mes', compras: 'mes', fluxo: 'mes', documentos: 'mes', carreira: 'mes', conexoes: 'mes',
+  const CASA = { inicio: 'inicio', painel: 'inicio', mes: 'mes', orcamento: 'mes', contas: 'mes', cartoes: 'mes', gastos: 'mes', compras: 'mes', fluxo: 'mes', documentos: 'mes', carreira: 'mes', conexoes: 'mes',
     patrimonio: 'patrimonio', investimentos: 'patrimonio', carteira: 'patrimonio', mercado: 'patrimonio', robos: 'patrimonio', dividas: 'patrimonio', aposentadoria: 'patrimonio', objetivos: 'patrimonio', metas: 'patrimonio',
     beneficios: 'beneficios', pontos: 'beneficios', viagens: 'beneficios' };
-  const TITULO = { inicio: 'Início', mes: 'Mês', patrimonio: 'Patrimônio e futuro', beneficios: 'Benefícios', perfil: 'Perfil' };
+  const TITULO = { inicio: 'Início', painel: 'Painel', mes: 'Mês', patrimonio: 'Patrimônio e futuro', beneficios: 'Benefícios', perfil: 'Perfil' };
   const btnMenu = $('btn-menu');
   const navAbas = $('abas');
   const fundoMenu = $('fundo-menu');
@@ -137,7 +137,7 @@
       if (t && t.classList.contains('titulo-grupo')) t.setAttribute('aria-expanded', 'true');
     }
     fecharMenu();
-    if (MB.prepararAviso && nome !== 'inicio' && nome !== 'mes') MB.prepararAviso(); // guarda o "antes" para o aviso do que mudou
+    if (MB.prepararAviso && nome !== 'inicio' && nome !== 'painel' && nome !== 'mes') MB.prepararAviso(); // guarda o "antes" para o aviso do que mudou
     const el = $('conteudo');
     const vez = ++abrindo;
     el.innerHTML = '<p class="em-breve">Carregando…</p>';
