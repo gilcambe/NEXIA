@@ -1,16 +1,4 @@
 // Aviso de atualização (PWA/web). Uso: <script src="/js/update-banner.js" defer></script>.
-// Salvo na branch nexia/criar-o-novo-arquivo-public-js-update-ba-f38841.
-// Fluxo: getRegistration -> update() ao abrir/30min/visivel -> faixa -> postMessage -> reload 1x.
-// Pronto para incluir nos apps: <script src="/js/update-banner.js" defer></script>.
-// Versao final e revisada (Frontend Agent) - pronta para incluir nos apps.
-// Revisao 2: faixa, reload unico e checagem 30min/visivel conferidos.
-// Regravado na branch nexia/criar-o-novo-arquivo-public-js-update-ba-f38841.
-// Confirmado pelo Frontend Agent: getRegistration + update() ao abrir/30min/visivel,
-// faixa fixa embaixo, postMessage {tipo:'atualizar'} e reload unico no controllerchange.
-// Revisao 3 (Frontend Agent): faixa acessivel, reload unico e /version.json conferidos.
-// Revisao 4 (Frontend Agent): gravacao confirmada na branch.
-// Revisao 5 (Frontend Agent): gravacao confirmada via edit_files na branch.
-// Revisao 6 (Frontend Agent): gravacao confirmada por edit_files (commit real).
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 (function (global) {
   if (global.__kxUpdateBanner) return;
@@ -55,6 +43,9 @@
     location.reload();
   }
 
+  // Hook de teste: permite reiniciar a trava de reload único (teste unitário).
+  global.__kxUpdateBannerReset = function () { recarregou = false; };
+
   function vigiar(reg) {
     if (!reg) return;
     // Mostra a faixa sempre que houver worker esperando (reg.waiting).
@@ -95,13 +86,13 @@
   }
 
   if ("serviceWorker" in navigator) {
+    global.__kxTinhaController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", function () {
       // Recarrega uma única vez e só se o app já tinha controlador antes da troca
       // (evita recarregar apps no ar na primeira instalação).
       if (!global.__kxTinhaController) return;
       recarregarUmaVez();
     });
-    global.__kxTinhaController = !!navigator.serviceWorker.controller;
     // Sem fallback por tempo: a página só recarrega no controllerchange (uma vez),
     // para não recarregar sozinha quando o app ainda não tinha controlador.
     navigator.serviceWorker.getRegistration().then(vigiar).catch(function () {});
