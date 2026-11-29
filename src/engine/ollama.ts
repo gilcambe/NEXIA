@@ -17,8 +17,13 @@ class OllamaEngine {
   }
 
   async chat(prompt: string): Promise<{ response: string; engine: string }> {
-    const response = await this.model.chat(prompt);
-    return { response, engine: 'Ollama' };
+    try {
+      const response = await this.model.chat(prompt);
+      return { response, engine: 'Ollama' };
+    } catch (error) {
+      console.error('Ollama chat failed:', error);
+      return { response: 'Erro ao conectar com o Ollama local.', engine: 'Ollama' };
+    }
   }
 }
 
