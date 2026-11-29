@@ -2,6 +2,10 @@
 // Faz checagem ao abrir, a cada 30 min e quando a aba volta a ficar visível.
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 // Pronto para incluir em qualquer app ou site (arquivo único, sem build).
+// Contrato: reg = navigator.serviceWorker.getRegistration(); reg.update() ao abrir,
+// a cada 30 min e quando a aba volta a ficar visivel; reg.waiting ou updatefound
+// com worker instalado e controller ja existente mostram a faixa; ao tocar envia
+// {tipo:'atualizar'} ao worker que espera e recarrega uma vez no controllerchange.
 (function (global) {
   if (global.__kxUpdateBanner) return;
   global.__kxUpdateBanner = true;
@@ -56,9 +60,17 @@
       });
     });
     var checar = function () {
-      reg.update().then(function () {
-        if (reg.waiting) mostrar(reg.waiting);
-      }).catch(function () {});
+      var tentando = false;
+      try {
+        var promessa = reg.update();
+        if (promessa && typeof promessa.then === "function") {
+          tentando = true;
+          promessa.then(function () {
+            if (reg.waiting) mostrar(reg.waiting);
+          }).catch(function () {});
+        }
+      } catch (e) {}
+      if (!tentando && reg.waiting) mostrar(reg.waiting);
     };
     if (temporizador) clearInterval(temporizador);
     temporizador = setInterval(checar, 30 * 60 * 1000);
