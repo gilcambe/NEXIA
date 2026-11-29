@@ -57,10 +57,24 @@
     ];
   }
 
+  function formularioPagamento(p, mesSel) {
+    return MB.ui.formulario({
+      titulo: p && p.id ? 'Editar recebimento' : 'Novo recebimento',
+      campos: camposRecebimento(p, mesSel),
+      valorInicial: corpoPagamento(p, {}),
+    });
+  }
+
+  function excluirPagamento(id) {
+    if (!id) return false;
+    if (!window.confirm('Remover este recebimento? Essa ação não pode ser desfeita.')) return false;
+    return true;
+  }
+
   function corpoPagamento(p, d) {
     const { ok, erro, lido, ...base } = { ...(p || {}), ...(d || {}) };
     return { ...base, bruto: Number(base.bruto), liquido: Number(base.liquido) };
   }
 
-  MB.salario = { NOMES, nomeTipo, cartao, camposRecebimento, corpoPagamento };
+  MB.salario = { NOMES, nomeTipo, cartao, camposRecebimento, corpoPagamento, formularioPagamento, excluirPagamento };
 })();
