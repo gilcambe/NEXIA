@@ -47,7 +47,7 @@ function parseReset(texto) {
   return SESSENTA_S;
 }
 
-function createPlacar({ agora = () => Date.now() } = {})
+function createPlacar({ agora = () => Date.now() } = {}) {
   const placar = {}; // chave -> { ate: number, motivo: string }
   const seguidas = {}; // chave -> falhas seguidas por instabilidade (disjuntor)
 
@@ -211,4 +211,4 @@ async function salvarNoD1(env = process.env, o = {}) {
   } catch (e) { console.warn('[cota] não salvei o placar no D1:', e && e.message); return false; }
 }
 
-module.exports = { CIRCUITO_FALHAS, createPlacar, getPlacar, parseReset, carregarDoD1, salvarNoD1 };
+module.exports = { CIRCUITO_FALHAS, createPlacar, getPlacar, parseReset, carregarDoD1, salvarNoD1, incrementUsage, getUsage };
