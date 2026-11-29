@@ -1,12 +1,14 @@
-const { contarTokens } = require('./tokenCounter');
-const { resumirHistorico } = require('./summary');
+const { contarTokens } = require('../../utils/tokenCounter');
+const { resumirHistorico } = require('../../utils/summary');
 
 /**
  * Gerencia o contexto do pedido antes de enviar ao modelo.
+ * Garante contagem de tokens e resumo de histórico quando excede limite.
  */
 async function gerenciarContexto(req, limite = 100000) {
-  let tokens = contarTokens(req);
+  const tokensIniciais = contarTokens(req);
   let novaReq = { ...req };
+  let tokens = tokensIniciais;
   
   if (tokens > limite) {
     novaReq.messages = resumirHistorico(novaReq.messages || [], limite);
