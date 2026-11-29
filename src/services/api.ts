@@ -246,4 +246,9 @@ export const api = {
     _fetch<unknown>(apiPath("/kpi") + "?action=summary&tenantId=" + encodeURIComponent(tenantId)),
 };
 
+// Uso das IAs (parte 2): /api/usage devolve { providers: [...] } com uso e limite grátis por provedor.
+export async function getUsage(): Promise<ApiResponse<unknown>> {
+  return _fetch<unknown>(apiPath("/usage"));
+}
+
 export default api;
