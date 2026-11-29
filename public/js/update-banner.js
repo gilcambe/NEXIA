@@ -4,7 +4,7 @@
   if (global.__kxUpdateBanner) return;
   global.__kxUpdateBanner = true;
 
-  var recarregou = false; // trava de reload unico
+  var recarregou = false; // trava de reload unico (uma vez por carregamento)
   var temporizador = null;
 
   function mostrar(worker) {
