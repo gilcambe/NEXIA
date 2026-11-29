@@ -47,6 +47,8 @@ function createCache({ max = 500, ttlMs = 24 * 3600e3, agora = () => Date.now(),
       m.set(k, { valor, ate: agora() + ttlMs });
       while (m.size > max) m.delete(m.keys().next().value);
       gravar();
+      // #3264: grava também no D1 (permanente, 7 dias) para a próxima requisição/job achar.
+      d1Cache.gravarCache(k, valor).catch(() => {});
     },
     get size() { return m.size; },
     /** #2853: itens válidos mais recentes, até `maxBytes` de JSON (o D1 guarda um documento). */

@@ -9,14 +9,26 @@ function driverD1(env = process.env) {
   return createD1Driver({ token: env.NEXIA_D1_TOKEN, accountId: env.NEXIA_D1_ACCOUNT_ID, databaseName: 'nexia-cortex' });
 }
 
+let tabelaPronta = null;
 async function garantirTabela(d) {
-  await d.apply([{ type: 'upsert', path: '__tabela__', fields: {}, create_time: new Date().toISOString(), update_time: new Date().toISOString() }]);
+  if (!tabelaPronta) {
+    tabelaPronta = d.apply([{ type: 'create_table', sql: `CREATE TABLE IF NOT EXISTS ${TABELA} (chave TEXT PRIMARY KEY, valor TEXT, expires_at INTEGER)` }])
+      .catch(e => { tabelaPronta = null; throw e; });
+  }
+  await tabelaPronta;
+}
+
+/** Remove as linhas vencidas (TTL). Falha não derruba a leitura. */
+async function limparVencidos(d, env = process.env) {
+  await d.apply([{ type: 'delete_expired', sql: `DELETE FROM ${TABELA} WHERE expires_at <= ${Date.now()}` }]);
 }
 
 async function lerCache(chave, env = process.env) {
   try {
     const d = driverD1(env);
     if (!d) return null;
+    await garantirTabela(d);
+    await limparVencidos(d, env);
     const doc = (await d.get([`${TABELA}/${chave}`])).get(`${TABELA}/${chave}`);
     if (!doc || !doc.fields) return null;
     const exp = Number(doc.fields.expires_at && doc.fields.expires_at.integerValue);
@@ -30,6 +42,7 @@ async function gravarCache(chave, valor, env = process.env, ttlMs = TTL_MS) {
   try {
     const d = driverD1(env);
     if (!d) return false;
+    await garantirTabela(d);
     const agora = new Date().toISOString();
     const exp = Date.now() + ttlMs;
     const fields = { valor: { stringValue: JSON.stringify(valor) }, expires_at: { integerValue: String(exp) }, create_time: { timestampValue: agora }, update_time: { timestampValue: agora } };
@@ -38,4 +51,4 @@ async function gravarCache(chave, valor, env = process.env, ttlMs = TTL_MS) {
   } catch (e) { console.warn('[d1Cache] falha ao gravar:', e && e.message); return false; }
 }
 
-module.exports = { TABELA, TTL_MS, driverD1, lerCache, gravarCache };
+module.exports = { TABELA, TTL_MS, driverD1, garantirTabela, limparVencidos, lerCache, gravarCache };
