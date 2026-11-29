@@ -95,8 +95,9 @@ function createRouter(o = {}) {
   const cacheSem = o.cacheSemantico || getCacheSemantico();
   async function chat(desc, req) {
     const p = providerFor(desc);
-    // #2855: conversa grande demais é resumida antes de ir ao modelo (menos tokens, menos 413).
-    req = encolher(req, o.env || process.env).req;
+    // #2855: encurta o contexto antes de enviar ao modelo (limite de tokens).
+    const contexto = encolher(req, o.env || process.env);
+    req = contexto.req;
     if (!cacheavel(req)) return p.chat(desc.model, normalizeRequest(req));
     // Modelo entra na chave: resposta ruim de um modelo não vira a resposta do próximo do rodízio.
     const k = `${desc.provider}|${desc.model}|${chave(req)}`;
@@ -198,7 +199,7 @@ function createRouter(o = {}) {
       if (timer.unref) timer.unref();
     });
 
-    let currentReq = encolher(req, o.env || process.env).req; // #2855
+    let currentReq = encolher(req, o.env || process.env).req;
     let accumulatedText = '';
     const dedupped = dedupe(descs);
 
