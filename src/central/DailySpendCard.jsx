@@ -24,6 +24,9 @@ function percentual(provider) {
 const DailySpendCard = () => {
   const [usageData, setUsageData] = React.useState([]);
   const [status, setStatus] = React.useState('loading');
+  // Recarrega o uso do dia sob demanda (botão "Tentar de novo").
+  const [recarga, setRecarga] = React.useState(0);
+  const tentarDeNovo = React.useCallback(() => setRecarga((n) => n + 1), []);
 
   React.useEffect(() => {
     let cancelado = false;
@@ -59,12 +62,16 @@ const DailySpendCard = () => {
     const aoVoltar = () => {
       if (document.visibilityState === 'visible') fetchUsage();
     };
+    // Também atualiza quando a pessoa volta o foco para a aba.
+    const aoFocar = () => fetchUsage();
     document.addEventListener('visibilitychange', aoVoltar);
+    window.addEventListener('focus', aoFocar);
     return () => {
       cancelado = true;
       document.removeEventListener('visibilitychange', aoVoltar);
+      window.removeEventListener('focus', aoFocar);
     };
-  }, []);
+  }, [recarga]);
 
   if (status === 'loading') {
     return (
@@ -80,8 +87,15 @@ const DailySpendCard = () => {
       <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.06)] p-5">
         <h2 className="font-semibold text-slate-900 mb-4">Gasto de hoje</h2>
         <p className="text-red-600 text-sm">
-          Não foi possível carregar o uso das IAs. Confira seu acesso e tente atualizar a página.
+          Não foi possível carregar o uso das IAs. Confira seu acesso e tente de novo.
         </p>
+        <button
+          type="button"
+          onClick={tentarDeNovo}
+          className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+        >
+          Tentar de novo
+        </button>
       </div>
     );
   }
@@ -90,7 +104,7 @@ const DailySpendCard = () => {
     return (
       <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_1px_3px_rgba(15,23,42,0.06)] p-5">
         <h2 className="font-semibold text-slate-900 mb-4">Gasto de hoje</h2>
-        <p className="text-slate-500 text-sm">Nenhum provedor com uso hoje.</p>
+        <p className="text-slate-500 text-sm">Nenhum provedor de IA com uso registrado hoje.</p>
       </div>
     );
   }
