@@ -17,7 +17,6 @@
     const botoes = x.colecao && x.id
       ? `<div class="linha" style="margin:4px 0 8px"><button type="button" class="btn mini" data-prv="confirmar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}">${receber ? '✅ Caiu' : '✅ Paguei'}</button>`
         + `<button type="button" class="btn sec mini" data-prv="adiar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}">${receber ? 'Ainda não caiu' : 'Ainda não paguei'}</button>`
-        + `<button type="button" class="btn sec mini" data-prv="editar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}" data-nome="${esc(x.nome || '')}" data-valor="${esc(x.valor || '')}" data-data="${esc(x.data || '')}" aria-label="Editar">✏️</button>`
         + `<button type="button" class="btn sec mini" data-prv="apagar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}" aria-label="Apagar">🗑️</button></div>`
       : '<div class="fraco" style="margin-bottom:6px">Estimativa pela parcela cadastrada.</div>';
     return `<div class="item"><span>${esc(x.nome)} <span class="fraco">${esc(dm(x.data))}</span></span><span class="v">${brl(x.valor)}</span></div>${botoes}`;
@@ -42,39 +41,22 @@
       } else if (b.dataset.prv === 'apagar') {
         const acao = { lancamentos: 'lanc_apagar', pagamentos: 'pagamento_apagar' }[b.dataset.colecao];
         b.onclick = () => { if (!acao || !confirm('Tem certeza que quer apagar este item?')) return; MB.api(acao, { id: b.dataset.id }).then(() => { if (ui.ok) ui.ok('🗑️ Apagado.'); if (ui.recarregar) ui.recarregar(); }); };
-      } else if (b.dataset.prv === 'editar') {
-        const colecao = b.dataset.colecao;
-        const acaoEditar = { lancamentos: 'lanc_editar', pagamentos: 'pagamento_editar' }[colecao] || 'previsto_editar';
-        const campos = [
-          { nome: 'nome', rotulo: 'Descrição / Nome', tipo: 'text', valor: b.dataset.nome || '' },
-          { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', step: '0.01', valor: b.dataset.valor || '' },
-          { nome: 'data', rotulo: 'Data', tipo: 'date', valor: b.dataset.data || '' }
-        ];
-        b.onclick = () => {
-          const concluir = (dados) => {
-            if (!dados) return Promise.resolve();
-            const payload = { ...corpo(), ...dados };
-            return MB.api(acaoEditar, payload).then(() => {
-              if (ui.ok) ui.ok('✏️ Atualizado com sucesso.');
-              if (ui.recarregar) ui.recarregar();
-            });
-          };
-          if (typeof ui.formulario === 'function') {
-            ui.formulario('Editar previsto', campos, concluir);
-          } else if (typeof confirm === 'function' && !confirm('Editar este item?')) {
-            return;
-          } else {
-            concluir({ nome: b.dataset.nome || '', valor: b.dataset.valor || '', data: b.dataset.data || '' });
-          }
-        };
       } else if (b.dataset.prv === 'adiar') {
         b.onclick = () => {
-          const adiar = (d) => (d && d.data ? MB.api('previsto_adiar', { ...corpo(), data: d.data }) : Promise.resolve());
-          if (typeof ui.formulario === 'function') {
-            ui.formulario('Para quando ficou?', [{ nome: 'data', rotulo: 'Nova data', tipo: 'date' }], adiar);
-          } else if (typeof confirm === 'function') {
-            confirm('Reabra o item para adiar a data.');
-          }
+          const dialog = document.createElement('dialog');
+          dialog.innerHTML = '<h3 style="margin-top:0">Adiar data</h3><label>Nova data</label><input type="date" id="prv-nova-data" required><div class="linha" style="margin-top:16px"><button type="button" class="btn sec" id="prv-adiar-cancel">Cancelar</button><button type="button" class="btn" id="prv-adiar-ok">Confirmar</button></div>';
+          document.body.appendChild(dialog);
+          dialog.showModal();
+          dialog.querySelector('#prv-adiar-cancel').onclick = () => { dialog.close(); dialog.remove(); };
+          dialog.querySelector('#prv-adiar-ok').onclick = async () => {
+            const data = dialog.querySelector('#prv-nova-data').value;
+            if (!data) { alert('Escolha uma data.'); return; }
+            dialog.close(); dialog.remove();
+            MB.api('previsto_adiar', { ...corpo(), data }).then(() => {
+              if (ui.ok) ui.ok('📅 Adiado.');
+              if (ui.recarregar) ui.recarregar();
+            }).catch((e) => { if (ui.ok) ui.ok('Erro: ' + e.message); });
+          };
         };
       }
     });
