@@ -42,6 +42,8 @@
   function recarregarUmaVez() {
     if (recarregou) return;
     recarregou = true;
+    var faixa = document.getElementById("kx-atualizar");
+    if (faixa) { faixa.setAttribute("aria-busy", "true"); }
     location.reload();
   }
 
