@@ -62,5 +62,45 @@
     return { ...base, bruto: Number(base.bruto), liquido: Number(base.liquido) };
   }
 
-  MB.salario = { NOMES, nomeTipo, cartao, camposRecebimento, corpoPagamento };
+  // Editar ou apagar um recebimento (usado pelos botões ✏️ e 🗑️ da lista).
+  function acaoDoEvento(ev) {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-pag]') : null;
+    if (!b) return '';
+    const acao = b.getAttribute('data-pag');
+    return acao === 'editar' || acao === 'apagar' ? acao : '';
+  }
+
+  function idDoEvento(ev) {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-id]') : null;
+    return b ? b.getAttribute('data-id') || '' : '';
+  }
+
+  function editarRecebimento(id) {
+    if (!id || !MB.ui || typeof MB.ui.formulario !== 'function') return;
+    const lista = (window.MB.salario.recebidos || []);
+    const p = lista.find((x) => String(x.id || '') === String(id));
+    if (!p) return;
+    MB.ui.formulario('✏️ Editar recebimento', camposRecebimento(p, p.mes), (d) => {
+      MB.api('salario_recebido', corpoPagamento(p, d)).then(() => window.location.reload());
+    });
+  }
+
+  function apagarRecebimento(id) {
+    if (!id) return;
+    if (!window.confirm('Apagar este recebimento? Essa ação não pode ser desfeita.')) return;
+    MB.api('salario_recebido', { remover: id }).then(() => window.location.reload());
+  }
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', (ev) => {
+      const acao = acaoDoEvento(ev);
+      if (!acao) return;
+      const id = idDoEvento(ev);
+      if (!id) return;
+      if (acao === 'editar') editarRecebimento(id);
+      else apagarRecebimento(id);
+    });
+  }
+
+  MB.salario = { NOMES, nomeTipo, cartao, camposRecebimento, corpoPagamento, editarRecebimento, apagarRecebimento };
 })();
