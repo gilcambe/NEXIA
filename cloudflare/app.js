@@ -215,7 +215,9 @@ async function fromAssets(assets, url, path, method) {
   // Service worker (sw.js, service-worker.js) e version.json nunca
   // ficam em cache: o navegador precisa verificar sempre se há uma nova versão
   // (Cache-Control: no-cache).
-  const isSw = /(^|\/)(sw\.js|service-worker\.js)$/i.test(path);
+  // Só a raiz (ou raiz de uma pasta) com *sw*.js: evita casar assets como
+  // /assets/news-widget.js ou /assets/answer-sdk.js.
+  const isSw = /(^|\/)[^/]*sw[^/]*\.js$/i.test(path);
   // version.json na raiz (ex.: /version.json) ou dentro de uma pasta (ex.: /body-coach/version.json).
   const isVersion = /(^|\/)version\.json$/i.test(path);
   if (isSw || isVersion) {
@@ -331,9 +333,12 @@ async function atender(request, env, { getFunction }, reqId) {
     return json(200, links, { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
   }
   // /version.json é gerado no build (mesmo arquivo do site, com o sha curto do commit) e servido
-  // pelo ASSETS em serveStatic/fromAssets. Aqui o fallback responde o SHA do commit (BUILD_SHA) se existir.
+  // pelo ASSETS em serveStatic/fromAssets. Aqui o fallback responde o SHA do build (BUILD_SHA)
+  // quando existir; sem build, usa o VERSION do Worker (não a versão do build).
   if (pathname === '/version.json') {
-    return json(200, { versao: (process.env.BUILD_SHA || VERSION).slice(0, 7) }, { 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+    const sha = String(process.env.BUILD_SHA || '').trim();
+    const versao = sha ? sha.slice(0, 7) : String(VERSION).slice(0, 7);
+    return json(200, { versao }, { 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
   }
   if (pathname === '/health') {
     return json(200, { status: 'ok', version: VERSION, runtime: 'cloudflare-worker', frontend: !!env.ASSETS, timestamp: new Date().toISOString() },
