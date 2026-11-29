@@ -96,8 +96,8 @@ async function createCache({ d1, max = 500, ttlMs = 7 * 24 * 3600e3, agora = () 
 }
 
 let sharedCacheInstance = null;
-function getSharedCache(d1) {
-  if (!sharedCacheInstance) sharedCacheInstance = createCache(d1 ? { d1 } : {});
+async function getSharedCache(d1) {
+  if (!sharedCacheInstance) sharedCacheInstance = await createCache(d1 ? { d1 } : {});
   return sharedCacheInstance;
 }
 
