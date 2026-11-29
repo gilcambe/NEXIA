@@ -40,7 +40,10 @@ async function createCache({ d1, max = 500, ttlMs = 7 * 24 * 3600e3, agora = () 
       async set(k, valor) {
         await d1Cache.set(k, valor);
       },
-      size: async () => (await d1.prepare('SELECT COUNT(*) as count FROM router_cache').first()).count,
+      async size() {
+        const result = await d1.prepare('SELECT COUNT(*) as count FROM router_cache').first();
+        return result ? result.count : 0;
+      },
       stats() {
         return { hits: hitsCount, economiaTokens: economiaTokensTotal };
       },
