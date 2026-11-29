@@ -1,7 +1,7 @@
 import React from 'react';
 import { utilBarColor } from './utilBarColor';
 import { freeLimitOf } from './matrizUsage';
-import { getUsage } from '@/services/api';
+import { getUsage } from './api';
 
 /**
  * Percentual de uso do limite gratuito de um provedor.
