@@ -53,6 +53,7 @@ export interface RotaSaude {
 export interface Cota { id: string; nome: string; limite: number; usado: number | null; pct: number | null }
 export interface Cotas { itens: Cota[]; perto: string[]; frear: boolean; limiar: number; usoServidor?: Cota | null; firestoreErro?: string; em: string }
 export interface ErroRecente { em: number; rid: string; rota: string; metodo: string; codigo: number; msg: string }
+export interface TokensDados { configurado: boolean; cache: { guardadas: number; acertos: number; economiaTokens: number }; semantico: { guardadas: number; acertos: number }; usoHoje: { provedor: string; pedidos: number; tokens: number; semCota: number }[]; totalHoje: { pedidos: number; tokens: number } }
 export interface Historico { dias: number; amostras: number; desde: string | null; rotas: RotaSaude[]; porDia: { dia: string; disponibilidade: number }[] }
 // Conectar IAs (#1958): 3 vagas de chave grátis. A chave nunca vem para a página.
 export type VagaSituacao = "ok" | "sem-cota" | "recusada" | "erro";
@@ -64,6 +65,7 @@ export interface JulesEstado { ligado: boolean; comEle: number | null; prsHoje: 
 export interface Vagas { vagas: Vaga[]; provedores: ProvedorVaga[]; podeLerSegados: boolean; jules?: JulesEstado }
 export interface Dados {
   lista?: { produtos: Produto[]; links: { nome: string; url: string }[] };
+  tokens?: TokensDados;
   saude?: { produtos: Medida[]; em: string };
   dinheiro?: Dinheiro;
   cortex?: Cortex;
@@ -78,7 +80,6 @@ export interface Dados {
   vagas?: Vagas;
   maquinas?: { ligado: boolean; maquinas: Maquina[] };
   erros?: { erros: ErroRecente[] }; // aba Sistema, só quando abre
-  tokens?: TokensDados; // card Tokens próprios (#2857), só quando a aba abre
   oQueFalta?: OQueFaltaDados; // aba O que falta (#2873), só quando abre
   historico?: Historico; // só a aba Sistema pede (lê 30 dias; não entra no "conferir" de 5 em 5 min)
 }
