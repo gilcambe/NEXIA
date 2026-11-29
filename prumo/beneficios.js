@@ -46,6 +46,21 @@
     el.querySelectorAll('[data-vg]').forEach((b) => { b.onclick = () => { const v = vl.vales.find((x) => x.id === b.dataset.vg);
       U.formulario('Gasto no ' + v.nome, [{ nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: '' }, { nome: 'descricao', rotulo: 'O que foi', valor: 'Almoço' }, { nome: 'data', rotulo: 'Data', tipo: 'date', valor: U.hoje() }],
         (d) => MB.api('vale_gasto', { id: v.id, valor: Number(d.valor), descricao: d.descricao, data: d.data })); }; });
+    el.querySelectorAll('[data-vge]').forEach((b) => { b.onclick = () => {
+      const g = (vl.gastos || []).find((x) => x.id === b.dataset.vge);
+      if (!g) return;
+      U.formulario('Editar gasto do ' + g.vale_nome, [
+        { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: g.valor },
+        { nome: 'descricao', rotulo: 'O que foi', valor: g.descricao || '' },
+        { nome: 'data', rotulo: 'Data', tipo: 'date', valor: g.data || U.hoje() },
+      ], (d) => MB.api('vale_gasto_editar', { id: g.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }),
+        () => MB.api('vale_gasto_apagar', { id: g.id }));
+    }; });
+    el.querySelectorAll('[data-vgd]').forEach((b) => { b.onclick = () => {
+      if (confirm('Tem certeza que deseja apagar este gasto?')) {
+        MB.api('vale_gasto_apagar', { id: b.dataset.vgd }).then(() => MB.telas.beneficios(el));
+      }
+    }; });
     el.querySelectorAll('[data-mil]').forEach((b) => { b.onclick = () => {
       const p = r.programas.find((x) => x.id === b.dataset.mil);
       U.formulario('Editar ' + p.programa, [{ nome: 'saldo', rotulo: 'Saldo de pontos', tipo: 'number', valor: p.saldo }, { nome: 'valor_milheiro', rotulo: 'Valor do milheiro (R$ por 1.000 pontos)', tipo: 'number', valor: p.valor_milheiro }, { nome: 'validade', rotulo: 'Vencimento', tipo: 'date', valor: p.validade || '' }],
