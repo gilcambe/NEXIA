@@ -33,9 +33,11 @@ async function createCache({ d1, max = 500, ttlMs = 7 * 24 * 3600e3, agora = () 
         const cached = await d1Cache.get(k);
         if (cached) {
           hitsCount++;
-          const tok = (cached.usage && cached.usage.total_tokens) || (cached.text ? Math.ceil(cached.text.length / 4) : 150);
+          // Se for cache D1, cached já é o valor armazenado
+          const valor = cached.valor || cached;
+          const tok = (valor.usage && valor.usage.total_tokens) || (valor.text ? Math.ceil(valor.text.length / 4) : 150);
           economiaTokensTotal += tok;
-          return cached;
+          return valor;
         }
         return undefined;
       },

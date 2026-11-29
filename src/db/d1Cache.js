@@ -23,7 +23,7 @@ async function createD1Cache({ d1, tableName = 'router_cache', ttlDays = 7 } = {
     async get(k) {
       const now = new Date();
       const result = await d1.prepare(`SELECT valor FROM ${tableName} WHERE chave = ? AND expires_at > ?`).bind(k, now.toISOString()).first();
-      return result ? JSON.parse(result.valor) : undefined;
+      return result ? (typeof result.valor === 'string' ? JSON.parse(result.valor) : result.valor) : undefined;
     },
     async set(k, valor) {
       const expiresAt = new Date(Date.now() + ttlDays * 24 * 3600e3).toISOString();
