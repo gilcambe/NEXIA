@@ -333,6 +333,9 @@ async function atender(request, env, { getFunction }, reqId) {
   // /version.json é gerado no build (mesmo arquivo do site, com o sha curto do commit) e servido
   // pelo ASSETS em serveStatic/fromAssets, que já força no-cache. Aqui só o fallback para quando o
   // asset não existe (Worker sem build/publicação): responde um sha curto estável, não a versão do Worker.
+  if (pathname === '/version.json') {
+    return json(200, { versao: VERSION.slice(0, 7) }, { 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+  }
   if (pathname === '/health') {
     return json(200, { status: 'ok', version: VERSION, runtime: 'cloudflare-worker', frontend: !!env.ASSETS, timestamp: new Date().toISOString() },
       { 'Access-Control-Allow-Origin': '*' });
