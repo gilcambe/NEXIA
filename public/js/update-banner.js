@@ -77,6 +77,8 @@
 
   // Extra: sem service worker, compara /version.json com a versão salva.
   function checarVersao() {
+    // Só usa o /version.json quando não há service worker no navegador.
+    if ("serviceWorker" in navigator) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
