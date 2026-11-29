@@ -17,7 +17,7 @@ const { createCohereProvider } = require('./providers/cohere');
 const { createMaquinasProvider } = require('./providers/maquinas');
 const { createCache, getSharedCache, chave, cacheavel } = require('./cache');
 const { textoSemantico, escopoDe, criarEmbedWorkersAI, getCacheSemantico } = require('./cache-semantico');
-const { encolher } = require('./contexto');
+const { gerenciarContexto } = require('./contextManager');
 
 const PROVIDER_IDS = Object.freeze(['anthropic', 'gemini', 'cohere', ...Object.keys(OPENAI_COMPATIBLE)]);
 
@@ -96,8 +96,7 @@ function createRouter(o = {}) {
   async function chat(desc, req) {
     const p = providerFor(desc);
     // #2855: encurta o contexto antes de enviar ao modelo (limite de tokens).
-    const contexto = encolher(req, o.env || process.env);
-    req = contexto.req;
+    req = await gerenciarContexto(req, o.env || process.env);
     if (!cacheavel(req)) return p.chat(desc.model, normalizeRequest(req));
     // Modelo entra na chave: resposta ruim de um modelo não vira a resposta do próximo do rodízio.
     const k = `${desc.provider}|${desc.model}|${chave(req)}`;
