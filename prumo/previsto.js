@@ -50,14 +50,24 @@
           { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', step: '0.01', valor: b.dataset.valor || '' },
           { nome: 'data', rotulo: 'Data', tipo: 'date', valor: b.dataset.data || '' }
         ];
-        b.onclick = () => ui.formulario('Editar previsto', campos, (dados) => {
+        b.onclick = () => {
+          const abrir = ui.formulario;
+          if (typeof abrir !== 'function') {
+            if (typeof confirm === 'function' && !confirm('Editar este item?')) return;
+          }
+          const concluir = (dados) => {
           if (!dados) return Promise.resolve();
           const payload = { ...corpo(), ...dados };
           return MB.api(acaoEditar, payload).then(() => {
             if (ui.ok) ui.ok('✏️ Atualizado com sucesso.');
             if (ui.recarregar) ui.recarregar();
-          });
-        });
+          };
+          if (typeof abrir === 'function') {
+            abrir('Editar previsto', campos, concluir);
+          } else {
+            concluir({ nome: b.dataset.nome || '', valor: b.dataset.valor || '', data: b.dataset.data || '' });
+          }
+        };
       } else if (b.dataset.prv === 'adiar') {
         b.onclick = () => ui.formulario('Para quando ficou?', [{ nome: 'data', rotulo: 'Nova data', tipo: 'date' }],
           (d) => (d && d.data ? MB.api('previsto_adiar', { ...corpo(), data: d.data }) : Promise.resolve()));
