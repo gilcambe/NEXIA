@@ -1,5 +1,6 @@
 // Aviso de atualização (PWA/web). Uso: <script src="/js/update-banner.js" defer></script>.
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
+// Pronto para incluir em qualquer app ou site (arquivo único, sem build).
 (function (global) {
   if (global.__kxUpdateBanner) return;
   global.__kxUpdateBanner = true;
