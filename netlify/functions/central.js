@@ -216,7 +216,20 @@ function createHandler(deps = {}) {
         return res(200, { fornecedores: empresa.fornecedores(FORNECEDORES, env, robos) });
       }
       if (parte === 'cortex') return res(200, await gh.cortex());
-      if (parte === 'tokens') return res(200, await require('./central/tokens').buscar(env, deps.tokensDeps || {}));
+      if (parte === 'tokens') {
+        const { getSharedCache } = require('../../nexia-ai/model-router/cache');
+        const { getCacheSemantico } = require('../../nexia-ai/model-router/cache-semantico');
+        const { getUso } = require('../../nexia-ai/model-router/cota');
+        await require('../../nexia-ai/model-router/cache').carregarCacheDoD1(env);
+        await require('../../nexia-ai/model-router/cache-semantico').carregarSemanticoDoD1(env);
+        await require('../../nexia-ai/model-router/cota').carregarUsoDoD1(env);
+        const usoHoje = getUso().doDia();
+        return res(200, {
+          cache: getSharedCache().stats(),
+          semantico: getCacheSemantico().stats(),
+          usoHoje: Object.entries(usoHoje).map(([provedor, u]) => ({ provedor, tokens: u.tokens }))
+        });
+      }
       if (parte === 'o-que-falta' || parte === 'oQueFalta') return res(200, await (o => o.buscar(deps.gql || o.criarGql(env)))(require('./central/o-que-falta')));   // #2873
       if (parte === 'pacote-ia') return res(200, await gh.pacoteIA());
       if (parte === 'maquinas') {
