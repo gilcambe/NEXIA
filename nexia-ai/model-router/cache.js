@@ -4,6 +4,7 @@
 // Cache permanente no Cloudflare D1 para respostas sem ferramentas com TTL de 7 dias.
 
 const { createHash } = require('node:crypto');
+// #956: cache permanente no D1 (src/db/d1Cache.js) para respostas sem ferramentas, TTL de 7 dias.
 const fs = require('node:fs');
 const path = require('node:path');
 const { createD1Cache, gerarChave } = require('../../src/db/d1Cache');
