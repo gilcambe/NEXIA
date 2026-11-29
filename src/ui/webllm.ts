@@ -33,10 +33,11 @@ export async function chatWithWebLLM(prompt: string): Promise<{ response: string
 }
 
 export async function chatWithFallback(prompt: string): Promise<{ response: string; engine: string }> {
-  if (config.useWebLLM) {
+  if (config.useWebLLM && config.enableWebLLMFallback) {
     try {
       await webLLMChat.init();
-      return { response: await webLLMChat.chat(prompt), engine: 'WebLLM' };
+      const response = await webLLMChat.chat(prompt);
+      return { response, engine: 'WebLLM' };
     } catch (error) {
       console.error('WebLLM failed, falling back to Ollama:', error);
     }

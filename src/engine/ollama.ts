@@ -18,6 +18,7 @@ class OllamaEngine {
 
   async chat(prompt: string): Promise<{ response: string; engine: string }> {
     try {
+      await this.init();
       const response = await this.model.chat(prompt);
       return { response, engine: 'Ollama' };
     } catch (error) {

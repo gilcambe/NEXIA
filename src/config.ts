@@ -4,4 +4,5 @@ export const config = {
   useFallback: true,
   webLLMModel: 'gemma-2b-it',
   ollamaModel: 'ollama',
+  enableWebLLMFallback: true,
 };
