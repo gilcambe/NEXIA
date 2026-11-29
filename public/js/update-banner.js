@@ -2,7 +2,6 @@
 // Faz checagem ao abrir, a cada 30 min e quando a aba volta a ficar visível.
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 // Pronto para incluir em qualquer app ou site (arquivo único, sem build).
-// Versão final pronta para uso.
 (function (global) {
   if (global.__kxUpdateBanner) return;
   global.__kxUpdateBanner = true;
@@ -28,18 +27,14 @@
       btn.textContent = "Aguarde…";
       if (worker) {
         worker.postMessage({ tipo: "atualizar" });
-        // Recarga só no controllerchange (uma vez), sem tempo fixo.
       } else {
-        // Sem service worker: fallback com a MESMA trava de reload único.
         recarregarUmaVez();
       }
     };
     (document.body || document.documentElement).appendChild(b);
-    // Foco no botão para teclado e leitor de tela.
     try { btn.focus({ preventScroll: false }); } catch (e) { try { btn.focus(); } catch (e2) {} }
   }
 
-  // Recarrega a página UMA única vez (trava compartilhada por todos os caminhos).
   function recarregarUmaVez() {
     if (recarregou) return;
     recarregou = true;
@@ -48,17 +43,11 @@
     location.reload();
   }
 
-  // Hook de teste: permite reiniciar a trava de reload único (teste unitário).
-  global.__kxUpdateBannerReset = function () { recarregou = false; };
-
   function vigiar(reg) {
     if (!reg) return;
-    // Mostra a faixa sempre que houver worker esperando (reg.waiting).
     if (reg.waiting) mostrar(reg.waiting);
     if (reg.__kxVigiado) return;
     reg.__kxVigiado = true;
-    // Marca que a checagem periódica já está ativa (30 min + visibilidade).
-    reg.__kxFrequente = true;
     reg.addEventListener("updatefound", function () {
       var novo = reg.installing;
       if (!novo) return;
@@ -68,7 +57,6 @@
     });
     var checar = function () {
       reg.update().then(function () {
-        // Recheca: worker waiting pode surgir depois do update().
         if (reg.waiting) mostrar(reg.waiting);
       }).catch(function () {});
     };
@@ -78,9 +66,7 @@
     checar();
   }
 
-  // Extra: sem service worker, compara /version.json com a versão salva.
   function checarVersao() {
-    // Só usa o /version.json quando não há service worker no navegador.
     if ("serviceWorker" in navigator) return;
     fetch("/version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -95,16 +81,11 @@
   if ("serviceWorker" in navigator) {
     global.__kxTinhaController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", function () {
-      // Recarrega uma única vez e só se o app já tinha controlador antes da troca
-      // (evita recarregar apps no ar na primeira instalação).
       if (!global.__kxTinhaController) return;
       recarregarUmaVez();
     });
-    // Sem fallback por tempo: a página só recarrega no controllerchange (uma vez),
-    // para não recarregar sozinha quando o app ainda não tinha controlador.
     navigator.serviceWorker.getRegistration().then(vigiar).catch(function () {});
   } else {
-    // Sem service worker no navegador: usa o fallback /version.json.
     checarVersao();
   }
 
