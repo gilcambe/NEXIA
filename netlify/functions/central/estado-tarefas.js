@@ -75,9 +75,9 @@ function resumoDia(contagens = {}, ias = []) {
   const precisa = contagens.precisaVoce || 0;
   const ativas = ias.filter((i) => i.ativa || i.ligada || i.online).length;
   
-  let frase = \`Hoje: \${andamento} em andamento, \${travada} travadas, \${concluida} concluídas.\`;
-  if (precisa > 0) frase = \`Hoje: \${andamento} em andamento, \${travada} travadas, \${concluida} concluídas, \${precisa} precisa de você.\`;
-  frase += \` IAs ativas: \${ativas} de \${ias.length}.\`;
+  let frase = `Hoje: ${andamento} em andamento, ${travada} travadas, ${concluida} concluídas.`;
+  if (precisa > 0) frase = `Hoje: ${andamento} em andamento, ${travada} travadas, ${concluida} concluídas, ${precisa} precisa de você.`;
+  frase += ` IAs ativas: ${ativas} de ${ias.length}.`;
   return frase;
 }
 
