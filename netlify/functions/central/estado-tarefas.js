@@ -14,7 +14,9 @@ const ESTADOS = Object.freeze({
   falhou: { texto: 'Falhou', cor: 'vermelho', icone: '❌' },
 });
 
-function estadoTarefa(issue, agora = Date.now(), cfg = { minutosParada: 30, maxTentativas: 3 }) {
+function estadoTarefa(issue, agora = Date.now(), cfg = {}) {
+  const minutosParada = Number(cfg.minutosParada) > 0 ? Number(cfg.minutosParada) : 30;
+  const maxTentativas = Number(cfg.maxTentativas) > 0 ? Number(cfg.maxTentativas) : 3;
   const ls = (issue.labels || []).map((l) => l.name || l);
   const updated = new Date(issue.updated_at).getTime();
   const diffMin = (agora - updated) / 60000;
@@ -28,8 +30,10 @@ function estadoTarefa(issue, agora = Date.now(), cfg = { minutosParada: 30, maxT
   const aguardandoIa = ls.includes('jules-enviado') || ls.includes('cortex-jules') || ls.includes('reserva-tentou') || ls.includes('reserva-volta') || ls.includes('vez-do-claude');
 
   if (issue.state === 'closed') {
-    estado = ls.includes('cortex-feito') || ls.includes('jules-feito') ? 'concluida' : 'falhou';
-  } else if (isTravada || (cortexRodando && diffMin > cfg.minutosParada) || (aguardandoIa && diffMin > cfg.minutosParada)) {
+    const feito = ls.includes('cortex-feito') || ls.includes('jules-feito');
+    const concluidoPorPull = issue.state_reason === 'completed' || issue.state_reason === 'reopened';
+    estado = feito || concluidoPorPull ? 'concluida' : 'falhou';
+  } else if (isTravada || (cortexRodando && diffMin > minutosParada) || (aguardandoIa && diffMin > minutosParada)) {
     estado = 'travada';
   } else if (cortexRodando) {
     estado = 'andamento';
@@ -49,7 +53,7 @@ function estadoTarefa(issue, agora = Date.now(), cfg = { minutosParada: 30, maxT
     motivo = `Sem atividade há ${Math.round(diffMin)} min. A IA pode ter parado.`;
   }
 
-  const precisaVoce = estado === 'travada' && (t >= cfg.maxTentativas || ls.includes('vez-do-dono') || ls.includes('esperando-dono') || ls.includes('so-humano'));
+  const precisaVoce = estado === 'travada' && (t >= maxTentativas || ls.includes('vez-do-dono') || ls.includes('esperando-dono') || ls.includes('so-humano'));
 
   if (!ia && estado === 'travada') {
     if (cortexRodando) ia = 'Cortex';
@@ -82,9 +86,10 @@ function resumoDia(contagens = {}, ias = []) {
 }
 
 function estadoTarefas(issues, agora = Date.now(), cfg) {
-  const c = { total: issues.length, fila: 0, andamento: 0, travada: 0, concluida: 0, falhou: 0, precisaVoce: 0 };
+  const c = { total: issues.length, fila: 0, andamento: 0, 'aguardando-ia': 0, travada: 0, concluida: 0, falhou: 0, precisaVoce: 0 };
   for (const i of issues) {
     const e = estadoTarefa(i, agora, cfg);
+    if (c[e.estado] === undefined) c[e.estado] = 0;
     c[e.estado]++;
     if (e.precisaVoce) c.precisaVoce++;
   }
