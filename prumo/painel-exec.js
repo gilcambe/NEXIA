@@ -289,7 +289,7 @@ function verificarDadosInsuficientes(transacoes) {
   return mesesDistintos.size < 2;
 }
 
-module.exports = {
+const painelExecExport = {
   getFiltrosPadrao,
   filtrarTransacoes,
   calcularTotais,
@@ -301,3 +301,12 @@ module.exports = {
   gerarInsights,
   verificarDadosInsuficientes,
 };
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = painelExecExport;
+}
+if (typeof window !== 'undefined') {
+  window.MB = window.MB || {};
+  window.MB.painelExec = painelExecExport;
+  window.PainelExec = painelExecExport;
+}
