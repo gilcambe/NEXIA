@@ -70,6 +70,13 @@ export interface Tokens {
 
 export interface Dados {
   tokens?: Tokens;
+};
+
+export type Tokens = {
+  cache: { hits: number, economiaTokens: number, size: number };
+  semantico: { acertos: number, tamanho: number };
+  usoHoje: { provedor: string, pedidos: number, tokens: number }[];
+};
   lista?: { produtos: Produto[]; links: { nome: string; url: string }[] };
   saude?: { produtos: Medida[]; em: string };
   dinheiro?: Dinheiro;
