@@ -5,4 +5,6 @@ export const config = {
   webLLMModel: 'gemma-2b-it',
   ollamaModel: 'ollama',
   enableWebLLMFallback: true,
+  fallbackEngine: 'ollama' as 'ollama' | 'webllm',
+  webllmEnabled: true,
 };
