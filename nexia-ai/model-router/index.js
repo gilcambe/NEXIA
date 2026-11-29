@@ -120,7 +120,8 @@ function createRouter(o = {}) {
   /** Streaming real: cada trecho sai do provedor e é repassado na hora. */
   async function* stream(desc, req) {
     const p = providerFor(desc);
-    const r = normalizeRequest(req);
+    // #2855: contagem de tokens e resumo de histórico antes de TODO pedido ao modelo.
+    const r = normalizeRequest(await gerenciarContexto(req, o.limiteTokens, o.env || process.env));
     if (!p.stream || !p.capabilities(desc.model).streaming) {
       const out = await p.chat(desc.model, r);
       if (out.text) yield { type: 'text', text: out.text };
@@ -134,7 +135,7 @@ function createRouter(o = {}) {
     const p = providerFor(desc);
     if (!p.capabilities(desc.model).tool_call) throw new ModelError(CODES.UNSUPPORTED, `${desc.provider} não suporta tool_call.`, { provider: desc.provider });
     if (!req || !Array.isArray(req.tools) || !req.tools.length) throw new ModelError(CODES.UNSUPPORTED, 'toolCall exige tools.');
-    return p.chat(desc.model, normalizeRequest(req));
+    return p.chat(desc.model, normalizeRequest(await gerenciarContexto(req, o.limiteTokens, o.env || process.env)));
   }
 
   /**
@@ -143,6 +144,8 @@ function createRouter(o = {}) {
    */
   async function structuredOutput(desc, req, schema, name = 'resposta') {
     const p = providerFor(desc);
+    // #2855: contagem de tokens e resumo de histórico antes de TODO pedido ao modelo.
+    req = await gerenciarContexto(req, o.limiteTokens, o.env || process.env);
     let data;
     let out;
     if (p.capabilities(desc.model).tool_call) {
@@ -151,7 +154,7 @@ function createRouter(o = {}) {
       data = call ? call.input : undefined;
     } else {
       const sys = `${req.system ? req.system + '\n\n' : ''}Responda SOMENTE com um objeto JSON válido que siga este JSON Schema, sem texto fora do JSON:\n${JSON.stringify(schema)}`;
-      out = await p.chat(desc.model, normalizeRequest({ ...req, system: sys }));
+      out = await p.chat(desc.model, normalizeRequest(await gerenciarContexto({ ...req, system: sys }, o.limiteTokens, o.env || process.env)));
       const m = String(out.text || '').match(/\{[\s\S]*\}/);
       try { data = m ? JSON.parse(m[0]) : undefined; } catch { data = undefined; }
     }
