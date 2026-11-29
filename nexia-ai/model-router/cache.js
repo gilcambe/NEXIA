@@ -133,6 +133,7 @@ async function responderDoCacheD1(req, env = process.env) {
   if (!cacheavel(req)) return null;
   const k = chave(req);
   const v = await d1Cache.lerCache(k, env);
+  if (v) getSharedCache().set(k, v); // aquece o cache em memória para a próxima chamada
   return v || null;
 }
 async function routerCachear(req, valor, env = process.env) {
