@@ -1,37 +1,47 @@
-import { useEffect, useState } from "react";
-import { useCentral } from "./api";
-import type { TokensDados } from "./api";
-import { Cartao, Numero, Carregando } from "./ui";
-
-// #2857: card "Tokens próprios". Quanto a Kernex respondeu sem gastar IA de fora e quanto cada IA gastou hoje.
-const fmt = (n: number) => n.toLocaleString("pt-BR");
+import { useState, useEffect } from \"react\";
+import { Cartao, Carregando } from \"./ui\";
+import { useCentral } from \"./api\";
 
 export default function TokensProprios() {
-  const { buscar } = useCentral();
-  const [d, setD] = useState<TokensDados | null>(null);
-  const [erro, setErro] = useState<string>();
-  useEffect(() => { buscar("tokens").then(setD).catch((e) => setErro((e as Error).message)); }, [buscar]);
+  const { agir } = useCentral();
+  const [tokens, setTokens] = useState<any>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    agir<{ cache: any; semantico: any; usoHoje: any }>({ acao: \"tokens-obter\" })
+      .then((d) => { setTokens(d); setCarregando(false); })
+      .catch((e) => { setErro(e.message); setCarregando(false); });
+  }, []);
+
+  if (carregando) return <Cartao titulo=\"Tokens próprios\"><Carregando /></Cartao>;
+  if (erro) return <Cartao titulo=\"Tokens próprios\"><p className=\"text-sm text-red-400\">Erro ao carregar: {erro}</p></Cartao>;
+
   return (
-    <Cartao titulo="Tokens próprios" icone="ia">
-      {!d ? <Carregando erro={erro} /> : !d.configurado ? (
-        <p className="text-sm text-nexia-muted">O banco grátis (D1) não está ligado no servidor, então ainda não há números.</p>
-      ) : (
-        <div className="space-y-3" data-testid="tokens-proprios">
-          <div className="grid grid-cols-3 gap-2">
-            <Numero valor={fmt(d.cache.acertos)} rotulo="Respostas sem gastar IA" destaque={d.cache.acertos > 0} />
-            <Numero valor={fmt(d.semantico.acertos)} rotulo="Mesma pergunta, outras palavras" />
-            <Numero valor={fmt(d.cache.economiaTokens)} rotulo="Tokens economizados" />
-          </div>
-          <p className="text-xs text-nexia-muted">{fmt(d.cache.guardadas + d.semantico.guardadas)} respostas guardadas por 7 dias. Hoje: {fmt(d.totalHoje.pedidos)} pedidos e {fmt(d.totalHoje.tokens)} tokens nas IAs grátis.</p>
-          {d.usoHoje.length > 0 && (
-            <ul className="text-sm divide-y divide-slate-100">
-              {d.usoHoje.map((u) => (
-                <li key={u.provedor} className="flex justify-between py-1.5"><span>{u.provedor}</span><span className="text-nexia-muted">{fmt(u.pedidos)} pedidos · {fmt(u.tokens)} tokens{u.semCota ? ` · ${u.semCota} sem cota` : ""}</span></li>
-              ))}
-            </ul>
-          )}
+    <Cartao titulo=\"Tokens próprios\">
+      <div className=\"grid grid-cols-1 md:grid-cols-3 gap-4 text-sm mb-4\">
+        <div className=\"p-3 bg-nexia-surface rounded-xl\">
+          <div className=\"text-nexia-muted\">Respostas sem IA</div>
+          <div className=\"text-xl font-bold\">{tokens.cache.hits}</div>
         </div>
-      )}
+        <div className=\"p-3 bg-nexia-surface rounded-xl\">
+          <div className=\"text-nexia-muted\">Semântico</div>
+          <div className=\"text-xl font-bold\">{tokens.semantico.acertos}</div>
+        </div>
+        <div className=\"p-3 bg-nexia-surface rounded-xl\">
+          <div className=\"text-nexia-muted\">Tokens economizados</div>
+          <div className=\"text-xl font-bold\">{tokens.cache.economiaTokens.toLocaleString()}</div>
+        </div>
+      </div>
+      <h4 className=\"text-xs uppercase tracking-wide text-nexia-muted mb-2\">Uso hoje</h4>
+      <ul className=\"space-y-1\">
+        {tokens.usoHoje.map((u: any) => (
+          <li key={u.provedor} className=\"flex justify-between text-sm py-1 border-b border-nexia-border last:border-0\">
+            <span>{u.provedor}</span>
+            <span className=\"font-medium\">{u.tokens.toLocaleString()} tokens</span>
+          </li>
+        ))}
+      </ul>
     </Cartao>
   );
 }
