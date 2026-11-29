@@ -4,6 +4,8 @@
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const d1Cache = require('../../src/db/d1Cache');
+const TTL_SETE_DIAS = 7 * 24 * 3600e3;
 
 // #830: chave "semântica" = texto normalizado (espaços, quebras de linha e maiúsculas não mudam a pergunta).
 const normalizar = t => String(t == null ? '' : typeof t === 'string' ? t : JSON.stringify(t)).replace(/\s+/g, ' ').trim().toLowerCase();
@@ -125,4 +127,15 @@ async function salvarCacheNoD1(env = process.env, o = {}) {
 /** Pode usar o cache? Só com req.cache === true e sem ferramentas. */
 const cacheavel = req => !!req && req.cache === true && !(Array.isArray(req.tools) ? req.tools.length : req.tools);
 
-module.exports = { createCache, getSharedCache, chave, cacheavel, normalizar, DOC_CACHE, SETE_DIAS, carregarCacheDoD1, salvarCacheNoD1 };
+async function responderDoCacheD1(req, env = process.env) {
+  if (!cacheavel(req)) return null;
+  const k = chave(req);
+  const v = await d1Cache.lerCache(k, env);
+  return v || null;
+}
+async function routerCachear(req, valor, env = process.env) {
+  if (!cacheavel(req) || !valor) return false;
+  const k = chave(req);
+  return d1Cache.gravarCache(k, valor, env, TTL_SETE_DIAS);
+}
+module.exports = { createCache, getSharedCache, chave, cacheavel, normalizar, DOC_CACHE, SETE_DIAS, TTL_SETE_DIAS, carregarCacheDoD1, salvarCacheNoD1, responderDoCacheD1, routerCachear };
