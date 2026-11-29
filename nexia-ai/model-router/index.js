@@ -52,7 +52,7 @@ function createRouter(o = {}) {
   const cache = o.cache || createCache({ arquivo: (o.env || process.env).NEXIA_CACHE_ARQUIVO || '' });
   async function chat(desc, req) {
     const p = providerFor(desc);
-    const processedReq = { ...req, messages: contextManager.processHistory(req.messages) };
+    const processedReq = contextManager.processHistory(req);
     if (!cacheavel(processedReq)) return p.chat(desc.model, normalizeRequest(processedReq));
   // Modelo entra na chave: resposta ruim de um modelo não vira a resposta do próximo do rodízio.
     const k = `${desc.provider}|${desc.model}|${chave(req)}`;
@@ -67,7 +67,7 @@ function createRouter(o = {}) {
   /** Streaming real: cada trecho sai do provedor e é repassado na hora. */
   async function* stream(desc, req) {
     const p = providerFor(desc);
-    const r = normalizeRequest(req);
+    const r = normalizeRequest(contextManager.processHistory(req));
     if (!p.stream || !p.capabilities(desc.model).streaming) {
       const out = await p.chat(desc.model, r);
       if (out.text) yield { type: 'text', text: out.text };
@@ -81,7 +81,7 @@ function createRouter(o = {}) {
     const p = providerFor(desc);
     if (!p.capabilities(desc.model).tool_call) throw new ModelError(CODES.UNSUPPORTED, `${desc.provider} não suporta tool_call.`, { provider: desc.provider });
     if (!req || !Array.isArray(req.tools) || !req.tools.length) throw new ModelError(CODES.UNSUPPORTED, 'toolCall exige tools.');
-    const processedReq = { ...req, messages: contextManager.processHistory(req.messages) };
+    const processedReq = contextManager.processHistory(req);
     return p.chat(desc.model, normalizeRequest(processedReq));
   }
 
@@ -94,7 +94,7 @@ function createRouter(o = {}) {
     let data;
     let out;
     if (p.capabilities(desc.model).tool_call) {
-      const processedReq = { ...req, messages: contextManager.processHistory(req.messages) };
+      const processedReq = contextManager.processHistory(req);
       out = await p.chat(desc.model, normalizeRequest({ ...processedReq, tools: [{ name, description: 'Devolva a resposta neste formato.', input_schema: schema }], toolChoice: name }));
       const call = out.tool_calls.find(c => c.name === name);
       data = call ? call.input : undefined;
