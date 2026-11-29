@@ -221,6 +221,7 @@ async function fromAssets(assets, url, path, method) {
   // Garante Cache-Control: no-cache para o version.json gerado no build.
   const isVersion = /(^|\/)version\.json$/i.test(path);
   if (isSw || isVersion) {
+    // Sempre no-cache: o navegador precisa buscar a versão nova do service worker e do version.json.
     headers.set('Cache-Control', 'no-cache');
   } else {
     const cacheable = ['.css', '.woff2', '.svg', '.png', '.jpg', '.ico', '.woff', '.ttf', '.webp', '.js'].includes(extOf(path));
