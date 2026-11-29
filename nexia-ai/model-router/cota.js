@@ -104,8 +104,10 @@ function createPlacar({ agora = () => Date.now() } = {}) {
       const out = {};
       for (const k of Object.keys(placar)) out[k] = { ...placar[k] };
       try {
-        out['_cache_stats'] = require('./cache').getSharedCache().stats();
-      } catch {}
+        out._cache_stats = require('./cache').getSharedCache().stats();
+      } catch {
+        // sem cache: placar segue sem os números do cache
+      }
       return out;
     },
     /** Economia de cota gerada pelo cache. */
