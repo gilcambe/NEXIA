@@ -27,13 +27,13 @@ let economiaTokensTotal = 0;
 // `arquivo` (opcional, desligado por padrão): guarda o cache em JSON para a próxima rodada reaproveitar.
 async function createCache({ d1, max = 500, ttlMs = 7 * 24 * 3600e3, agora = () => Date.now(), arquivo = '' } = {}) {
   if (d1) {
-    const d1Cache = await createD1Cache({ d1, ttlDays: 7 });
+    const d1CachePromise = createD1Cache({ d1, ttlDays: 7 });
     return {
       async get(k) {
+        const d1Cache = await d1CachePromise;
         const cached = await d1Cache.get(k);
         if (cached) {
           hitsCount++;
-          // Se for cache D1, cached já é o valor armazenado
           const valor = cached.valor || cached;
           const tok = (valor.usage && valor.usage.total_tokens) || (valor.text ? Math.ceil(valor.text.length / 4) : 150);
           economiaTokensTotal += tok;
@@ -42,6 +42,7 @@ async function createCache({ d1, max = 500, ttlMs = 7 * 24 * 3600e3, agora = () 
         return undefined;
       },
       async set(k, valor) {
+        const d1Cache = await d1CachePromise;
         await d1Cache.set(k, valor);
       },
       async size() {
@@ -95,8 +96,8 @@ async function createCache({ d1, max = 500, ttlMs = 7 * 24 * 3600e3, agora = () 
 }
 
 let sharedCacheInstance = null;
-function getSharedCache() {
-  if (!sharedCacheInstance) sharedCacheInstance = createCache();
+function getSharedCache(d1) {
+  if (!sharedCacheInstance) sharedCacheInstance = createCache(d1 ? { d1 } : {});
   return sharedCacheInstance;
 }
 
