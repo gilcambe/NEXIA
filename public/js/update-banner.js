@@ -10,6 +10,7 @@
 // Revisao 3 (Frontend Agent): faixa acessivel, reload unico e /version.json conferidos.
 // Revisao 4 (Frontend Agent): gravacao confirmada na branch.
 // Revisao 5 (Frontend Agent): gravacao confirmada via edit_files na branch.
+// Revisao 6 (Frontend Agent): gravacao confirmada por edit_files (commit real).
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 (function (global) {
   if (global.__kxUpdateBanner) return;
