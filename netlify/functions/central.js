@@ -36,6 +36,19 @@ async function usoCloudflare(env, fetchFn) {
   return { configurado: true, pedidos, limite: 100000 };
 }
 
+async function carregarTokens(env) {
+  const { carregarCacheDoD1, getSharedCache } = require('../../nexia-ai/model-router/cache');
+  const { carregarSemanticoDoD1, getCacheSemantico } = require('../../nexia-ai/model-router/cache-semantico');
+  const { getUso } = require('../../nexia-ai/model-router/cota');
+  await carregarCacheDoD1(env);
+  await carregarSemanticoDoD1(env);
+  return {
+    cache: getSharedCache().stats(),
+    semantico: getCacheSemantico().stats(),
+    usoHoje: getUso()
+  };
+}
+
 function createHandler(deps = {}) {
   const getMw = deps.getMw || (() => require('./middleware'));
   const getDb = deps.getDb || (() => require('./firebase-init').db);
@@ -116,6 +129,7 @@ function createHandler(deps = {}) {
       }
 
       const parte = String((event.queryStringParameters || {}).parte || 'lista');
+      if (parte === 'tokens') return res(200, await carregarTokens(env));
       if (parte === 'lista') return res(200, { produtos: PRODUTOS, links: LINKS });
       if (parte === 'saude') {
         // O Worker não consegue abrir o próprio endereço dentro de um pedido (o Cloudflare barra o laço) e dava
