@@ -3,7 +3,7 @@
     "kind": "system",
     "name": "Kernex Finance",
     "tagline": "Gestão financeira simplificada para sua empresa",
-    "photo_theme": "business finance",
+    "photo_theme": "",
     "description": "Gestão financeira simplificada para sua empresa",
     "folder": "sites/kernex-finance",
     "fonts": {
@@ -11,8 +11,8 @@
       "body": "Inter"
     },
     "palette": {
-      "primary": "#003366",
-      "accent": "#0066cc",
+      "primary": "#1e3a8a",
+      "accent": "#10b981",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
@@ -22,9 +22,9 @@
     "style": "modern",
     "contact": {
       "whatsapp": "",
-      "phone": "(11) 91234-5678",
+      "phone": "(11) 90000-0000",
       "email": "suporte@kernex.com.br",
-      "address": "Av. Paulista, 1000 – São Paulo – SP",
+      "address": "",
       "city": "",
       "hours": "",
       "instagram": "",
@@ -44,32 +44,122 @@
     "leads_origem": "",
     "entities": [
       {
-        "key": "contas",
-        "label": "Contas",
-        "singular": "Conta",
+        "key": "contas_bancarias",
+        "label": "Contas Bancárias",
+        "singular": "Conta Bancária",
         "fields": [
           {
-            "key": "nome",
-            "label": "Nome",
+            "key": "banco",
+            "label": "Banco",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "agencia",
+            "label": "Agência",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "conta",
+            "label": "Número da Conta",
             "type": "text",
             "options": [],
             "required": true
           },
           {
             "key": "tipo",
-            "label": "Tipo",
+            "label": "Tipo de Conta",
             "type": "select",
             "options": [
-              "Receita",
-              "Despesa",
+              "Corrente",
+              "Poupança",
               "Investimento"
             ],
             "required": true
           },
           {
             "key": "saldo",
-            "label": "Saldo",
+            "label": "Saldo Atual",
             "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "data_abertura",
+            "label": "Data de Abertura",
+            "type": "date",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "banco": "Banco do Brasil",
+            "agencia": "1234-5",
+            "conta": "00123456789",
+            "tipo": "Corrente",
+            "saldo": "15230.75",
+            "data_abertura": "2022-03-15"
+          },
+          {
+            "banco": "Itaú",
+            "agencia": "5678-9",
+            "conta": "00987654321",
+            "tipo": "Poupança",
+            "saldo": "8420.00",
+            "data_abertura": "2021-11-02"
+          },
+          {
+            "banco": "Santander",
+            "agencia": "3456-7",
+            "conta": "00555123456",
+            "tipo": "Investimento",
+            "saldo": "30500.20",
+            "data_abertura": "2020-07-20"
+          },
+          {
+            "banco": "Bradesco",
+            "agencia": "1122-3",
+            "conta": "00778899001",
+            "tipo": "Corrente",
+            "saldo": "1230.45",
+            "data_abertura": "2023-01-10"
+          }
+        ]
+      },
+      {
+        "key": "clientes",
+        "label": "Clientes",
+        "singular": "Cliente",
+        "fields": [
+          {
+            "key": "nome",
+            "label": "Nome Completo",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "email",
+            "label": "E‑mail",
+            "type": "email",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "telefone",
+            "label": "Telefone",
+            "type": "phone",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "cpf",
+            "label": "CPF",
+            "type": "text",
             "options": [],
             "required": true
           },
@@ -78,14 +168,15 @@
             "label": "Status",
             "type": "select",
             "options": [
-              "Ativa",
-              "Inativa"
+              "Ativo",
+              "Inativo",
+              "Prospect"
             ],
             "required": true
           },
           {
-            "key": "descricao",
-            "label": "Descrição",
+            "key": "observacoes",
+            "label": "Observações",
             "type": "textarea",
             "options": [],
             "required": false
@@ -93,111 +184,36 @@
         ],
         "sample": [
           {
-            "nome": "Conta Corrente Banco ABC",
-            "tipo": "Receita",
-            "saldo": "12000.50",
-            "status": "Ativa",
-            "descricao": "Conta de caixa principal"
+            "nome": "Mariana Alves",
+            "email": "mariana.alves@example.com",
+            "telefone": "(11) 98765-4321",
+            "cpf": "123.456.789-00",
+            "status": "Ativo",
+            "observacoes": "Cliente recorrente, paga em dia"
           },
           {
-            "nome": "Conta Poupança Banco XYZ",
-            "tipo": "Investimento",
-            "saldo": "35000.00",
-            "status": "Ativa",
-            "descricao": "Poupança de longo prazo"
+            "nome": "Rafael Costa",
+            "email": "rafael.costa@example.com",
+            "telefone": "(21) 91234-5678",
+            "cpf": "987.654.321-00",
+            "status": "Prospect",
+            "observacoes": "Interessado em plano premium"
           },
           {
-            "nome": "Conta de Despesa Operacional",
-            "tipo": "Despesa",
-            "saldo": "-5000.00",
-            "status": "Inativa",
-            "descricao": "Conta usada para despesas operacionais"
+            "nome": "Fernanda Oliveira",
+            "email": "fernanda.oliveira@example.com",
+            "telefone": "(31) 99876-5432",
+            "cpf": "456.123.789-00",
+            "status": "Inativo",
+            "observacoes": "Cancelou contrato em 2025"
           },
           {
-            "nome": "Conta de Receita de Vendas",
-            "tipo": "Receita",
-            "saldo": "75000.25",
-            "status": "Ativa",
-            "descricao": "Receita das vendas de produtos"
-          }
-        ]
-      },
-      {
-        "key": "transacoes",
-        "label": "Transações",
-        "singular": "Transação",
-        "fields": [
-          {
-            "key": "conta",
-            "label": "Conta",
-            "type": "select",
-            "options": [
-              "Conta Corrente Banco ABC",
-              "Conta Poupança Banco XYZ",
-              "Conta de Despesa Operacional"
-            ],
-            "required": true
-          },
-          {
-            "key": "data",
-            "label": "Data",
-            "type": "date",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "valor",
-            "label": "Valor",
-            "type": "money",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "tipo",
-            "label": "Tipo",
-            "type": "select",
-            "options": [
-              "Receita",
-              "Despesa"
-            ],
-            "required": true
-          },
-          {
-            "key": "descricao",
-            "label": "Descrição",
-            "type": "textarea",
-            "options": [],
-            "required": false
-          }
-        ],
-        "sample": [
-          {
-            "conta": "Conta Corrente Banco ABC",
-            "data": "2026-10-01",
-            "valor": "2000.00",
-            "tipo": "Receita",
-            "descricao": "Pagamento de cliente X"
-          },
-          {
-            "conta": "Conta de Despesa Operacional",
-            "data": "2026-10-02",
-            "valor": "-1500.00",
-            "tipo": "Despesa",
-            "descricao": "Compra de materiais"
-          },
-          {
-            "conta": "Conta Poupança Banco XYZ",
-            "data": "2026-10-03",
-            "valor": "500.00",
-            "tipo": "Receita",
-            "descricao": "Rendimento de investimento"
-          },
-          {
-            "conta": "Conta Corrente Banco ABC",
-            "data": "2026-10-04",
-            "valor": "-750.00",
-            "tipo": "Despesa",
-            "descricao": "Pagamento de fornecedor Y"
+            "nome": "Thiago Mendes",
+            "email": "thiago.mendes@example.com",
+            "telefone": "(41) 92345-6789",
+            "cpf": "321.987.654-00",
+            "status": "Ativo",
+            "observacoes": "Solicitou upgrade para módulo avançado"
           }
         ]
       }
@@ -205,7 +221,7 @@
     "modules": [
       "Dashboard",
       "Contas",
-      "Transações",
+      "Clientes",
       "Relatórios",
       "Configurações"
     ]
