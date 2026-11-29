@@ -2,6 +2,7 @@
 // Faz checagem ao abrir, a cada 30 min e quando a aba volta a ficar visível.
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 // Pronto para incluir em qualquer app ou site (arquivo único, sem build).
+// Contrato de uso: <script src="/js/update-banner.js" defer></script>.
 // Contrato: reg = navigator.serviceWorker.getRegistration(); reg.update() ao abrir,
 // a cada 30 min e quando a aba volta a ficar visível; reg.waiting ou updatefound
 // com worker instalado e controller ja existente mostram a faixa; ao tocar envia
