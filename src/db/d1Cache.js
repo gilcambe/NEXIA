@@ -22,4 +22,4 @@ async function createD1Cache({ d1, tableName = 'router_cache', ttlDays = 7 } = {
   };
 }
 
-module.exports = { createD1Cache, createPermanentD1Cache };
+module.exports = { createD1Cache };

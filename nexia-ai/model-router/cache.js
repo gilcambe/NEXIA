@@ -2,12 +2,11 @@
 // #956: cache em memória (24 h) para respostas SEM ferramentas. Dividir tarefa e revisões curtas repetem
 // pedidos iguais; responder do cache economiza a cota grátis. Só vale quando o chamador pede (req.cache === true).
 // Cache permanente no Cloudflare D1 para respostas sem ferramentas com TTL de 7 dias.
-=======
 
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createPermanentD1Cache } = require('../../src/db/d1Cache');
+const { createD1Cache } = require('../../src/db/d1Cache');
 
 // #830: chave "semântica" = texto normalizado (espaços, quebras de linha e maiúsculas não mudam a pergunta).
 const normalizar = t => String(t == null ? '' : typeof t === 'string' ? t : JSON.stringify(t)).replace(/\s+/g, ' ').trim().toLowerCase();
@@ -26,7 +25,7 @@ let economiaTokensTotal = 0;
 // `arquivo` (opcional, desligado por padrão): guarda o cache em JSON para a próxima rodada reaproveitar.
 async function createCache({ d1, max = 500, ttlMs = 7 * 24 * 3600e3, agora = () => Date.now(), arquivo = '' } = {}) {
   if (d1) {
-    const d1Cache = await createPermanentD1Cache({ d1 });
+    const d1Cache = await createD1Cache({ d1 });
     return {
       async get(k) {
         const cached = await d1Cache.get(k);
