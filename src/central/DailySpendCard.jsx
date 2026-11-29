@@ -112,7 +112,7 @@ const DailySpendCard = () => {
           <div key={provider?.id || nome} className="space-y-1">
             <div className="flex justify-between text-sm">
               <span className="text-slate-700 font-medium">{nome}</span>
-              <span className="text-slate-500">{Math.round(pct)}%</span>
+              <span className="text-slate-500" aria-hidden="true">{Math.round(pct)}%</span>
             </div>
             <div
               className="relative h-2 rounded-full bg-slate-100 overflow-hidden"
