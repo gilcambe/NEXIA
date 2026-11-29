@@ -70,7 +70,6 @@ export interface Tokens {
 
 export interface Dados {
   tokens?: Tokens;
-};
   lista?: { produtos: Produto[]; links: { nome: string; url: string }[] };
   saude?: { produtos: Medida[]; em: string };
   dinheiro?: Dinheiro;
