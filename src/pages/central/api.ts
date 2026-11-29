@@ -62,7 +62,14 @@ export interface Vaga { vaga: number; ligada: boolean; provedor: string | null; 
 export interface ProvedorVaga { id: string; nome: string; site: string; logo: string | null; passos: string[]; custom?: boolean }
 export interface JulesEstado { ligado: boolean; comEle: number | null; prsHoje: number; ultimoPr: { numero: number; link: string; quando: string } | null }
 export interface Vagas { vagas: Vaga[]; provedores: ProvedorVaga[]; podeLerSegados: boolean; jules?: JulesEstado }
+export interface Tokens {
+  cache: { hits: number; total: number; misses: number; economiaTokens: number };
+  semantico: { acertos: number; total: number; misses: number };
+  usoHoje: { provedor: string; pedidos: number; tokens: number }[];
+}
+
 export interface Dados {
+  tokens?: Tokens;
   lista?: { produtos: Produto[]; links: { nome: string; url: string }[] };
   saude?: { produtos: Medida[]; em: string };
   dinheiro?: Dinheiro;
@@ -84,7 +91,7 @@ export interface Dados {
 export interface FaltaItem { tipo?: "pr" | "issue"; numero: number; titulo: string; link: string; quando: string; motivo?: string; urgente?: boolean; rodando?: boolean; partes?: { prontas: number; total: number } | null }
 export interface OQueFaltaDados { resumo: { pedidos: number; urgentes: number; rodando: number; travadas: number; partesNaFila: number; esperandoVoce: number; prontos72h: number; pausada: boolean }; esperandoVoce: FaltaItem[]; comCortex: FaltaItem[]; prontos: FaltaItem[]; em: string }
 export type Parte = keyof Dados;
-export const PARTES: Parte[] = ["lista", "saude", "dinheiro", "cortex", "robos", "divulga", "banco", "cloudflare", "cotas", "empresa", "clientes", "leads", "vagas", "maquinas"];
+export const PARTES: Parte[] = ["lista", "saude", "dinheiro", "cortex", "robos", "divulga", "banco", "cloudflare", "cotas", "empresa", "clientes", "leads", "vagas", "maquinas", "tokens"];
 
 export function useCentral() {
   const { getToken } = useAuth();
