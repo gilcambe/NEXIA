@@ -63,19 +63,13 @@ export interface ProvedorVaga { id: string; nome: string; site: string; logo: st
 export interface JulesEstado { ligado: boolean; comEle: number | null; prsHoje: number; ultimoPr: { numero: number; link: string; quando: string } | null }
 export interface Vagas { vagas: Vaga[]; provedores: ProvedorVaga[]; podeLerSegados: boolean; jules?: JulesEstado }
 export interface Tokens {
-  cache: { hits: number; total: number; misses: number; economiaTokens: number };
-  semantico: { acertos: number; total: number; misses: number };
+  cache: { hits: number; total: number; misses: number; economiaTokens: number; size: number };
+  semantico: { acertos: number; total: number; misses: number; tamanho: number };
   usoHoje: { provedor: string; pedidos: number; tokens: number }[];
 }
 
 export interface Dados {
   tokens?: Tokens;
-};
-
-export type Tokens = {
-  cache: { hits: number, economiaTokens: number, size: number };
-  semantico: { acertos: number, tamanho: number };
-  usoHoje: { provedor: string, pedidos: number, tokens: number }[];
 };
   lista?: { produtos: Produto[]; links: { nome: string; url: string }[] };
   saude?: { produtos: Medida[]; em: string };
