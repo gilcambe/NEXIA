@@ -9,6 +9,7 @@
 // faixa fixa embaixo, postMessage {tipo:'atualizar'} e reload unico no controllerchange.
 // Revisao 3 (Frontend Agent): faixa acessivel, reload unico e /version.json conferidos.
 // Revisao 4 (Frontend Agent): gravacao confirmada na branch.
+// Revisao 5 (Frontend Agent): gravacao confirmada via edit_files na branch.
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 (function (global) {
   if (global.__kxUpdateBanner) return;
