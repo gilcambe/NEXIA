@@ -4,12 +4,12 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const ABAS = ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil'];
+  const ABAS = ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil', 'painel'];
   // Redesign fase 2: cada tela antiga "mora" numa das 5 abas de baixo (a aba fica acesa) ou no Perfil.
-  const CASA = { inicio: 'inicio', mes: 'mes', orcamento: 'mes', contas: 'mes', cartoes: 'mes', gastos: 'mes', compras: 'mes', fluxo: 'mes', documentos: 'mes', carreira: 'mes', conexoes: 'mes',
+  const CASA = { inicio: 'inicio', painel: 'inicio', mes: 'mes', orcamento: 'mes', contas: 'mes', cartoes: 'mes', gastos: 'mes', compras: 'mes', fluxo: 'mes', documentos: 'mes', carreira: 'mes', conexoes: 'mes',
     patrimonio: 'patrimonio', investimentos: 'patrimonio', carteira: 'patrimonio', mercado: 'patrimonio', robos: 'patrimonio', dividas: 'patrimonio', aposentadoria: 'patrimonio', objetivos: 'patrimonio', metas: 'patrimonio',
     beneficios: 'beneficios', pontos: 'beneficios', viagens: 'beneficios' };
-  const TITULO = { inicio: 'Início', mes: 'Mês', patrimonio: 'Patrimônio e futuro', beneficios: 'Benefícios', perfil: 'Perfil' };
+  const TITULO = { inicio: 'Início', mes: 'Mês', patrimonio: 'Patrimônio e futuro', beneficios: 'Benefícios', perfil: 'Perfil', painel: 'Painel' };
   const btnMenu = $('btn-menu');
   const navAbas = $('abas');
   const fundoMenu = $('fundo-menu');
@@ -70,6 +70,9 @@
   const carregados = {};
   function carregarScript(nome) {
     if (carregados[nome]) return carregados[nome];
+    if (window.MB && window.MB.telas && typeof window.MB.telas[nome] === 'function') {
+      return Promise.resolve(true);
+    }
     carregados[nome] = new Promise((ok) => {
       const s = document.createElement('script');
       s.src = '/prumo/' + nome + '.js';
@@ -79,6 +82,183 @@
     });
     return carregados[nome];
   }
+
+  function criarDadosExemplo() {
+    const lista = [];
+    const agora = new Date();
+    const ano = agora.getFullYear();
+    const mes = agora.getMonth() + 1;
+    for (let p = 13; p >= 0; p -= 1) {
+      const idx = (mes - 1) - p;
+      const a = ano + Math.floor(idx / 12);
+      const m = ((idx % 12) + 12) % 12 + 1;
+      const mm = String(m).padStart(2, '0');
+      lista.push({ data: `${a}-${mm}-05`, valor: 6500, tipo: 'entrada', categoria: 'Salário' });
+      lista.push({ data: `${a}-${mm}-10`, valor: 350, tipo: 'entrada', categoria: 'Rendimentos' });
+      lista.push({ data: `${a}-${mm}-06`, valor: 1800, tipo: 'saida', categoria: 'Moradia' });
+      lista.push({ data: `${a}-${mm}-12`, valor: 1200, tipo: 'saida', categoria: 'Alimentação', cartao: 'Nubank' });
+      lista.push({ data: `${a}-${mm}-15`, valor: 450, tipo: 'saida', categoria: 'Transporte', cartao: 'Itaú' });
+      lista.push({ data: `${a}-${mm}-18`, valor: 300, tipo: 'saida', categoria: 'Lazer', cartao: 'Nubank' });
+      lista.push({ data: `${a}-${mm}-22`, valor: 250, tipo: 'saida', categoria: 'Saúde' });
+    }
+    return lista;
+  }
+
+  function obterPainelExec() {
+    return (typeof window !== 'undefined' && window.MB && window.MB.painelExec)
+      || (typeof require === 'function' ? (() => { try { return require('./painel-exec.js'); } catch { return null; } })() : null);
+  }
+
+  function renderPainel(transacoes, filtros, container) {
+    const exec = obterPainelExec();
+    const el = container || (typeof document !== 'undefined' ? document.createElement('div') : null);
+    if (!exec || !el) return el;
+    const f = Object.assign({}, exec.getFiltrosPadrao(), filtros || {});
+    const txs = Array.isArray(transacoes) ? transacoes : [];
+    const filtradas = exec.filtrarTransacoes(txs, f);
+    const totais = exec.calcularTotais(filtradas);
+    const insuficiente = exec.verificarDadosInsuficientes(txs);
+
+    const fmtMoeda = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const corStatus = (s) => (s === 'vermelho' ? '#ef4444' : s === 'amarelo' ? '#f59e0b' : '#10b981');
+    const iconeStatus = (s) => (s === 'vermelho' ? '🔴' : s === 'amarelo' ? '🟡' : '🟢');
+
+    const patrimonio = txs.reduce((acc, t) => acc + (t && t.tipo === 'entrada' ? Number(t.valor) || 0 : -(Number(t && t.valor) || 0)), 0);
+    const faturaCartoes = filtradas.filter((t) => t && t.tipo === 'saida' && t.cartao).reduce((acc, t) => acc + (Number(t.valor) || 0), 0);
+
+    let html = '';
+    // Cards no topo
+    html += '<div class="painel-cards">'
+      + `<div class="painel-card"><div>Entradas</div><strong style="color:#10b981">${fmtMoeda(totais.entradas)}</strong></div>`
+      + `<div class="painel-card"><div>Saídas</div><strong style="color:#ef4444">${fmtMoeda(totais.saidas)}</strong></div>`
+      + `<div class="painel-card"><div>Saldo</div><strong>${fmtMoeda(totais.saldo)}</strong></div>`
+      + `<div class="painel-card"><div>% Poupada</div><strong>${totais.pctPoupada}%</strong></div>`
+      + `<div class="painel-card"><div>Patrimônio</div><strong>${fmtMoeda(patrimonio)}</strong></div>`
+      + `<div class="painel-card"><div>Fatura Cartões</div><strong>${fmtMoeda(faturaCartoes)}</strong></div>`
+      + '</div>';
+
+    if (insuficiente) {
+      html += '<div class="faixa aviso" style="margin:16px 0;padding:12px;background:#fef3c7;color:#92400e;border-radius:8px">Dados insuficientes para gerar análises completas</div>';
+      el.innerHTML = html;
+      return el;
+    }
+
+    const evolucao = exec.calcularEvolucao12Meses(txs, f.ano, f.mes);
+    const ranking = exec.calcularRankingCategorias(filtradas, 10);
+    const comp = exec.calcularComparativo(txs, f.ano, f.mes);
+    const semafors = exec.calcularSemafors(totais, ranking.map((r) => ({ categoria: r.categoria, total: r.total, media: r.total })), []);
+    const insights = exec.gerarInsights(totais, evolucao, ranking, comp, semafors);
+
+    // Semáforos visuais
+    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Semáforos</h4>'
+      + '<div style="display:flex;gap:12px;flex-wrap:wrap">'
+      + `<span>${iconeStatus(semafors.saldo)} Saldo (${semafors.saldo})</span>`
+      + `<span>${iconeStatus(semafors.pctPoupada)} % Poupada (${semafors.pctPoupada})</span>`
+      + '</div>';
+    const alertados = (semafors.categorias || []).filter((c) => c.status !== 'verde');
+    if (alertados.length) {
+      html += '<div style="margin-top:8px;font-size:12px">Categorias sob atenção: '
+        + alertados.map((a) => `<span style="color:${corStatus(a.status)}">${a.categoria} (${a.status})</span>`).join(', ')
+        + '</div>';
+    }
+    html += '</div>';
+
+    // Evolução 12 Meses
+    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Evolução 12 Meses</h4><div class="painel-tabela-wrap"><table class="painel-tabela"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Saldo</th></tr></thead><tbody>'
+      + evolucao.map((e) => `<tr><td>${e.mesNome}</td><td>${fmtMoeda(e.entradas)}</td><td>${fmtMoeda(e.saidas)}</td><td>${fmtMoeda(e.saldo)}</td></tr>`).join('')
+      + '</tbody></table></div></div>';
+
+    // Ranking Top 10 Categorias
+    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Top 10 Categorias</h4><div style="display:flex;flex-direction:column;gap:8px">'
+      + ranking.map((r) => `<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${r.categoria}</span><span>${fmtMoeda(r.total)} (${r.pctDoTotal}%)</span></div><div style="background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden"><div style="background:#3b82f6;height:100%;width:${Math.min(100, r.pctDoTotal)}%"></div></div></div>`).join('')
+      + '</div></div>';
+
+    // Comparativo
+    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Comparativo</h4><div class="painel-tabela-wrap"><table class="painel-tabela"><thead><tr><th>Métrica</th><th>Atual</th><th>Mês Anterior</th><th>Ano Passado</th></tr></thead><tbody>'
+      + `<tr><td>Entradas</td><td>${fmtMoeda(comp.atual.entradas)}</td><td>${fmtMoeda(comp.anterior.entradas)}</td><td>${fmtMoeda(comp.mesmoMesAnoPassado.entradas)}</td></tr>`
+      + `<tr><td>Saídas</td><td>${fmtMoeda(comp.atual.saidas)}</td><td>${fmtMoeda(comp.anterior.saidas)}</td><td>${fmtMoeda(comp.mesmoMesAnoPassado.saidas)}</td></tr>`
+      + `<tr><td>Saldo</td><td>${fmtMoeda(comp.atual.saldo)}</td><td>${fmtMoeda(comp.anterior.saldo)}</td><td>${fmtMoeda(comp.mesmoMesAnoPassado.saldo)}</td></tr>`
+      + '</tbody></table></div></div>';
+
+    // Insights em 4 caixas
+    html += '<div class="painel-insights-grid">'
+      + `<div class="painel-card"><h4 style="margin:0 0 6px">📌 Conclusões</h4><ul style="margin:0;padding-left:16px;font-size:13px">${insights.conclusoes.map((c) => `<li>${c}</li>`).join('')}</ul></div>`
+      + `<div class="painel-card"><h4 style="margin:0 0 6px">⚠️ Riscos</h4><ul style="margin:0;padding-left:16px;font-size:13px">${insights.riscos.map((r) => `<li>${r}</li>`).join('')}</ul></div>`
+      + `<div class="painel-card"><h4 style="margin:0 0 6px">💡 Oportunidades</h4><ul style="margin:0;padding-left:16px;font-size:13px">${insights.oportunidades.map((o) => `<li>${o}</li>`).join('')}</ul></div>`
+      + `<div class="painel-card"><h4 style="margin:0 0 6px">🎯 Recomendações</h4><ul style="margin:0;padding-left:16px;font-size:13px">${insights.recomendacoes.map((rc) => `<li>${rc}</li>`).join('')}</ul></div>`
+      + '</div>';
+
+    el.innerHTML = html;
+    return el;
+  }
+
+  async function telaPainel(alvo) {
+    if (!obterPainelExec()) await carregarScript('painel-exec');
+    const exec = obterPainelExec();
+    let transacoes = [];
+    try {
+      const res = await MB.api('extrato', {}, { silencioso: true });
+      if (res && Array.isArray(res.lancamentos) && res.lancamentos.length) {
+        transacoes = res.lancamentos;
+      }
+    } catch { /* dados de exemplo como fallback */ }
+    if (!transacoes.length) transacoes = criarDadosExemplo();
+
+    const filtros = exec ? exec.getFiltrosPadrao() : { ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 };
+
+    const anos = [...new Set(transacoes.map((t) => {
+      const d = String(t && t.data ? t.data : '');
+      return d.slice(0, 4);
+    }).filter((a) => /^\d{4}$/.test(a)))].sort().reverse();
+    if (!anos.includes(String(filtros.ano))) anos.unshift(String(filtros.ano));
+
+    const cats = [...new Set(transacoes.map((t) => t && t.categoria).filter(Boolean))].sort();
+    const carts = [...new Set(transacoes.map((t) => t && t.cartao).filter(Boolean))].sort();
+    const MESES_LABEL = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+    alvo.innerHTML = '<style>'
+      + '.painel-wrap{max-width:100%;box-sizing:border-box}'
+      + '.painel-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}'
+      + '.painel-filtros select{flex:1 1 120px;padding:8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font-size:14px}'
+      + '.painel-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}'
+      + '.painel-card{padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;box-sizing:border-box}'
+      + '.painel-tabela-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}'
+      + '.painel-tabela{width:100%;border-collapse:collapse;font-size:13px;min-width:320px}'
+      + '.painel-tabela th,.painel-tabela td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e8f0}'
+      + '.painel-insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:16px}'
+      + '@media(max-width:600px){.painel-cards{grid-template-columns:1fr}.painel-insights-grid{grid-template-columns:1fr}}'
+      + '</style>'
+      + '<div class="painel-wrap">'
+      + '<div class="painel-filtros">'
+      + `<select id="pn-filtro-ano">${anos.map((a) => `<option value="${a}" ${Number(a) === filtros.ano ? 'selected' : ''}>${a}</option>`).join('')}</select>`
+      + `<select id="pn-filtro-mes">${MESES_LABEL.map((m, i) => `<option value="${i + 1}" ${i + 1 === filtros.mes ? 'selected' : ''}>${m}</option>`).join('')}</select>`
+      + `<select id="pn-filtro-cat"><option value="">Todas as categorias</option>${cats.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>`
+      + `<select id="pn-filtro-cartao"><option value="">Todos os cartões</option>${carts.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>`
+      + '</div>'
+      + '<div id="pn-conteudo"></div>'
+      + '</div>';
+
+    const conteiner = alvo.querySelector('#pn-conteudo');
+    const atualizar = () => {
+      const sAno = alvo.querySelector('#pn-filtro-ano');
+      const sMes = alvo.querySelector('#pn-filtro-mes');
+      const sCat = alvo.querySelector('#pn-filtro-cat');
+      const sCart = alvo.querySelector('#pn-filtro-cartao');
+      filtros.ano = sAno && sAno.value ? Number(sAno.value) : null;
+      filtros.mes = sMes && sMes.value ? Number(sMes.value) : null;
+      filtros.categoria = (sCat && sCat.value) || null;
+      filtros.cartao = (sCart && sCart.value) || null;
+      renderPainel(transacoes, filtros, conteiner);
+    };
+
+    alvo.querySelectorAll('.painel-filtros select').forEach((sel) => { sel.onchange = atualizar; });
+    renderPainel(transacoes, filtros, conteiner);
+  }
+
+  window.MB = window.MB || {};
+  window.MB.telas = window.MB.telas || {};
+  window.MB.telas.painel = telaPainel;
+  window.MB.renderPainel = renderPainel;
 
   // Dono 19/11 ("simplifique"): o botão único "Mandar documento" do Início deixa o arquivo aqui e abre a aba certa;
   // a aba pega o arquivo uma vez só (pegarPendente) e já começa a ler. Expira em 2 minutos.
