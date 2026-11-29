@@ -6,7 +6,7 @@
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { createD1Cache } = require('../../src/db/d1Cache');
+const { createD1Cache, gerarChave } = require('../../src/db/d1Cache');
 
 // #830: chave "semântica" = texto normalizado (espaços, quebras de linha e maiúsculas não mudam a pergunta).
 const normalizar = t => String(t == null ? '' : typeof t === 'string' ? t : JSON.stringify(t)).replace(/\s+/g, ' ').trim().toLowerCase();
@@ -15,7 +15,8 @@ const normalizarSystem = s => normalizar(s).replace(/hora brt:\s*[^|#\n]+/gi, 'h
 /** Chave = sha256 de { system, messages } normalizados; o modelo não entra aqui (o router acrescenta). */
 function chave(req) {
   const msgs = ((req && req.messages) || []).map(m => ({ role: m && m.role, content: normalizar(m && m.content) }));
-  return createHash('sha256').update(JSON.stringify({ system: normalizarSystem(req && req.system), messages: msgs })).digest('hex');
+  // #956: a chave é a mesma do d1Cache (sha256 de system+messages), com a hora normalizada.
+  return gerarChave({ system: normalizarSystem(req && req.system), messages: msgs });
 }
 
 let hitsCount = 0;

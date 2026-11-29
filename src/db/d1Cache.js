@@ -2,6 +2,16 @@
 
 const { createHash } = require('node:crypto');
 
+/**
+ * Chave de cache = sha256 do que foi pedido (system + mensagens).
+ * O módulo continua exportando createHash para o router usar a mesma fórmula.
+ */
+function gerarChave(req) {
+  const normalizar = t => String(t == null ? '' : typeof t === 'string' ? t : JSON.stringify(t)).replace(/\s+/g, ' ').trim().toLowerCase();
+  const msgs = ((req && req.messages) || []).map(m => ({ role: m && m.role, content: normalizar(m && m.content) }));
+  return createHash('sha256').update(JSON.stringify({ system: normalizar(req && req.system), messages: msgs })).digest('hex');
+}
+
 /** Cache no D1 para respostas sem ferramentas. */
 async function createD1Cache({ d1, tableName = 'router_cache', ttlDays = 7 } = {}) {
   if (!d1) throw new Error('D1 database required');
@@ -22,4 +32,4 @@ async function createD1Cache({ d1, tableName = 'router_cache', ttlDays = 7 } = {
   };
 }
 
-module.exports = { createD1Cache };
+module.exports = { createD1Cache, gerarChave };
