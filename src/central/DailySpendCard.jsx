@@ -1,6 +1,5 @@
 import React from 'react';
 import { utilBarColor } from './utilBarColor';
-import { freeLimitOf } from './matrizUsage';
 import { getUsage } from './api';
 
 /**
@@ -14,9 +13,7 @@ function percentual(provider) {
   // Limite gratuito real da matriz (dados da matriz), que vem em /api/usage (parte 2).
   const limit = Number(provider?.limit ?? provider?.freeLimit ?? provider?.free_limit ?? provider?.max ?? 0) || 0;
   if (limit > 0) return (used / limit) * 100;
-  // Sem limite informado pela API, usa o limite grátis da matriz (parte 2).
-  const daMatriz = freeLimitOf(provider?.name || provider?.provider || provider?.model);
-  if (daMatriz > 0) return (used / daMatriz) * 100;
+  // Sem limite informado pela API, não há como calcular o percentual.
   return 0;
 }
 
