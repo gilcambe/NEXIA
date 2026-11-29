@@ -215,7 +215,7 @@ async function fromAssets(assets, url, path, method) {
   // Service worker (arquivos *sw*.js, ex.: sw.js, service-worker.js) e version.json nunca
   // ficam em cache: o navegador precisa verificar sempre se há uma nova versão
   // (Cache-Control: no-cache).
-  const isSw = /sw.*\.js$/i.test(path);
+  const isSw = /(^|\/)[^/]*sw[^/]*\.js$/i.test(path);
   const isVersion = /(^|\/)version\.json$/.test(path);
   if (isSw || isVersion) {
     headers.set('Cache-Control', 'no-cache');
@@ -328,9 +328,9 @@ async function atender(request, env, { getFunction }, reqId) {
     const links = digitais.length ? base.map(l => ({ ...l, target: { ...l.target, sha256_cert_fingerprints: [...new Set([...(l.target.sha256_cert_fingerprints || []), ...digitais])] } })) : base;
     return json(200, links, { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
   }
-  if (pathname === '/version.json') {
-    return json(200, { versao: VERSION }, { 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
-  }
+  // /version.json é gerado no build (mesmo arquivo do site, com o sha curto do commit) e servido
+  // pelo ASSETS em serveStatic/fromAssets, que já força no-cache. Aqui só o fallback para quando o
+  // asset não existe (Worker sem build/publicação): responde um sha curto estável, não a versão do Worker.
   if (pathname === '/health') {
     return json(200, { status: 'ok', version: VERSION, runtime: 'cloudflare-worker', frontend: !!env.ASSETS, timestamp: new Date().toISOString() },
       { 'Access-Control-Allow-Origin': '*' });
