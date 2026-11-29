@@ -4,15 +4,19 @@ const { resumirHistorico } = require('./summary');
 /**
  * Gerencia o contexto do pedido antes de enviar ao modelo.
  */
-function gerenciarContexto(req, limite = 100000) {
+async function gerenciarContexto(req, limite = 100000) {
   let tokens = contarTokens(req);
   let novaReq = { ...req };
   
   if (tokens > limite) {
     novaReq.messages = resumirHistorico(novaReq.messages || [], limite);
+    tokens = contarTokens(novaReq);
+    console.log(`[CONTEXT] Histórico resumido. Tokens: ${tokens}/${limite}`);
+  } else {
+    console.log(`[CONTEXT] Prompt dentro do limite. Tokens: ${tokens}/${limite}`);
   }
   
-  return { req: novaReq, tokens: contarTokens(novaReq) };
+  return novaReq;
 }
 
 module.exports = { gerenciarContexto };
