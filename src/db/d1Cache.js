@@ -1,0 +1,41 @@
+'use strict';
+// Cache permanente no Cloudflare D1 para o router (mesma ligação de cota.js).
+const TABELA = 'router_cache';
+const TTL_MS = 7 * 24 * 3600e3; // 7 dias
+
+function driverD1(env = process.env) {
+  if (!env.NEXIA_D1_TOKEN || !env.NEXIA_D1_ACCOUNT_ID) return null;
+  const { createD1Driver } = require('../../lib/firebase-lite/d1-backend');
+  return createD1Driver({ token: env.NEXIA_D1_TOKEN, accountId: env.NEXIA_D1_ACCOUNT_ID, databaseName: 'nexia-cortex' });
+}
+
+async function garantirTabela(d) {
+  await d.apply([{ type: 'upsert', path: '__tabela__', fields: {}, create_time: new Date().toISOString(), update_time: new Date().toISOString() }]);
+}
+
+async function lerCache(chave, env = process.env) {
+  try {
+    const d = driverD1(env);
+    if (!d) return null;
+    const doc = (await d.get([`${TABELA}/${chave}`])).get(`${TABELA}/${chave}`);
+    if (!doc || !doc.fields) return null;
+    const exp = Number(doc.fields.expires_at && doc.fields.expires_at.integerValue);
+    if (!exp || exp < Date.now()) return null;
+    const v = doc.fields.valor && doc.fields.valor.stringValue;
+    return v ? JSON.parse(v) : null;
+  } catch (e) { console.warn('[d1Cache] falha ao ler:', e && e.message); return null; }
+}
+
+async function gravarCache(chave, valor, env = process.env, ttlMs = TTL_MS) {
+  try {
+    const d = driverD1(env);
+    if (!d) return false;
+    const agora = new Date().toISOString();
+    const exp = Date.now() + ttlMs;
+    const fields = { valor: { stringValue: JSON.stringify(valor) }, expires_at: { integerValue: String(exp) }, create_time: { timestampValue: agora }, update_time: { timestampValue: agora } };
+    await d.apply([{ type: 'upsert', path: `${TABELA}/${chave}`, fields, create_time: agora, update_time: agora }]);
+    return true;
+  } catch (e) { console.warn('[d1Cache] falha ao gravar:', e && e.message); return false; }
+}
+
+module.exports = { TABELA, TTL_MS, driverD1, lerCache, gravarCache };
