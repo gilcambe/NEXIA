@@ -198,7 +198,8 @@ function createRouter(o = {}) {
       if (timer.unref) timer.unref();
     });
 
-    let currentReq = encolher(req, o.env || process.env).req;
+    // #2855: encurta o contexto antes de enviar ao modelo (limite de tokens).
+    let currentReq = (await gerenciarContexto(req, o.env || process.env));
     let accumulatedText = '';
     const dedupped = dedupe(descs);
 
