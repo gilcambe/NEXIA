@@ -215,8 +215,10 @@ async function fromAssets(assets, url, path, method) {
   // Service worker (arquivos *sw*.js, ex.: sw.js, service-worker.js) e version.json nunca
   // ficam em cache: o navegador precisa verificar sempre se há uma nova versão
   // (Cache-Control: no-cache).
+  // Casa sw.js, service-worker.js, ngsw-worker.js, workbox-*.js e afins (arquivo *sw*.js).
   const isSw = /(^|\/)[^/]*sw[^/]*\.js$/i.test(path);
-  const isVersion = /(^|\/)version\.json$/.test(path);
+  // version.json na raiz (ex.: /version.json) ou dentro de uma pasta (ex.: /body-coach/version.json).
+  const isVersion = /(^|\/)version\.json$/i.test(path);
   if (isSw || isVersion) {
     headers.set('Cache-Control', 'no-cache');
   } else {
