@@ -218,6 +218,7 @@ async function fromAssets(assets, url, path, method) {
   // Casa sw.js, service-worker.js, ngsw-worker.js, workbox-*.js e afins (arquivo *sw*.js).
   const isSw = /(^|\/)[^/]*sw[^/]*\.js$/i.test(path);
   // version.json na raiz (ex.: /version.json) ou dentro de uma pasta (ex.: /body-coach/version.json).
+  // Garante Cache-Control: no-cache para o version.json gerado no build.
   const isVersion = /(^|\/)version\.json$/i.test(path);
   if (isSw || isVersion) {
     headers.set('Cache-Control', 'no-cache');
