@@ -7,4 +7,5 @@ export const config = {
   enableWebLLMFallback: true,
   fallbackEngine: 'ollama' as 'ollama' | 'webllm',
   webllmEnabled: true,
+  webllmFallbackEnabled: true,
 };
