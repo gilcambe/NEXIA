@@ -212,13 +212,11 @@ async function fromAssets(assets, url, path, method) {
   if (r.status !== 200) return null;
   const headers = new Headers(r.headers);
   headers.set('X-Content-Type-Options', 'nosniff');
-  // Service worker (arquivos *sw*.js, ex.: sw.js, service-worker.js) e version.json nunca
+  // Service worker (sw.js, service-worker.js) e version.json nunca
   // ficam em cache: o navegador precisa verificar sempre se há uma nova versão
   // (Cache-Control: no-cache).
-  // Casa sw.js, service-worker.js, ngsw-worker.js, workbox-*.js e afins (arquivo *sw*.js).
-  const isSw = /(^|\/)[^/]*sw[^/]*\.js$/i.test(path);
+  const isSw = /(^|\/)(sw\.js|service-worker\.js)$/i.test(path);
   // version.json na raiz (ex.: /version.json) ou dentro de uma pasta (ex.: /body-coach/version.json).
-  // Garante Cache-Control: no-cache para o version.json gerado no build.
   const isVersion = /(^|\/)version\.json$/i.test(path);
   if (isSw || isVersion) {
     // Sempre no-cache: o navegador precisa buscar a versão nova do service worker e do version.json.
@@ -333,10 +331,9 @@ async function atender(request, env, { getFunction }, reqId) {
     return json(200, links, { 'Cache-Control': 'public, max-age=3600', 'Access-Control-Allow-Origin': '*' });
   }
   // /version.json é gerado no build (mesmo arquivo do site, com o sha curto do commit) e servido
-  // pelo ASSETS em serveStatic/fromAssets, que já força no-cache. Aqui só o fallback para quando o
-  // asset não existe (Worker sem build/publicação): responde um sha curto estável, não a versão do Worker.
+  // pelo ASSETS em serveStatic/fromAssets. Aqui o fallback responde o SHA do commit (BUILD_SHA) se existir.
   if (pathname === '/version.json') {
-    return json(200, { versao: VERSION.slice(0, 7) }, { 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+    return json(200, { versao: (process.env.BUILD_SHA || VERSION).slice(0, 7) }, { 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
   }
   if (pathname === '/health') {
     return json(200, { status: 'ok', version: VERSION, runtime: 'cloudflare-worker', frontend: !!env.ASSETS, timestamp: new Date().toISOString() },
