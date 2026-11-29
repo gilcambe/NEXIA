@@ -14,25 +14,22 @@ class WebLLMChat {
   }
 
   async init() {
-    await this.model.init();
+    if (!this.model.initialized) {
+      await this.model.init();
+    }
   }
 
   async chat(prompt: string): Promise<string> {
-    const response = await this.model.chat(prompt);
-    return response;
+    return await this.model.chat(prompt);
   }
 }
 
 export const webLLMChat = new WebLLMChat();
 
 export async function chatWithWebLLM(prompt: string): Promise<{ response: string; engine: string }> {
-  try {
-    await webLLMChat.init();
-    return { response: await webLLMChat.chat(prompt), engine: 'WebLLM' };
-  } catch (error) {
-    console.error('WebLLM initialization failed:', error);
-    throw error;
-  }
+  await webLLMChat.init();
+  const response = await webLLMChat.chat(prompt);
+  return { response, engine: 'WebLLM' };
 }
 
 export async function chatWithFallback(prompt: string): Promise<{ response: string; engine: string }> {
