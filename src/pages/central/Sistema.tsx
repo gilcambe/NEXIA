@@ -166,6 +166,40 @@ export default function Sistema({ d, erros }: { d: Dados; erros: Partial<Record<
       <SaudeHistorico />
       <UltimosErros />
 
+      <Cartao titulo="Tokens próprios">
+        {!d.tokens ? <Carregando /> : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="p-3 bg-nexia-surface2 rounded-xl">
+                <div className="text-xl font-bold text-green-400">{d.tokens.cache.hits}</div>
+                <div className="text-xs text-nexia-muted">Respostas sem gastar IA</div>
+              </div>
+              <div className="p-3 bg-nexia-surface2 rounded-xl">
+                <div className="text-xl font-bold text-green-400">{d.tokens.semantico.acertos}</div>
+                <div className="text-xs text-nexia-muted">Mesma pergunta com outras palavras</div>
+              </div>
+              <div className="p-3 bg-nexia-surface2 rounded-xl">
+                <div className="text-xl font-bold text-green-400">{(d.tokens.cache.economiaTokens / 1e6).toFixed(1)}M</div>
+                <div className="text-xs text-nexia-muted">Tokens economizados</div>
+              </div>
+            </div>
+            {d.tokens.usoHoje.length > 0 && (
+              <div>
+                <h4 className="text-xs font-semibold uppercase text-nexia-muted mb-2">Uso hoje</h4>
+                <ul className="space-y-1">
+                  {d.tokens.usoHoje.map(u => (
+                    <li key={u.provedor} className="flex justify-between text-sm p-2 bg-nexia-surface2 rounded-lg">
+                      <span className="capitalize">{u.provedor}</span>
+                      <span>{u.pedidos} pedidos · {(u.tokens / 1e3).toFixed(0)}k tokens</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </Cartao>
+
       <Cartao titulo="Chaves e IAs" acao={<Botao onClick={testar} disabled={testando} testid="testar-chaves">{testando ? "Testando…" : "🧪 Testar todas agora"}</Botao>}>
         {!d.empresa ? <Carregando /> : (
           <ul className="space-y-2" data-testid="chaves">

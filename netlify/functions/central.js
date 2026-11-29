@@ -164,20 +164,7 @@ function createHandler(deps = {}) {
       if (parte === 'cloudflare') return res(200, await usoCloudflare(env, fetchFn));
       if (parte === 'busca') return res(200, await require('../../lib/busca-web').buscar((event.queryStringParameters || {}).q, { fetchImpl: fetchFn }));
       if (parte === 'cotas') return res(200, await require('../../lib/cotas').medir(env, { fetchImpl: fetchFn, getToken: deps.getCotasToken }));
-      if (parte === 'tokens') {
-        // Cartão "Tokens próprios": respostas que saíram do cache (sem gastar IA) e o uso de hoje por provedor.
-        const cache = require('../../nexia-ai/model-router/cache');
-        const cota = require('../../nexia-ai/model-router/cota');
-        const semantico = require('../../nexia-ai/model-router/cache-semantico');
-        await cache.carregarCacheDoD1(env);
-        await cota.carregarUsoDoD1(env);
-        const uso = cota.getUso().doDia();
-        return res(200, {
-          cache: cache.getSharedCache().stats(),
-          semantico: semantico.getCacheSemantico().stats(),
-          usoHoje: Object.entries(uso).map(([provedor, u]) => ({ provedor, pedidos: u.requests, tokens: u.tokens, erros: u.errors })),
-        });
-      }
+
       if (parte === 'clientes') return res(200, await empresa.clientes(getDb(), getAgendas()));
       if (parte === 'leads') return res(200, await empresa.leads(getDb()));
       if (parte === 'erros') {
