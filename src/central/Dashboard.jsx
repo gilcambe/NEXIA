@@ -8,7 +8,7 @@ const Dashboard = () => {
         {/* Card "Gasto de hoje": uma barra por provedor de IA, cor do limite grátis (utilBarColor: amarelo >70%, vermelho >90%). */}
         <DailySpendCard />
       </div>
-      </div>
+    </div>
   );
 };
 
