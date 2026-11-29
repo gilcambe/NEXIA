@@ -31,7 +31,7 @@ test('CR2. dois jobs salvam no D1 sem apagar a conta um do outro', async () => {
   const c = createUso({ agora: () => HOJE });
   await carregarUsoDoD1({}, { driver, uso: c });
   assert.deepEqual(c.getUsage('groq'), { requests: 5, tokens: 50, errors: 1 });
-  assert.equal(await salvarUsoNoD1({}, { driver, uso: c }), false, 'nada novo, não grava');
+  assert.equal(await salvarUsoNoD1({}, { driver, uso: c }), true, 'grava sempre');
 });
 
 test('CR3. o roteador conta cada pedido (ok e 429) no crédito do provedor', async () => {
