@@ -7,40 +7,6 @@ import Mais from "./Mais";
 import SaudeHistorico from "./SaudeHistorico";
 import ConectarIAs from "./ConectarIAs";
 import UltimosErros from "./UltimosErros";
-import { useCentral } from "./api";
-
-function CardTokens() {
-  const { buscar } = useCentral();
-  const { data, loading, error } = useCentralData("tokens", buscar);
-  if (loading) return <Carregando />;
-  if (error || !data) return <Sinal cor="erro">Erro ao carregar tokens</Sinal>;
-
-  const { cache, semantico, usoHoje } = data;
-  const economia = cache.hits + semantico.acertos;
-  const total = cache.total + semantico.total;
-  
-  return (
-    <Cartao titulo="Tokens próprios" classe="p-4">
-      <div className="grid grid-cols-3 gap-4 text-center">
-        <div><div className="text-2xl font-bold">{cache.hits}</div>Respostas em cache</div>
-        <div><div className="text-2xl font-bold">{semantico.acertos}</div>Perguntas similares</div>
-        <div><div className="text-2xl font-bold">{economia}</div>Tokens economizados</div>
-      </div>
-      <h4 className="mt-4 font-bold">Uso hoje</h4>
-      <ul className="space-y-1">
-        {usoHoje.map(u => <li key={u.provedor} className="flex justify-between"><span>{u.provedor}</span><span>{u.tokens.toLocaleString()} tokens</span></li>)}
-      </ul>
-    </Cartao>
-  );
-}
-
-function useCentralData<K extends Parte>(parte: K, buscar: any) {
-  const [data, setData] = useState<Dados[K]>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  useState(() => { buscar(parte).then(setData).catch(() => setError(true)).finally(() => setLoading(false)); });
-  return { data, loading, error };
-}
 import { Abre, useModo } from "./celular";
 import { buscarContextoIA, sanitizarTexto } from "@/lib/fetch-contexto-ia";
 
