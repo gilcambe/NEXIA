@@ -56,11 +56,12 @@
             if (typeof confirm === 'function' && !confirm('Editar este item?')) return;
           }
           const concluir = (dados) => {
-          if (!dados) return Promise.resolve();
-          const payload = { ...corpo(), ...dados };
-          return MB.api(acaoEditar, payload).then(() => {
-            if (ui.ok) ui.ok('✏️ Atualizado com sucesso.');
-            if (ui.recarregar) ui.recarregar();
+            if (!dados) return Promise.resolve();
+            const payload = { ...corpo(), ...dados };
+            return MB.api(acaoEditar, payload).then(() => {
+              if (ui.ok) ui.ok('✏️ Atualizado com sucesso.');
+              if (ui.recarregar) ui.recarregar();
+            });
           };
           if (typeof abrir === 'function') {
             abrir('Editar previsto', campos, concluir);
