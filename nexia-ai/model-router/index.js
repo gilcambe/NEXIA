@@ -96,7 +96,7 @@ function createRouter(o = {}) {
   async function chat(desc, req) {
     const p = providerFor(desc);
     // #2855: encurta o contexto antes de enviar ao modelo (limite de tokens).
-    req = await gerenciarContexto(req, o.limiteTokens || 100000);
+    req = await gerenciarContexto(req, o.limiteTokens, o.env || process.env);
     if (!cacheavel(req)) return p.chat(desc.model, normalizeRequest(req));
     // Modelo entra na chave: resposta ruim de um modelo não vira a resposta do próximo do rodízio.
     const k = `${desc.provider}|${desc.model}|${chave(req)}`;
@@ -202,7 +202,7 @@ function createRouter(o = {}) {
     });
 
     // #2855: encurta o contexto antes de enviar ao modelo (limite de tokens).
-    let currentReq = await gerenciarContexto(req, o.limiteTokens || 100000);
+    let currentReq = await gerenciarContexto(req, o.limiteTokens, o.env || process.env);
     let accumulatedText = '';
     const dedupped = dedupe(descs);
 

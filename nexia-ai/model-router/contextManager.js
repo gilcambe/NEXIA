@@ -1,24 +1,23 @@
-const { contarTokens } = require('../../utils/tokenCounter');
-const { resumirHistorico } = require('../../utils/summary');
+'use strict';
+// Reaproveita contexto.js (contagem + resumo + corte real) para garantir que o prompt
+// enviado ao modelo respeite o limite configurado por NEXIA_LIMITE_CONTEXTO ou req.limiteContexto.
+const { encolher, tokensDoPedido } = require('./contexto');
 
 /**
  * Gerencia o contexto do pedido antes de enviar ao modelo.
- * Garante contagem de tokens e resumo de histórico quando excede limite.
+ * Garante contagem de tokens e corte real quando excede o limite.
+ * Reaproveita encolher() de contexto.js que já faz corte + log antes/depois.
  */
-async function gerenciarContexto(req, limite = 100000) {
-  const tokensIniciais = contarTokens(req);
-  let novaReq = { ...req };
-  let tokens = tokensIniciais;
-  
-  if (tokens > limite) {
-    novaReq.messages = resumirHistorico(novaReq.messages || [], limite);
-    tokens = contarTokens(novaReq);
-    console.log(`[CONTEXT] Histórico resumido. Tokens: ${tokens}/${limite}`);
+async function gerenciarContexto(req, limite, env = process.env) {
+  // Usa o limite explícito se fornecido, senão contexto.js resolve de req/env.
+  const reqComLimite = limite ? { ...req, limiteContexto: limite } : req;
+  const { req: reqEncolhido, antes, depois, resumidas } = encolher(reqComLimite, env);
+  if (resumidas > 0) {
+    console.log(`[CONTEXT] Histórico resumido: ${resumidas} mensagens antigas. Tokens: ${antes} -> ${depois}`);
   } else {
-    console.log(`[CONTEXT] Prompt dentro do limite. Tokens: ${tokens}/${limite}`);
+    console.log(`[CONTEXT] Prompt dentro do limite. Tokens: ${antes}`);
   }
-  
-  return novaReq;
+  return reqEncolhido;
 }
 
 module.exports = { gerenciarContexto };
