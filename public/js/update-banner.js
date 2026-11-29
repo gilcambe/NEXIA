@@ -1,4 +1,5 @@
 // Aviso de atualização (PWA/web). Uso: <script src="/js/update-banner.js" defer></script>.
+// Faz checagem ao abrir, a cada 30 min e quando a aba volta a ficar visível.
 // JS puro, sem dependência: faixa fixa embaixo quando há versão nova.
 // Pronto para incluir em qualquer app ou site (arquivo único, sem build).
 (function (global) {
