@@ -1,4 +1,6 @@
 import { WebLLM } from 'webllm';
+import { config } from '../config';
+import { ollamaEngine } from '../engine/ollama';
 
 class WebLLMChat {
   private model: WebLLM;
@@ -34,16 +36,18 @@ export async function chatWithWebLLM(prompt: string): Promise<{ response: string
 }
 
 export async function chatWithFallback(prompt: string): Promise<{ response: string; engine: string }> {
-  try {
-    const response = await webLLMChat.chat(prompt);
-    return { response, engine: 'WebLLM' };
-  } catch (error) {
-    console.error('WebLLM failed, falling back to Ollama:', error);
-    if (config.fallbackToOllama) {
-      const ollamaResponse = await ollamaEngine.chat(prompt);
-      return { response: ollamaResponse, engine: 'Ollama' };
+  if (config.useWebLLM) {
+    try {
+      await webLLMChat.init();
+      return { response: await webLLMChat.chat(prompt), engine: 'WebLLM' };
+    } catch (error) {
+      console.error('WebLLM failed, falling back to Ollama:', error);
     }
-    throw error;
   }
-}
+  
+  if (config.fallbackToOllama) {
+    return await ollamaEngine.chat(prompt);
+  }
+  
+  throw new Error('WebLLM failed and fallback is disabled');
 }

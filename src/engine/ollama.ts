@@ -1,6 +1,5 @@
 import { Ollama } from 'ollama';
 import { config } from '../config';
-import { chatWithWebLLM } from '../ui/webllm';
 
 class OllamaEngine {
   private model: Ollama;
@@ -18,22 +17,8 @@ class OllamaEngine {
   }
 
   async chat(prompt: string): Promise<{ response: string; engine: string }> {
-    if (config.useWebLLM) {
-      try {
-        const response = await chatWithWebLLM(prompt);
-        return response;
-      } catch (error) {
-        console.error('WebLLM failed, falling back to Ollama:', error);
-        if (config.fallbackToOllama) {
-          const response = await this.model.chat(prompt);
-          return { response, engine: 'Ollama' };
-        }
-        throw error;
-      }
-    } else {
-      const response = await this.model.chat(prompt);
-      return { response, engine: 'Ollama' };
-    }
+    const response = await this.model.chat(prompt);
+    return { response, engine: 'Ollama' };
   }
 }
 
