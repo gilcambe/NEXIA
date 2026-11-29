@@ -264,6 +264,7 @@ async function salvarUsoNoD1(env = process.env, o = {}) {
     const d = driverD1(env, o);
     const u = o.uso || getUso();
     if (!d) return false;
+    if (!u.pendente()) return false;
     const atual = (await d.get([DOC_USO])).get(DOC_USO);
     const uso = u.juntar((atual && atual.fields && atual.fields.uso) || {});
     const agora = new Date().toISOString();

@@ -16,7 +16,7 @@ const { createGeminiProvider } = require('./providers/gemini');
 const { createCohereProvider } = require('./providers/cohere');
 const { createMaquinasProvider } = require('./providers/maquinas');
 const { createCache, getSharedCache, chave, cacheavel } = require('./cache');
-const { incrementUsage, getUsage } = require('./cota');
+
 const { textoSemantico, escopoDe, criarEmbedWorkersAI, getCacheSemantico } = require('./cache-semantico');
 const { encolher } = require('./contexto');
 
