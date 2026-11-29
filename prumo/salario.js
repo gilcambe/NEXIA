@@ -64,37 +64,48 @@
 
   // Editar ou apagar um recebimento (usado pelos botões ✏️ e 🗑️ da lista).
   function acaoDoEvento(ev) {
-    const b = ev.target && ev.target.closest ? ev.target.closest('[data-pag]') : null;
+    const b = ev.target && ev.target.closest ? ev.target.closest('button[data-pag]') : null;
     if (!b) return '';
     const acao = b.getAttribute('data-pag');
     return acao === 'editar' || acao === 'apagar' ? acao : '';
   }
 
   function idDoEvento(ev) {
-    const b = ev.target && ev.target.closest ? ev.target.closest('[data-id]') : null;
+    const b = ev.target && ev.target.closest ? ev.target.closest('button[data-id]') : null;
     return b ? b.getAttribute('data-id') || '' : '';
   }
 
-  function editarRecebimento(id) {
+  async function editarRecebimento(id) {
     if (!id || !MB.ui || typeof MB.ui.formulario !== 'function') return;
     const lista = (window.MB.salario.recebidos || []);
     const p = lista.find((x) => String(x.id || '') === String(id));
     if (!p) return;
-    MB.ui.formulario('✏️ Editar recebimento', camposRecebimento(p, p.mes), (d) => {
-      MB.api('salario_recebido', corpoPagamento(p, d)).then(() => window.location.reload());
+    MB.ui.formulario('✏️ Editar recebimento', camposRecebimento(p, p.mes), async (d) => {
+      try {
+        await MB.api('salario_recebido', corpoPagamento(p, d));
+        window.location.reload();
+      } catch (e) {
+        if (MB.ui && typeof MB.ui.toast === 'function') MB.ui.toast('Não foi possível salvar', 'erro');
+      }
     });
   }
 
-  function apagarRecebimento(id) {
+  async function apagarRecebimento(id) {
     if (!id) return;
     if (!window.confirm('Apagar este recebimento? Essa ação não pode ser desfeita.')) return;
-    MB.api('salario_recebido', { remover: id }).then(() => window.location.reload());
+    try {
+      await MB.api('salario_recebido', { remover: id });
+      window.location.reload();
+    } catch (e) {
+      if (MB.ui && typeof MB.ui.toast === 'function') MB.ui.toast('Não foi possível apagar', 'erro');
+    }
   }
 
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('click', (ev) => {
       const acao = acaoDoEvento(ev);
       if (!acao) return;
+      ev.stopPropagation();
       const id = idDoEvento(ev);
       if (!id) return;
       if (acao === 'editar') editarRecebimento(id);
