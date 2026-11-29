@@ -58,7 +58,7 @@
             if (ui.recarregar) ui.recarregar();
           });
         });
-      } else {
+      } else if (b.dataset.prv === 'adiar') {
         b.onclick = () => ui.formulario('Para quando ficou?', [{ nome: 'data', rotulo: 'Nova data', tipo: 'date' }],
           (d) => (d && d.data ? MB.api('previsto_adiar', { ...corpo(), data: d.data }) : Promise.resolve()));
       }
