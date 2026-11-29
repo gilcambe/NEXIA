@@ -51,6 +51,13 @@ function estadoTarefa(issue, agora = Date.now(), cfg = { minutosParada: 30, maxT
 
   const precisaVoce = estado === 'travada' && (t >= cfg.maxTentativas || ls.includes('vez-do-dono') || ls.includes('esperando-dono') || ls.includes('so-humano'));
 
+  if (!ia && estado === 'travada') {
+    if (cortexRodando) ia = 'Cortex';
+    else if (ls.includes('jules-enviado') || ls.includes('cortex-jules')) ia = 'Jules';
+    else if (ls.includes('reserva-tentou') || ls.includes('reserva-volta')) ia = 'IAs grátis';
+    else if (ls.includes('vez-do-claude')) ia = 'Claude';
+  }
+
   return {
     estado,
     ...ESTADOS[estado],

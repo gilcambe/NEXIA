@@ -95,6 +95,8 @@ test('EST2. travada por tempo (updated_at 40 min atrás + cortex-rodando)', () =
   assert.strictEqual(res.estado, 'travada');
   assert.strictEqual(res.ia, 'Cortex');
   assert.strictEqual(res.motivo, 'Sem atividade há 40 min. A IA pode ter parado.');
+  assert.strictEqual(res.precisaVoce, false);
+  assert.strictEqual(res.ultimaAtividade, t40);
 });
 
 test('EST3. precisaVoce (tentativa-3 + cortex-travado e labels de humano)', () => {
