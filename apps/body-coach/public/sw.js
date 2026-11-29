@@ -23,7 +23,7 @@ function aparar(c) {
 
 // Versão do cache: suba o número a cada mudança deste arquivo (o activate apaga os caches antigos).
 // Caches de outros apps no mesmo domínio não são tocados (só 'body-coach-').
-const CACHE = 'body-coach-v57';
+const CACHE = 'body-coach-v58';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])).catch(() => undefined));
