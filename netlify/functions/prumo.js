@@ -1,6 +1,12 @@
 'use strict';
 
-const { verifyBearerToken, checkRateLimit, makeHeaders } = require('./middleware');
+const {
+  verifyBearerToken,
+  checkRateLimit,
+  makeHeaders
+} = require('./middleware');
+
+// Módulo de carteira do Prumo: funções de backend.
 
 function validarItemCarteira(obj) {
   if (!obj || typeof obj !== 'object') {
