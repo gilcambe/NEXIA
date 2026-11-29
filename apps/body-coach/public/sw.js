@@ -113,6 +113,7 @@ self.addEventListener('message', (e) => {
   const m = e.data || {};
   if (e.origin !== self.location.origin) return;
   // #2917: a versão nova só assume o controle depois do toque em "Atualizar".
+  // Comando 'atualizar' vindo da página: chama self.skipWaiting() e assume na hora.
   if (m.tipo === 'atualizar') { self.skipWaiting(); return; }
   if (m.tipo === 'descanso_cancelar') { descanso += 1; self.registration.getNotifications({ tag: 'descanso' }).then((ns) => ns.forEach((n) => n.close())); return; }
   if (m.tipo !== 'descanso') return;
