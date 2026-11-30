@@ -9,6 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "ias:conferir": "node scripts/checkFreeIAModels.js",
+    "weekly-check": "node scripts/checkFreeIAModels.js",
     "build:body-coach": "npm ci --prefix apps/body-coach --no-audit --no-fund && npm run build --prefix apps/body-coach",
     "build:worker": "vite build && npm run build:body-coach && node scripts/build-worker-assets.js",
     "preview": "vite preview",
