@@ -1,4 +1,6 @@
 import { Ollama } from 'ollama';
+import { config as cfg } from '../config';
+import { chatWithWebLLM } from '../ui/webllm';
 import { config } from '../config';
 
 class OllamaEngine {
@@ -17,6 +19,16 @@ class OllamaEngine {
   }
 
   async chat(prompt: string): Promise<{ response: string; engine: string }> {
+    // Perguntas curtas: tenta o WebLLM antes do Ollama, respeitando a flag de fallback.
+    if (cfg.webllmFallbackEnabled && cfg.useWebLLM && cfg.webllmEnabled) {
+      try {
+        const r = await chatWithWebLLM(prompt);
+        return { response: r.response, engine: r.engine };
+      } catch (error) {
+        console.error('WebLLM falhou; caindo para o Ollama local:', error);
+      }
+    }
+
     try {
       await this.init();
       const response = await this.model.chat(prompt);

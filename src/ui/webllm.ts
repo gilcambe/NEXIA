@@ -1,6 +1,7 @@
 import { createMLCEngine, type MLCEngineInterface } from '@mlc-ai/web-llm';
 import { config } from '../config';
 import { ollamaEngine } from '../engine/ollama';
+import { config as cfg } from '../config';
 
 export type Motor = 'WebLLM' | 'Ollama';
 
@@ -45,20 +46,20 @@ export async function chatWithWebLLM(prompt: string): Promise<{ response: string
  * cai para o Ollama local, respeitando a flag única config.webllmFallbackEnabled.
  */
 export async function chatWithFallback(prompt: string): Promise<{ response: string; engine: Motor }> {
-  const webllmLigado = config.useWebLLM && config.webllmEnabled;
+  const webllmLigado = cfg.useWebLLM && cfg.webllmEnabled;
 
   if (webllmLigado) {
     try {
       return await chatWithWebLLM(prompt);
     } catch (error) {
       console.error('WebLLM falhou; tentando o motor de reserva:', error);
-      if (!config.webllmFallbackEnabled) {
+      if (!cfg.webllmFallbackEnabled) {
         throw new Error('WebLLM falhou e o motor de reserva está desligado.');
       }
     }
   }
 
-  if (config.webllmFallbackEnabled) {
+  if (cfg.webllmFallbackEnabled) {
     const r = await ollamaEngine.chat(prompt);
     return { response: r.response, engine: 'Ollama' };
   }
