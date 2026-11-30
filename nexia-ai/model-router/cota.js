@@ -204,6 +204,7 @@ async function salvarNoD1(env = process.env, o = {}) {
 }
 
 // #2719 parte 2 (#2848): créditos internos = quanto cada IA gastou no dia (pedidos, tokens, respostas 429).
+// A persistência é por chave composta "provedor:AAAA-MM-DD" no D1 (src/utils/d1Storage.js).
 // Chave "provedor:AAAA-MM-DD". "base" veio do D1; "delta" é o que este processo somou. Ao salvar, soma o delta
 // ao que está no D1 agora (dois jobs ao mesmo tempo não apagam a conta um do outro).
 const DOC_USO = 'ia_cota/uso';
@@ -243,6 +244,8 @@ function createUso({ agora = () => Date.now() } = {}) {
       return out;
     },
     pendente() { return Object.keys(delta).length > 0; },
+    incrementUsage,
+    getUsage,
   };
 }
 let usoCompartilhado = null;
@@ -270,9 +273,6 @@ async function getUsage(providerId, date) {
   const d = date || new Date().toISOString().slice(0, 10);
   return st.getUsage(providerId, d);
 }
-
-// Exposição das funções com persistência em D1 (D1 já contém o placar, agora estendido para uso).
-// O banco é o mesmo, a chave muda conforme o tipo de dado.
 
 async function carregarUsoDoD1(env = process.env, o = {}) {
   try {
