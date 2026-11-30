@@ -153,9 +153,9 @@ async function agirFrase(acao, body, ctx) {
   const aparado = raw.trim();
   if (!aparado) return [400, { error: 'Digite uma frase com o valor do lançamento.' }];
   if (raw.length > 300) return [400, { error: 'A frase pode ter no máximo 300 caracteres.' }];
-  const hoje = ctx && typeof ctx.agoraIso === 'string' && DATA_ISO.test(ctx.agoraIso.slice(0, 10))
-    ? ctx.agoraIso.slice(0, 10)
-    : hojeBrasilia();
+  // "Hoje" no horário de Brasília (UTC-3): depois das 21h o relógio UTC já está no dia seguinte.
+  const t = ctx && typeof ctx.agoraIso === 'string' ? Date.parse(ctx.agoraIso) : NaN;
+  const hoje = Number.isFinite(t) ? new Date(t - 3 * 3600 * 1000).toISOString().slice(0, 10) : hojeBrasilia();
   const r = interpretarFrase(aparado, hoje);
   if (!r.ok) return [400, { error: r.erro }];
   return [200, { ok: true, lancamento: r.lancamento }];

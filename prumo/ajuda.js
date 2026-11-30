@@ -115,17 +115,19 @@
       } catch (e) { msg(e.message); }
     };
     el.querySelector('#aj-relatorio-pdf').onclick = async () => {
+      // A janela abre JÁ no toque (antes de esperar a rede): iPhone/Safari bloqueia janela aberta depois de um await.
+      const w = window.open('', '_blank');
+      if (!w) { msg('O navegador bloqueou a abertura da janela. Permita pop-ups para gerar o PDF.'); return; }
+      try { w.document.write('<p style="font-family:sans-serif">Montando o relatório…</p>'); } catch { /* segue */ }
       try {
         const r = await MB.api('relatorio_anual', { ano: new Date().getFullYear() });
-        const w = window.open('', '_blank');
-        if (!w) { msg('O navegador bloqueou a abertura da janela. Permita pop-ups para gerar o PDF.'); return; }
         w.document.open();
         w.document.write(MB.relatorioHtml(r));
         w.document.close();
         w.focus();
         w.print();
         msg(`Relatório de ${r.ano || new Date().getFullYear()} aberto na janela de impressão (escolha Salvar como PDF).`);
-      } catch (e) { msg(e.message); }
+      } catch (e) { try { w.close(); } catch { /* já fechada */ } msg(e.message); }
     };
     el.querySelector('#aj-apagar').onclick = async () => {
       const c = el.querySelector('#aj-conf').value.trim().toUpperCase();

@@ -80,6 +80,9 @@ test('ação frase_ler: só lê, não grava', async () => {
   assert.equal((await F.agirFrase('frase_ler', { texto: '' }, ctx))[0], 400);
   assert.equal((await F.agirFrase('frase_ler', { texto: 'x'.repeat(301) }, ctx))[0], 400);
   assert.equal(gravou.length, 0);
+  // 22h30 em Brasília = 01h30 UTC do dia seguinte: "hoje" continua sendo o dia de Brasília.
+  const [, noite] = await F.agirFrase('frase_ler', { texto: 'pizza 60' }, { ...ctx, agoraIso: '2026-11-30T01:30:00.000Z' });
+  assert.equal(noite.lancamento.data, '2026-11-29');
   const extra = fs.readFileSync(path.join(__dirname, '../../netlify/functions/prumo-lib/extra.js'), 'utf8');
   assert.match(extra, /require\('\.\/frase'\)\.agirFrase\(acao, body, c\)/);
 });
