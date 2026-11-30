@@ -21,7 +21,7 @@ function createD1Storage({ driver } = {}) {
     /** Consulta crua (para conferir a tabela no teste). */
     async run(paths) { return d.get(paths); },
     /** Chave composta usada pelo placar de uso: "provedor:AAAA-MM-DD". */
-    static chaveUso(providerId, date) { return `${providerId}:${date}`; },
+    chaveUso(providerId, date) { return `${providerId}:${date}`; },
     /** Soma um uso (requests, tokens, errors) no documento do provedor+data e grava no D1. */
     async incrementUsage(providerId, inc = {}, date = new Date().toISOString().slice(0, 10)) {
       if (!providerId) return null;

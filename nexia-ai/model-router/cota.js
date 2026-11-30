@@ -250,6 +250,9 @@ function getUso() { if (!usoCompartilhado) usoCompartilhado = createUso(); retur
 const incrementUsage = (id, inc) => getUso().incrementUsage(id, inc);
 const getUsage = (id, date) => getUso().getUsage(id, date);
 
+// Exposição das funções com persistência em D1 (D1 já contém o placar, agora estendido para uso).
+// O banco é o mesmo, a chave muda conforme o tipo de dado.
+
 async function carregarUsoDoD1(env = process.env, o = {}) {
   try {
     const d = driverD1(env, o);
