@@ -13,14 +13,22 @@ class Summary {
     const openai = new OpenAIApi(configuration);
 
     // Chamada ao modelo para gerar um resumo
-    const response = await openai.createCompletion({
-      model: 'text-davinci-003',
-      prompt: `Resuma o seguinte texto mantendo os pontos principais:\n\n${text}`,
-      max_tokens: 150,
-      temperature: 0.7,
-    });
+    try {
+      const response = await openai.createChatCompletion({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: 'Você é um assistente especializado em resumo de textos. Resuma de forma concisa mantendo os pontos críticos.' },
+          { role: 'user', content: `Resuma o seguinte texto mantendo os pontos principais:\n\n${valor}` }
+        ],
+        max_tokens: 500,
+        temperature: 0.3,
+      });
 
-    return response.data.choices[0].text.trim();
+      return response.data.choices[0].message.content.trim();
+    } catch (error) {
+      console.error('[Summary] Erro ao resumir:', error);
+      return valor.substring(0, Math.floor(valor.length * 0.7)); // Fallback simples
+    }
   }
 }
 
