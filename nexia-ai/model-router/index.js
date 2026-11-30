@@ -15,7 +15,7 @@ const { aplicarVagas, vagasCustom } = require('./vagas');
 const { createGeminiProvider } = require('./providers/gemini');
 const { createCohereProvider } = require('./providers/cohere');
 const { createMaquinasProvider } = require('./providers/maquinas');
-const { createCache, getSharedCache, chave, cacheavel } = require('./cache');
+const { createCache, getSharedCache, chave, cacheavel, responderDoCacheD1, routerCachear } = require('./cache');
 const { textoSemantico, escopoDe, criarEmbedWorkersAI, getCacheSemantico } = require('./cache-semantico');
 const { encolher } = require('./contexto');
 
@@ -102,6 +102,9 @@ function createRouter(o = {}) {
     const k = `${desc.provider}|${desc.model}|${chave(req)}`;
     const hit = cache.get(k);
     if (hit) return { ...hit, cached: true };
+    // #3264: cache permanente no D1 (7 dias) antes de gastar o modelo.
+    const doD1 = await responderDoCacheD1(req, env);
+    if (doD1) return { ...doD1, cached: true, d1: true };
     const ts = embed ? textoSemantico(req) : null;
     const vetor = ts ? await embed(ts) : null;
     if (vetor) {
@@ -112,6 +115,7 @@ function createRouter(o = {}) {
     const out = await p.chat(desc.model, normalizeRequest(limpo));
     if (out && !(out.tool_calls || []).length) {
       cache.set(k, out);
+      routerCachear(req, out, env).catch(() => {});
       if (vetor && out.text) cacheSem.guardar(vetor, escopoDe(req), out);
     }
     return out;
