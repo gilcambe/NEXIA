@@ -20,6 +20,8 @@
 .kl-dois{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kl-tipo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.kl-tipo button{min-height:44px;border-radius:12px;border:1px solid var(--borda);background:none;color:var(--fraco);font:inherit;font-weight:600}
 .kl-tipo button[aria-pressed=true][data-t=despesa]{border-color:var(--perda);color:var(--perda)}.kl-tipo button[aria-pressed=true][data-t=receita]{border-color:var(--ganho);color:var(--ganho)}
+.kl-frase{display:flex;gap:8px;align-items:center;margin:6px 0 10px}.kl-frase input{flex:1}
+.kl-mic{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--borda);background:#162140;color:var(--texto);font-size:20px;cursor:pointer;padding:0 12px}.kl-mic.ouvindo{border-color:var(--perda);color:var(--perda)}
 .kl-mudou{position:fixed;left:16px;right:16px;bottom:96px;max-width:520px;margin:0 auto;background:#14203F;border:1px solid var(--verde);color:var(--texto);padding:12px 14px;border-radius:14px;z-index:31;font-size:14px;box-shadow:0 8px 24px #0008}`;
   if (document.head) document.head.appendChild(st);
   const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -102,7 +104,9 @@
   function digitar(f, antesP) {
     const folha = f.querySelector('.kl-folha');
     let tipo = 'despesa';
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     folha.innerHTML = `<div class="kl-pega"></div><h3>Digitar rápido</h3>
+      <div class="kl-frase"><input id="kl-frase" placeholder="Ex.: Gastei R$ 42 no almoço" autocomplete="off">${SR ? '<button type="button" class="kl-mic" id="kl-mic" aria-label="Falar lançamento" title="Falar">🎤</button>' : ''}</div>
       <div class="kl-tipo"><button type="button" data-t="despesa" aria-pressed="true">− Saiu (gasto)</button><button type="button" data-t="receita" aria-pressed="false">+ Entrou</button></div>
       <form id="kl-form"><label for="kl-v">Valor (R$)</label><input id="kl-v" name="valor" inputmode="decimal" placeholder="0,00" required autocomplete="off">
       <label for="kl-d">O que foi?</label><input id="kl-d" name="descricao" placeholder="Ex.: mercado, gasolina, Pix do João" required maxlength="80">
@@ -110,7 +114,43 @@
       <div><label for="kl-c">Categoria</label><select id="kl-c" name="categoria">${Object.entries(CATS).map(([k, v]) => `<option value="${k}"${k === 'outros' ? ' selected' : ''}>${v}</option>`).join('')}</select></div></div>
       <div class="linha" style="margin-top:16px"><button type="button" class="btn sec" id="kl-voltar" style="margin-top:0">Cancelar</button><button class="btn" id="kl-ok">Gravar</button></div>
       <div class="kl-msg" id="kl-msg"></div></form>`;
-    folha.querySelectorAll('.kl-tipo button').forEach((b) => { b.onclick = () => { tipo = b.dataset.t; folha.querySelectorAll('.kl-tipo button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (tipo === 'receita') folha.querySelector('#kl-c').value = 'renda'; }; });
+    const definirTipo = (t) => { tipo = t === 'receita' ? 'receita' : 'despesa'; folha.querySelectorAll('.kl-tipo button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.t === tipo))); };
+    folha.querySelectorAll('.kl-tipo button').forEach((b) => { b.onclick = () => { definirTipo(b.dataset.t); if (tipo === 'receita') folha.querySelector('#kl-c').value = 'renda'; }; });
+    const lerFrase = async (texto) => {
+      const t = String(texto || '').trim();
+      const m = folha.querySelector('#kl-msg');
+      if (!t) return;
+      m.innerHTML = '';
+      try {
+        const res = await MB.api('frase_ler', { texto: t }, { semAviso: true });
+        const l = res && res.lancamento;
+        if (!l) return;
+        folha.querySelector('#kl-v').value = Number(l.valor).toFixed(2).replace('.', ',');
+        folha.querySelector('#kl-d').value = l.descricao || '';
+        if (l.data) folha.querySelector('#kl-dt').value = l.data;
+        if (l.categoria && CATS[l.categoria]) folha.querySelector('#kl-c').value = l.categoria;
+        definirTipo(l.tipo);
+      } catch (err) { m.innerHTML = `<div class="aviso-c">${esc((err && err.message) || 'Não entendi a frase.')}</div>`; }
+    };
+    const fraseEl = folha.querySelector('#kl-frase');
+    fraseEl.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); lerFrase(fraseEl.value); } };
+    const micBtn = folha.querySelector('#kl-mic');
+    if (micBtn && SR) {
+      let rec = null;
+      micBtn.onclick = () => {
+        if (rec) { try { rec.stop(); } catch { /* noop */ } return; }
+        const m = folha.querySelector('#kl-msg'); m.innerHTML = '';
+        rec = new SR(); rec.lang = 'pt-BR'; rec.interimResults = false; rec.maxAlternatives = 1;
+        micBtn.classList.add('ouvindo');
+        rec.onresult = (ev) => {
+          const falado = ev && ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript;
+          if (falado) { fraseEl.value = falado; lerFrase(falado); }
+        };
+        rec.onerror = () => { m.innerHTML = '<div class="aviso-c">Não consegui ouvir o microfone.</div>'; };
+        rec.onend = () => { micBtn.classList.remove('ouvindo'); rec = null; };
+        try { rec.start(); } catch { micBtn.classList.remove('ouvindo'); rec = null; }
+      };
+    }
     folha.querySelector('#kl-voltar').onclick = () => fechar(f);
     setTimeout(() => folha.querySelector('#kl-v').focus(), 50);
     folha.querySelector('#kl-form').onsubmit = async (e) => {
@@ -127,7 +167,11 @@
         await oQueMudou(antes, `${tipo === 'despesa' ? 'Gasto' : 'Entrada'} gravado: ${esc(d.descricao)} ${brl(valor)}`);
         const atual = (() => { try { return localStorage.getItem('prumo-aba') || 'inicio'; } catch { return 'inicio'; } })();
         MB.abrirAba(atual);
-      } catch { ok.disabled = false; ok.textContent = 'Gravar'; }
+      } catch (err) {
+        ok.disabled = false;
+        ok.textContent = 'Gravar';
+        m.innerHTML = `<div class="aviso-c">${esc((err && err.message) || 'Não consegui gravar agora.')}</div>`;
+      }
     };
   }
 
