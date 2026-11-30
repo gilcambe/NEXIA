@@ -8,6 +8,23 @@ let d1Cache = null;
 try { d1Cache = require('../../src/db/d1Cache'); } catch { d1Cache = null; } // cache permanente (D1) opcional
 const TTL_SETE_DIAS = 7 * 24 * 3600e3;
 
+// #3264: requisição idêntica (mesma chave) feita duas vezes: a segunda sai do D1, sem chamar o modelo.
+// Só vale para req.cache === true e sem ferramentas (cacheavel).
+async function responderDoCache(req, env = process.env) {
+  if (!cacheavel(req)) return null;
+  const k = chave(req);
+  const v = d1Cache ? await d1Cache.lerCache(k, env) : null;
+  if (v) getSharedCache().set(k, v); // aquece a memória para as próximas chamadas
+  return v || null;
+}
+
+// #3264: grava a resposta no D1 por 7 dias (só sem ferramentas e sem dados de cliente).
+async function cachearResposta(req, valor, env = process.env) {
+  if (!cacheavel(req) || !valor) return false;
+  const k = chave(req);
+  return d1Cache ? d1Cache.gravarCache(k, valor, env, TTL_SETE_DIAS) : false;
+}
+
 // #830: chave "semântica" = texto normalizado (espaços, quebras de linha e maiúsculas não mudam a pergunta).
 const normalizar = t => String(t == null ? '' : typeof t === 'string' ? t : JSON.stringify(t)).replace(/\s+/g, ' ').trim().toLowerCase();
 const normalizarSystem = s => normalizar(s).replace(/hora brt:\s*[^|#\n]+/gi, 'hora brt: [data]');
@@ -142,4 +159,4 @@ async function routerCachear(req, valor, env = process.env) {
   const k = chave(req);
   return d1Cache ? d1Cache.gravarCache(k, valor, env, TTL_SETE_DIAS) : false;
 }
-module.exports = { createCache, getSharedCache, chave, cacheavel, normalizar, DOC_CACHE, SETE_DIAS, TTL_SETE_DIAS, carregarCacheDoD1, salvarCacheNoD1, responderDoCacheD1, routerCachear };
+module.exports = { createCache, getSharedCache, chave, cacheavel, normalizar, DOC_CACHE, SETE_DIAS, TTL_SETE_DIAS, responderDoCache, cachearResposta, carregarCacheDoD1, salvarCacheNoD1, responderDoCacheD1, routerCachear };
