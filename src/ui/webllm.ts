@@ -16,7 +16,7 @@ class WebLLMChat {
   private model: MLCEngineInterface | null = null;
   private carregando: Promise<MLCEngineInterface> | null = null;
 
-  constructor(private readonly modelId: string = config.webLLMModel) {}
+  constructor(private readonly modelId: string = cfg.webLLMModel) {}
 
   async init(): Promise<MLCEngineInterface> {
     if (this.model) return this.model;
