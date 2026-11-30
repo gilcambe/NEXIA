@@ -5,6 +5,14 @@ import { config as cfg } from '../config';
 
 export type Motor = 'WebLLM' | 'Ollama';
 
+/** Pergunta curta: até este limite de caracteres o WebLLM pode responder. */
+export const LIMITE_PERGUNTA_CURTA = 280;
+
+/** Diz se a pergunta é curta o bastante para o WebLLM. */
+export function isShortQuestion(prompt: string): boolean {
+  return prompt.trim().length > 0 && prompt.trim().length <= LIMITE_PERGUNTA_CURTA;
+}
+
 class WebLLMChat {
   private model: MLCEngineInterface | null = null;
   private carregando: Promise<MLCEngineInterface> | null = null;
@@ -46,7 +54,16 @@ export async function chatWithWebLLM(prompt: string): Promise<{ response: string
  * cai para o Ollama local, respeitando a flag única config.webllmFallbackEnabled.
  */
 export async function chatWithFallback(prompt: string): Promise<{ response: string; engine: Motor }> {
-  const webllmLigado = cfg.useWebLLM && cfg.webllmEnabled;
+
+  if (!isShortQuestion(prompt)) {
+    if (cfg.webllmFallbackEnabled) {
+      const r = await ollamaEngine.chat(prompt);
+      return { response: r.response, engine: 'Ollama' };
+    }
+    throw new Error('Pergunta longa: o WebLLM não responde e o motor de reserva está desligado.');
+  }
+
+  const webllmLigado = cfg.useWebLLM && cfg.webllmEnabled && cfg.webllmShortQuestions;
 
   if (webllmLigado) {
     try {
