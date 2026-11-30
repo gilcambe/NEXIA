@@ -279,4 +279,14 @@ async function pausar(gh, { vaga, pausada }) {
   return { status: 200, corpo: { ok: true, pausada: p, mensagem: p ? `Vaga ${n} pausada. A chave continua guardada.` : `Vaga ${n} ligada de novo.` } };
 }
 
-module.exports = { estadoJules, VAGAS, PROVEDORES, SUPORTED_PROVIDERS: PROVEDORES, segredo, provedoresPublicos, testarChave, selar, lerEstado, gravarEstado, corpoEstado, provasDeUso, estado, salvar, apagar, pausar, classificar, ROTULO_ESTADO, SEM_PERMISSAO };
+/** POST vaga-ordenar: muda a ordem da vaga na fila (estado na issue ia-vagas-estado). */
+async function ordenar(gh, { vaga, ordem }) {
+  const n = Number(vaga);
+  if (!VAGAS.includes(n)) return { status: 400, corpo: { error: 'Vaga inválida.' } };
+  const o = Number(ordem);
+  if (!Number.isFinite(o) || o < 0) return { status: 400, corpo: { error: 'Ordem inválida.' } };
+  await gravarEstado(gh, (v) => { v[n] = { ...(v[n] || {}), ordem: o }; });
+  return { status: 200, corpo: { ok: true, ordem: o, mensagem: `Vaga ${n} movida para a posição ${o + 1}.` } };
+}
+
+module.exports = { estadoJules, VAGAS, PROVEDORES, SUPORTED_PROVIDERS: PROVEDORES, segredo, provedoresPublicos, testarChave, selar, lerEstado, gravarEstado, corpoEstado, provasDeUso, estado, salvar, apagar, pausar, ordenar, classificar, ROTULO_ESTADO, SEM_PERMISSAO };
