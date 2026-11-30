@@ -1,6 +1,6 @@
 'use strict';
 // Cache permanente no Cloudflare D1 para o router (mesma ligação de cota.js).
-const TABELA = 'router_cache';
+const TABELA = 'router_cache'; // nome da tabela no D1
 const TTL_MS = 7 * 24 * 3600e3; // 7 dias
 
 function driverD1(env = process.env) {

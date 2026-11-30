@@ -4,7 +4,8 @@
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const d1Cache = require('../../src/db/d1Cache');
+let d1Cache = null;
+try { d1Cache = require('../../src/db/d1Cache'); } catch { d1Cache = null; } // cache permanente (D1) opcional
 const TTL_SETE_DIAS = 7 * 24 * 3600e3;
 
 // #830: chave "semântica" = texto normalizado (espaços, quebras de linha e maiúsculas não mudam a pergunta).
@@ -48,7 +49,7 @@ function createCache({ max = 500, ttlMs = 24 * 3600e3, agora = () => Date.now(),
       while (m.size > max) m.delete(m.keys().next().value);
       gravar();
       // #3264: grava também no D1 (permanente, 7 dias) para a próxima requisição/job achar.
-      d1Cache.gravarCache(k, valor).catch(() => {});
+      if (d1Cache) d1Cache.gravarCache(k, valor).catch(() => {});
     },
     get size() { return m.size; },
     /** #2853: itens válidos mais recentes, até `maxBytes` de JSON (o D1 guarda um documento). */
@@ -132,13 +133,13 @@ const cacheavel = req => !!req && req.cache === true && !(Array.isArray(req.tool
 async function responderDoCacheD1(req, env = process.env) {
   if (!cacheavel(req)) return null;
   const k = chave(req);
-  const v = await d1Cache.lerCache(k, env);
+  const v = (await (d1Cache ? d1Cache.lerCache(k, env) : null));
   if (v) getSharedCache().set(k, v); // aquece o cache em memória para a próxima chamada
   return v || null;
 }
 async function routerCachear(req, valor, env = process.env) {
   if (!cacheavel(req) || !valor) return false;
   const k = chave(req);
-  return d1Cache.gravarCache(k, valor, env, TTL_SETE_DIAS);
+  return d1Cache ? d1Cache.gravarCache(k, valor, env, TTL_SETE_DIAS) : false;
 }
 module.exports = { createCache, getSharedCache, chave, cacheavel, normalizar, DOC_CACHE, SETE_DIAS, TTL_SETE_DIAS, carregarCacheDoD1, salvarCacheNoD1, responderDoCacheD1, routerCachear };
