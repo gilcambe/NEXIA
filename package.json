@@ -7,7 +7,6 @@
   },
   "scripts": {
     "weekly-check": "node scripts/checkFreeIAModels.js",
-    "weekly-check": "node scripts/checkFreeIAModels.js",
     "dev": "vite",
     "build": "vite build",
     "build:body-coach": "npm ci --prefix apps/body-coach --no-audit --no-fund && npm run build --prefix apps/body-coach",
@@ -21,8 +20,7 @@
     "test:rules": "npx -y firebase-tools@13.35.1 emulators:exec --only auth,firestore --project demo-nexia \"node --test --test-concurrency=1 tests/integration/*.test.js\"",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.js",
     "test:e2e:no-ar": "playwright test -c tests/e2e/playwright.no-ar.config.js",
-    "test:e2e:readdy": "playwright test -c tests/e2e/playwright.readdy.config.js; node tests/e2e/check-readdy-parity.js",
-    "weekly-check": "node scripts/checkFreeIAModels.js"
+    "test:e2e:readdy": "playwright test -c tests/e2e/playwright.readdy.config.js; node tests/e2e/check-readdy-parity.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.131.0",
