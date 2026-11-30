@@ -55,8 +55,14 @@ function createRouter(o = {}) {
     if (contados.has(id)) return contados.get(id);
     const w = Object.create(p);
     w.chat = async (model, req) => {
-      try { const out = await p.chat(model, req); contar(id, { requests: 1, tokens: tokensDe(out) }); return out; }
-      catch (e) { contar(id, { requests: 1, errors: e429(e) }); throw e; }
+      try {
+        const out = await p.chat(model, req);
+        contar(id, { requests: 1, tokens: tokensDe(out), errors: 0 });
+        return out;
+      } catch (e) {
+        contar(id, { requests: 1, tokens: 0, errors: e429(e) });
+        throw e;
+      }
     };
     if (typeof p.stream === 'function') {
       w.stream = async function* (model, req) {
@@ -67,8 +73,11 @@ function createRouter(o = {}) {
             if (ev && ev.type === 'done' && ev.usage) usage = ev.usage;
             yield ev;
           }
-          contar(id, { requests: 1, tokens: tokensDe({ usage }) || Math.ceil(texto / 4) });
-        } catch (e) { contar(id, { requests: 1, errors: e429(e) }); throw e; }
+          contar(id, { requests: 1, tokens: tokensDe({ usage }) || Math.ceil(texto / 4), errors: 0 });
+        } catch (e) {
+          contar(id, { requests: 1, tokens: 0, errors: e429(e) });
+          throw e;
+        }
       };
     }
     contados.set(id, w);
