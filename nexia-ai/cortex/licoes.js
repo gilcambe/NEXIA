@@ -19,16 +19,30 @@ function licoesParaPrompt(assinaturaAtual = "") {
     .join('\n');
 }
 
-function registrarLicao(assinatura, causa, resolvido, issue) {
+async function registrarLicao(assinatura, causa, resolvido, issue) {
   const l = LICOES.find(x => x.assinatura === assinatura);
   if (l) {
     l.cont++;
   } else {
     LICOES.push({ assinatura, licao: resolvido, cont: 1 });
   }
+  
+  // Persistir no Cofre (Vault Memory)
+  const { vault } = require('../../lib/vault'); // Ajuste o caminho conforme o projeto
+  await vault.set(`licao:${assinatura}`, { assinatura, causa, resolvido, issue, cont: l ? l.cont : 1 });
+
+  // Verificar se precisa abrir issue
+  if (l && l.cont >= 3) {
+    const { github } = require('../../lib/github-client'); // Simulação de cliente github
+    await github.createIssue({
+      title: `Corrigir de vez: ${assinatura}`,
+      body: `Esta assinatura travou 3 vezes. Causa: ${causa}. Resolução: ${resolvido}.`
+    });
+  }
 }
 
 module.exports = {
   LICOES,
-  licoesParaPrompt
+  licoesParaPrompt,
+  registrarLicao
 };
