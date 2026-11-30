@@ -76,7 +76,7 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
       return { ok: false };
     
     try {
-      const r = await agir({ acao: "entender", nome: f.name, tipo: f.type, base64: await paraBase64(f) }) as { ok?: boolean; texto?: string; tipo?: string };
+      const r = await agir({ acao: "entender", nome: f.name, tipo: f.type, base64: await paraBase64(f) }) as { ok?: boolean; texto?: string; tipo?: string } | undefined;
       if (!r.ok || !r.texto) {
         const isTextoPequeno = ehArquivoTextoPequeno(f);
         if (isTextoPequeno) {
@@ -183,8 +183,8 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
         try {
           const file = new File([blob], "voz.webm", { type: blob.type });
           const ent = await entender(file);
-          if (ent) {
-            const t = ent.replace(/^Anexo `.*` \([^)]+\):\n```\n?/, "").replace(/\n?```$/, "").trim();
+          if (ent?.texto) {
+            const t = ent.texto.replace(/^Anexo `.*` \([^)]+\):\n```\n?/, "").replace(/\n?```$/, "").trim();
             if (t) setTexto((prev) => `${prev}${prev ? " " : ""}${t}`);
           } else {
             setAviso("Não foi possível transcrever o áudio.");
