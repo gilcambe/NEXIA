@@ -76,7 +76,7 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
       return { ok: false };
     
     try {
-      const r = await agir({ acao: "entender", nome: f.name, tipo: f.type, base64: await paraBase64(f) }) as { ok: boolean; texto?: string; tipo?: string };
+      const r = await agir({ acao: "entender", nome: f.name, tipo: f.type, base64: await paraBase64(f) }) as { ok?: boolean; texto?: string; tipo?: string };
       if (!r.ok || !r.texto) {
         const isTextoPequeno = ehArquivoTextoPequeno(f);
         if (isTextoPequeno) {
@@ -154,7 +154,10 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
         }
       }
       setAnexos((a) => [...a, { nome: f.name, md: bloco }]);
-    } catch { setAviso(`Não consegui ler o arquivo \`${f.name}\`.`); }
+    } catch {
+      const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+      setAviso(isPdf ? `Não consegui ler o PDF \`${f.name}\`.` : `Não consegui ler o arquivo \`${f.name}\`.`);
+    }
   };
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
