@@ -5,7 +5,7 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 let d1Cache = null;
-try { d1Cache = require('../../src/db/d1Cache'); } catch { d1Cache = null; } // cache permanente (D1) opcional
+try { d1Cache = require('../../src/db/d1Cache.js'); } catch { d1Cache = null; } // cache permanente (D1) opcional
 const TTL_SETE_DIAS = 7 * 24 * 3600e3;
 
 // #3264: requisição idêntica (mesma chave) feita duas vezes: a segunda sai do D1, sem chamar o modelo.

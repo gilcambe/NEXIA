@@ -1,5 +1,6 @@
 'use strict';
 // Cache permanente no Cloudflare D1 para o router (mesma ligação de cota.js).
+// Arquivo CommonJS (require/module.exports), como o resto do projeto Node.
 const TABELA = 'router_cache'; // nome da tabela no D1
 const TTL_MS = 7 * 24 * 3600e3; // 7 dias
 
