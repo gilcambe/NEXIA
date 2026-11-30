@@ -44,10 +44,9 @@ const DO_MAIS: Aba[] = ["clientes", "prs", "dinheiro", "divulgar"];
 
 const ACESSO_RAPIDO = [
   { nome: "Abrir Cortex", href: "/cortex-app", logo: "/central/logos/cortex.svg" },
-  { nome: "Abrir Vault", href: "/projetos", logo: null },
+  { nome: "Abrir Projetos", href: "/projetos", logo: null },
   { nome: "Abrir GitHub", href: "https://github.com/gilcambe/nexia", logo: "/central/logos/github.svg" },
   { nome: "Abrir Firebase", href: "https://console.firebase.google.com/project/nexia-c8710", logo: "/central/logos/firebase.svg" },
-  { nome: "Abrir Cloudflare", href: "https://dash.cloudflare.com/", logo: "/central/logos/cloudflare.svg" },
 ];
 
 export default function CentralPage() {
@@ -148,6 +147,7 @@ export default function CentralPage() {
   const buscar2 = (texto: string) => {
     setBusca(texto);
     try { sessionStorage.setItem("central-busca", texto); } catch { /* sem storage */ }
+    location.hash = "#clientes";
     if (texto.trim()) ir("clientes");
   };
 
