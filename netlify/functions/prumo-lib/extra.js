@@ -159,6 +159,8 @@ function pontosVencendo(itens, hojeISO) {
 async function agirExtra(acao, body, c) {
   const cot = await require('./cotacoes').agirCotacoes(acao, body, c); // #3304 cotação ao vivo
   if (cot) return cot;
+  const fr = await require('./frase').agirFrase(acao, body, c);
+  if (fr) return fr;
   const plg = await require('./pluggy').agirPluggy(acao, body, c); // dono 20/11: Open Finance pelo Meu Pluggy (grátis)
   if (plg) return plg;
   const fat = await require('./faturas').agirFaturas(acao, body, c); // dono 20/11: total da fatura no A pagar
