@@ -44,11 +44,10 @@ class ContextManager {
   }
 
   async cortar(texto, limite) {
-    const { encode, decode } = require('../../utils/tokenCounter');
-    const tokens = encode(String(texto == null ? '' : texto));
+    const tokens = tokenCounter.encode(String(texto == null ? '' : texto));
     if (tokens.length <= limite) return String(texto == null ? '' : texto);
     const inicio = tokens.slice(0, Math.max(1, limite - 1));
-    return decode(inicio);
+    return tokenCounter.decode(inicio);
   }
 }
 

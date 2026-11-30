@@ -1,33 +1,30 @@
-const { encode } = require('gpt-3-encoder');
-const { Configuration, OpenAIApi } = require('openai');
+const tokenCounter = require('./tokenCounter');
+const { callModel } = require('../../nexia-ai/model-router/vagas'); // Exemplo de uso de estrutura interna
 
 class Summary {
   static async summarize(text) {
     const valor = String(text == null ? '' : text);
     if (!valor.trim()) return '';
 
-    // Configuração do cliente OpenAI
-    const configuration = new Configuration({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-    const openai = new OpenAIApi(configuration);
-
-    // Chamada ao modelo para gerar um resumo
     try {
-      const response = await openai.createChatCompletion({
+      // Uso da estrutura interna da NEXIA para processar IA (evitando dependências externas)
+      const prompt = `Resuma o seguinte texto mantendo os pontos principais:\n\n${valor}`;
+      const response = await callModel({
         model: 'gpt-4o-mini',
         messages: [
-          { role: 'system', content: 'Você é um assistente especializado em resumo de textos. Resuma de forma concisa mantendo os pontos críticos.' },
-          { role: 'user', content: `Resuma o seguinte texto mantendo os pontos principais:\n\n${valor}` }
+          { role: 'system', content: 'Você é um assistente especializado em resumo de textos. Resuma de forma concisa mantendo os pontos principais.' },
+          { role: 'user', content: prompt }
         ],
-        max_tokens: 500,
-        temperature: 0.3,
+        max_tokens: 500
       });
 
-      return response.data.choices[0].message.content.trim();
+      return response.trim();
     } catch (error) {
       console.error('[Summary] Erro ao resumir:', error);
-      return valor.substring(0, Math.floor(valor.length * 0.7)); // Fallback simples
+      // Fallback seguro: truncar por tokens usando tokenCounter em vez de substring de string
+      const tokens = tokenCounter.encode(valor);
+      const truncated = tokens.slice(0, Math.floor(tokens.length * 0.7));
+      return tokenCounter.decode(truncated);
     }
   }
 }
