@@ -3,6 +3,9 @@ const { Configuration, OpenAIApi } = require('openai');
 
 class Summary {
   static async summarize(text) {
+    const valor = String(text == null ? '' : text);
+    if (!valor.trim()) return '';
+
     // Configuração do cliente OpenAI
     const configuration = new Configuration({
       apiKey: process.env.OPENAI_API_KEY,

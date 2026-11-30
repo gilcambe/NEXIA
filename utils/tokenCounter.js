@@ -2,7 +2,9 @@ const { encode } = require('gpt-3-encoder');
 
 class TokenCounter {
   static countTokens(text) {
-    return encode(text).length;
+    const valor = String(text == null ? '' : text);
+    const tokens = encode(valor).length;
+    return tokens;
   }
 }
 
