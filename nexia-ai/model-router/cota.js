@@ -247,8 +247,33 @@ function createUso({ agora = () => Date.now() } = {}) {
 }
 let usoCompartilhado = null;
 function getUso() { if (!usoCompartilhado) usoCompartilhado = createUso(); return usoCompartilhado; }
-const incrementUsage = (id, inc) => getUso().incrementUsage(id, inc);
-const getUsage = (id, date) => getUso().getUsage(id, date);
+// Persistência no D1 (mesmo banco do placar). O storage usa a chave composta "provedor:AAAA-MM-DD".
+let storageD1 = null;
+function getStorageD1(env = process.env) {
+  if (storageD1) return storageD1;
+  try {
+    const { createD1StorageFromEnv } = require('../../src/utils/d1Storage');
+    storageD1 = createD1StorageFromEnv(env);
+  } catch { storageD1 = null; }
+  return storageD1;
+}
+async function incrementUsage(providerId, inc = {}) {
+  if (!providerId) return;
+  getUso().incrementUsage(providerId, inc);
+  const st = getStorageD1();
+  if (st) { try { await st.incrementUsage(providerId, inc); } catch (e) { console.warn('[cota] não somei o uso no D1:', e && e.message); } }
+}
+async function getUsage(providerId, date) {
+  const local = getUso().getUsage(providerId, date);
+  const st = getStorageD1();
+  if (!st) return local;
+  const d = date || new Date().toISOString().slice(0, 10);
+  try {
+    const row = await st.getUsage(providerId, d);
+    if (!row) return local;
+    return { requests: (local.requests || 0) + (row.requests || 0), tokens: (local.tokens || 0) + (row.tokens || 0), errors: (local.errors || 0) + (row.errors || 0) };
+  } catch { return local; }
+}
 
 // Exposição das funções com persistência em D1 (D1 já contém o placar, agora estendido para uso).
 // O banco é o mesmo, a chave muda conforme o tipo de dado.
