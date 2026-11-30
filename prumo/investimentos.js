@@ -13,9 +13,22 @@
     const render = async (v) => {
       const c = v.concentracao;
       const pct = (n) => String(n).replace('.', ',');
+      const cp = v.parado;
       el.innerHTML = `
         <div class="card"><div class="fraco">Total investido (carteira)</div><div class="grande">${c.total === null ? '—' : brl(c.total)}</div>
           <div class="fraco">${c.total === null ? esc(c.lacuna) : `${c.diversificacao} tipo(s) de investimento · proventos recebidos no ano ${brl(v.proventos_recebidos_ano)}`}</div></div>
+        ${cp ? `
+        <div class="card"><h3 style="margin:0 0 6px">💸 Dinheiro parado</h3>
+          <div class="n" style="font-size:16px">Você deixou de ganhar ${brl(cp.deixou_ganhar_ano)} este ano (${brl(cp.deixou_ganhar_mes)}/mês)</div>
+          <div class="fraco" style="margin:6px 0">Baseado no seu saldo médio em conta corrente nos últimos 3 meses (${brl(cp.saldo_medio)}) sem render, a uma taxa CDI de ${pct(cp.cdi_pct)}% a.a.</div>
+          <div class="fraco" style="margin-bottom:8px">Reserva recomendada à mão: <b>${brl(cp.reserva_necessaria)}</b> · Disponível para render: <b>${brl(cp.pode_render)}</b></div>
+          <h4 style="margin:12px 0 6px;font-size:14px">Comparação neutra (liquidez diária, com IR regressivo):</h4>
+          <div style="display:grid;gap:6px">
+            <div class="item" style="padding:6px 0"><div><div class="n">Tesouro Selic</div><div class="fraco">Rendimento líquido estimado</div></div><div class="v">${brl(cp.comparacao?.tesouro_selic)}</div></div>
+            <div class="item" style="padding:6px 0"><div><div class="n">CDB 100% CDI</div><div class="fraco">Rendimento líquido estimado</div></div><div class="v">${brl(cp.comparacao?.cdb_100)}</div></div>
+            <div class="item" style="padding:6px 0"><div><div class="n">Poupança</div><div class="fraco">Isenta de IR</div></div><div class="v">${brl(cp.comparacao?.poupanca)}</div></div>
+          </div>
+        </div>` : ''}
         ${v.lacunas.map((l) => `<div class="card"><div class="fraco">ℹ️ ${esc(l)}</div></div>`).join('')}
         ${c.alertas.length ? `<div class="card"><div class="n">⚠️ Concentração</div>${c.alertas.map((a) => `<div class="fraco">• ${esc(a)}</div>`).join('')}</div>` : ''}
         ${v.itens.length ? `<div class="card"><h3 style="margin:0 0 6px">Seus ativos</h3>${v.itens.map((x) => `<div class="item" data-id="${esc(x.id)}"><div><div class="n">${esc(x.nome)}</div><div class="fraco">${esc(TIPOS[x.tipo] || x.tipo)}${x.rentabilidade ? ` · rentabilidade ${pct(x.rentabilidade.pct)}%` : ''}${x.cotacao ? x.cotacao.estimado ? ` · cotação estimada pelo CDI (${esc(x.cotacao.fonte)})` : ` · cotação ${brl(x.cotacao.preco)} (${esc(x.cotacao.fonte)})${x.cotacao.desatualizada ? ' <b class="verm">desatualizada</b>' : ''}` : ' · sem cotação'}</div></div><div class="v">${brl(x.valor)}</div></div>`).join('')}<div class="fraco">Toque num ativo para registrar a cotação (precisa de fonte).</div><button class="btn sec" id="limpar-carteira" type="button">🧹 Limpar e refazer a carteira</button></div>` : ''}
