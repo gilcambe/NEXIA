@@ -13,11 +13,31 @@
     const render = async (v) => {
       const c = v.concentracao;
       const pct = (n) => String(n).replace('.', ',');
+      
+      let paradoHtml = '';
+      if (v.parado) {
+        const p = v.parado;
+        paradoHtml = `
+        <div class="card">
+          <div class="n">💸 Dinheiro parado</div>
+          <div class="fraco" style="margin-top:4px">Você deixou de ganhar <b>${brl(p.anual)}</b> este ano (<b>${brl(p.mensal)}</b>/mês) com base no seu saldo médio sem render nos últimos 3 meses e no CDI real.</div>
+          ${p.podeRender ? `<div class="fraco" style="margin-top:6px">Reserva ideal intocável: ${brl(p.reserva)} · Valor que pode render (acima da reserva): <b>${brl(p.podeRender)}</b></div>` : ''}
+          ${p.opcoes && p.opcoes.length ? `
+            <div style="margin-top:10px;font-size:13px;font-weight:600">Opções de liquidez diária (estimativa anual líquida de IR):</div>
+            <div style="display:grid;gap:6px;margin-top:6px">
+              ${p.opcoes.map(o => `<div class="item" style="padding:6px 0"><div><div class="n">${esc(o.nome)}</div><div class="fraco">${esc(o.detalhe)}</div></div><div class="v">${brl(o.rendimentoLiquido)}</div></div>`).join('')}
+            </div>
+            <div class="fraco" style="margin-top:6px">Cálculo neutro considerando tabela regressiva de IR. Nenhuma recomendação de banco ou produto específico.</div>
+          ` : ''}
+        </div>`;
+      }
+
       el.innerHTML = `
         <div class="card"><div class="fraco">Total investido (carteira)</div><div class="grande">${c.total === null ? '—' : brl(c.total)}</div>
           <div class="fraco">${c.total === null ? esc(c.lacuna) : `${c.diversificacao} tipo(s) de investimento · proventos recebidos no ano ${brl(v.proventos_recebidos_ano)}`}</div></div>
         ${v.lacunas.map((l) => `<div class="card"><div class="fraco">ℹ️ ${esc(l)}</div></div>`).join('')}
         ${c.alertas.length ? `<div class="card"><div class="n">⚠️ Concentração</div>${c.alertas.map((a) => `<div class="fraco">• ${esc(a)}</div>`).join('')}</div>` : ''}
+        ${paradoHtml}
         ${v.itens.length ? `<div class="card"><h3 style="margin:0 0 6px">Seus ativos</h3>${v.itens.map((x) => `<div class="item" data-id="${esc(x.id)}"><div><div class="n">${esc(x.nome)}</div><div class="fraco">${esc(TIPOS[x.tipo] || x.tipo)}${x.rentabilidade ? ` · rentabilidade ${pct(x.rentabilidade.pct)}%` : ''}${x.cotacao ? x.cotacao.estimado ? ` · cotação estimada pelo CDI (${esc(x.cotacao.fonte)})` : ` · cotação ${brl(x.cotacao.preco)} (${esc(x.cotacao.fonte)})${x.cotacao.desatualizada ? ' <b class="verm">desatualizada</b>' : ''}` : ' · sem cotação'}</div></div><div class="v">${brl(x.valor)}</div></div>`).join('')}<div class="fraco">Toque num ativo para registrar a cotação (precisa de fonte).</div><button class="btn sec" id="limpar-carteira" type="button">🧹 Limpar e refazer a carteira</button></div>` : ''}
         <div class="card"><h3 style="margin:0 0 6px">📅 Próximos 60 dias</h3>${v.calendario.length ? v.calendario.map((x) => `<div class="item"><div><div class="n">${esc(x.nome)}</div><div class="fraco">${x.tipo === 'vencimento' ? 'Vencimento' : 'Provento (' + esc(x.tipo) + ')'} · ${esc(x.data)}</div></div><div class="v">${brl(x.valor)}</div></div>`).join('') : '<div class="fraco">Nada a vencer ou receber. Cadastre vencimentos na carteira e proventos aqui.</div>'}
           <button class="btn sec" id="novo-prov" type="button" style="margin-top:8px">+ Provento</button></div>
