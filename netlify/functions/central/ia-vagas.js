@@ -182,8 +182,11 @@ async function gravarEstado(gh, mudar, acao) {
   const atual = await lerEstado(gh);
   const vagas = { ...atual.vagas };
   if (acao === 'vaga-pausar') {
+    // Pausa sem apagar nada: só acrescenta pausada:true na vaga indicada.
     mudar(vagas, { pausada: true });
-  } else if (['vaga-pausar', 'vaga-ativar', 'vaga-teste'].includes(acao)) {
+  } else if (acao === 'vaga-ativar') {
+    mudar(vagas, { pausada: false });
+  } else if (acao === 'vaga-teste') {
     mudar(vagas);
   } else {
     mudar(vagas);
@@ -268,6 +271,15 @@ async function salvar(gh, { vaga, provedor, chave, url, modelo }, deps = {}) {
   return { status: 200, corpo: { ok: true, teste, mensagem } };
 }
 
+/** POST vaga-pausar: pausa a vaga sem apagar a chave nem o resto do estado (só pausada:true). */
+async function pausar(gh, { vaga } = {}) {
+  const n = Number(vaga);
+  if (!VAGAS.includes(n)) return { status: 400, corpo: { error: 'Vaga inválida.' } };
+  const vagas = await gravarEstado(gh, (v) => { v[n] = { ...(v[n] || {}), pausada: true }; }, 'vaga-pausar').catch(() => null);
+  const e = (vagas && vagas[n]) || {};
+  return { status: 200, corpo: { ok: true, vaga: n, pausada: e.pausada === true, mensagem: `Vaga ${n} pausada. A chave fica guardada; ligue de novo quando quiser.` } };
+}
+
 async function apagar(gh, { vaga }) {
   const n = Number(vaga);
   if (!VAGAS.includes(n)) return { status: 400, corpo: { error: 'Vaga inválida.' } };
@@ -276,4 +288,4 @@ async function apagar(gh, { vaga }) {
   return { status: 200, corpo: { ok: true, mensagem: `Vaga ${n} desligada e chave apagada.` } };
 }
 
-module.exports = { estadoJules, VAGAS, PROVEDORES, SUPORTED_PROVIDERS: PROVEDORES, segredo, provedoresPublicos, testarChave, selar, lerEstado, gravarEstado, corpoEstado, provasDeUso, estado, salvar, apagar, classificar, ROTULO_ESTADO, SEM_PERMISSAO };
+module.exports = { estadoJules, VAGAS, PROVEDORES, SUPORTED_PROVIDERS: PROVEDORES, segredo, provedoresPublicos, testarChave, selar, lerEstado, gravarEstado, corpoEstado, provasDeUso, estado, salvar, pausar, apagar, classificar, ROTULO_ESTADO, SEM_PERMISSAO };
