@@ -31,13 +31,21 @@ async function registrarLicao(assinatura, causa, resolvido, issue) {
   const { vault } = require('../../lib/vault'); // Ajuste o caminho conforme o projeto
   await vault.set(`licao:${assinatura}`, { assinatura, causa, resolvido, issue, cont: l ? l.cont : 1 });
 
-  // Verificar se precisa abrir issue
+  // Verificar se precisa abrir issue (apenas se ainda não existir para essa assinatura)
   if (l && l.cont >= 3) {
-    const { github } = require('../../lib/github-client'); // Simulação de cliente github
-    await github.createIssue({
-      title: `Corrigir de vez: ${assinatura}`,
-      body: `Esta assinatura travou 3 vezes. Causa: ${causa}. Resolução: ${resolvido}.`
-    });
+    const { github } = require('../../lib/github-client');
+    const titulo = `Corrigir de vez: ${assinatura}`;
+    
+    // Lista issues abertas para evitar duplicação
+    const issues = await github.listIssues({ state: 'open' });
+    const jaExiste = issues.some(i => i.title === titulo);
+    
+    if (!jaExiste) {
+      await github.createIssue({
+        title: titulo,
+        body: `Esta assinatura travou 3 vezes. Causa: ${causa}. Resolução: ${resolvido}.`
+      });
+    }
   }
 }
 
