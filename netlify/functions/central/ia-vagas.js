@@ -270,4 +270,13 @@ async function apagar(gh, { vaga }) {
   return { status: 200, corpo: { ok: true, mensagem: `Vaga ${n} desligada e chave apagada.` } };
 }
 
-module.exports = { estadoJules, VAGAS, PROVEDORES, SUPORTED_PROVIDERS: PROVEDORES, segredo, provedoresPublicos, testarChave, selar, lerEstado, gravarEstado, corpoEstado, provasDeUso, estado, salvar, apagar, classificar, ROTULO_ESTADO, SEM_PERMISSAO };
+/** POST vaga-pausar: liga ou pausa a vaga sem apagar a chave (estado na issue ia-vagas-estado). */
+async function pausar(gh, { vaga, pausada }) {
+  const n = Number(vaga);
+  if (!VAGAS.includes(n)) return { status: 400, corpo: { error: 'Vaga inválida.' } };
+  const p = !!pausada;
+  await gravarEstado(gh, (v) => { v[n] = { ...(v[n] || {}), pausada: p }; });
+  return { status: 200, corpo: { ok: true, pausada: p, mensagem: p ? `Vaga ${n} pausada. A chave continua guardada.` : `Vaga ${n} ligada de novo.` } };
+}
+
+module.exports = { estadoJules, VAGAS, PROVEDORES, SUPORTED_PROVIDERS: PROVEDORES, segredo, provedoresPublicos, testarChave, selar, lerEstado, gravarEstado, corpoEstado, provasDeUso, estado, salvar, apagar, pausar, classificar, ROTULO_ESTADO, SEM_PERMISSAO };
