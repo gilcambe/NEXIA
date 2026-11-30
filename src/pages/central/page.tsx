@@ -211,8 +211,12 @@ export default function CentralPage() {
 
   return (
     <div className={`${claro ? "central-claro bg-slate-50 text-slate-900" : "bg-[#0a0a0f] text-slate-100"} min-h-screen font-display antialiased pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0`}>
+      {/* Menu lateral fixo (desktop) */}
       <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 overflow-y-auto z-20">{MenuLateral}</aside>
+
+      {/* Conteúdo à direita do menu */}
       <div className="lg:pl-64">
+        {/* Cabeçalho */}
         <header className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200">
           <div className="flex items-center gap-3 px-4 lg:px-8 h-16">
             {(DO_MAIS.includes(aba) || (aba !== "inicio" && aba !== "mais")) && (
@@ -250,7 +254,8 @@ export default function CentralPage() {
           </div>
         </header>
 
-        <main className="px-4 lg:px-8 py-6 max-w-7xl">
+        {/* Área principal */}
+        <main className="px-4 lg:px-8 py-6 max-w-7xl mx-auto">
           {!authLoading && !user && (
             <p className="text-slate-500">Faça <button className="text-indigo-600 underline cursor-pointer" onClick={() => navigate("/login")}>login</button> como administrador para abrir a Central.</p>
           )}
