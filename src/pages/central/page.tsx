@@ -21,7 +21,7 @@ import { BotaoAvisar } from "./Painel";
 import { Compacto, Grupo, useCelular } from "./celular";
 import CascaKernex from "./kernex/Casca";
 
-// Central Kernex: painel de controle de toda a Kernex. No computador, menu lateral + cabeçalho; no celular, app com barra de abas embaixo e uma tela por assunto.
+// Central Kernex: painel de controle de toda a Kernex.
 const ABAS: { id: Aba; nome: string; frase: string; icone: string }[] = [
   { id: "inicio", nome: "Início", frase: "Visão geral", icone: "inicio" },
   { id: "falta", nome: "O que falta", frase: "Andamento de tudo", icone: "prs" },
@@ -61,14 +61,10 @@ export default function CentralPage() {
   const [carregando, setCarregando] = useState(false);
   const [conferidoEm, setConferidoEm] = useState<string | null>(null);
   const celular = useCelular();
-  const [busca, setBusca] = useState("");
-  // Alerta aberto: undefined = fechado; null = lista de todos; número = um alerta.
+  const [busca, setBusca] = useState(() => sessionStorage.getItem("central-busca") || "");
   const [alerta, setAlerta] = useState<number | null | undefined>(undefined);
   const [versaoNova, setVersaoNova] = useState(false);
-  // Decidido 1 vez ao abrir. Só ?antiga=1 (ou o link de Conectar IAs, #sistema) abre a antiga.
-  // 09/11: o dono abria /central#inicio (o # que a antiga grava no endereço) e caía sempre na antiga.
   const [antiga] = useState(() => new URLSearchParams(location.search).get("antiga") === "1" || location.hash === "#sistema");
-  // Na nova, tira o # velho do endereço para o favorito do navegador ficar /central.
   useEffect(() => { if (!antiga && location.hash) history.replaceState(null, "", location.pathname + location.search); }, [antiga]);
   const [claro, setClaro] = useState<boolean>(() => {
     try {
