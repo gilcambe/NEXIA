@@ -22,7 +22,7 @@ async function responderDoCache(req, env = process.env) {
 async function cachearResposta(req, valor, env = process.env) {
   if (!cacheavel(req) || !valor) return false;
   const k = chave(req);
-  return d1Cache ? d1Cache.gravarCache(k, valor, env, TTL_SETE_DIAS) : false;
+  return d1Cache ? await d1Cache.gravarCache(k, valor, env, TTL_SETE_DIAS) : false;
 }
 
 // #830: chave "semântica" = texto normalizado (espaços, quebras de linha e maiúsculas não mudam a pergunta).
