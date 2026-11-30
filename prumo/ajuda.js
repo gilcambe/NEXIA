@@ -8,6 +8,22 @@
   const NOMES = { gratis: 'Grátis', pro: 'Pro', master: 'Master' };
   const dataBr = (iso) => { try { return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); } catch { return iso || ''; } };
 
+  MB.relatorioHtml = function (r) {
+    const dados = r && typeof r === 'object' ? r : {};
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const moeda = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const ano = dados.ano != null ? dados.ano : new Date().getFullYear();
+    const titulo = `Kernex Finance — Relatório ${ano}`;
+    const meses = Array.isArray(dados.meses) ? dados.meses : [];
+    const categorias = Object.entries(dados.por_categoria && typeof dados.por_categoria === 'object' ? dados.por_categoria : {})
+      .sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0));
+    const linhasMes = meses.map((m) => `<tr><td>${esc(m && m.mes || '')}</td><td class="num">${esc(moeda(m && m.receitas))}</td><td class="num">${esc(moeda(m && m.despesas))}</td><td class="num">${esc(moeda(m && m.saldo))}</td></tr>`).join('')
+      || '<tr><td colspan="4">Sem lançamentos no período.</td></tr>';
+    const linhasCat = categorias.map(([cat, val]) => `<tr><td>${esc(cat)}</td><td class="num">${esc(moeda(val))}</td></tr>`).join('')
+      || '<tr><td colspan="2">Sem despesas registradas.</td></tr>';
+    return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#111;margin:24px;line-height:1.4}h1{font-size:20px;margin:0 0 16px}h2{font-size:16px;margin:24px 0 8px}table{width:100%;border-collapse:collapse;margin-bottom:16px}th,td{border:1px solid #d1d5db;padding:6px 10px;text-align:left}th.num,td.num{text-align:right}tfoot th{background:#f3f4f6}@media print{body{margin:0}}</style></head><body><h1>${esc(titulo)}</h1><table><thead><tr><th>Mês</th><th class="num">Receitas</th><th class="num">Despesas</th><th class="num">Saldo</th></tr></thead><tbody>${linhasMes}</tbody><tfoot><tr><th>Total do ano</th><th class="num">${esc(moeda(dados.receitas))}</th><th class="num">${esc(moeda(dados.despesas))}</th><th class="num">${esc(moeda(dados.saldo))}</th></tr></tfoot></table><h2>Despesas por categoria</h2><table><thead><tr><th>Categoria</th><th class="num">Despesas</th></tr></thead><tbody>${linhasCat}</tbody></table></body></html>`;
+  };
+
   async function admin(metodo, parametros, corpo) {
     const u = MB.usuario(); if (!u) throw new Error('Entre com sua conta.');
     const token = await u.getIdToken();
@@ -70,6 +86,7 @@
       <div class="card"><h3 style="margin:0 0 6px">📦 Seus dados (LGPD)</h3>
         <button class="btn sec" id="aj-baixar" type="button">Baixar uma cópia de tudo</button>
         <button class="btn sec" id="aj-relatorio" type="button">Baixar relatório do ano (planilha CSV)</button>
+        <button class="btn sec" id="aj-relatorio-pdf" type="button">Relatório em PDF</button>
         <label style="margin-top:8px">Para apagar tudo, escreva APAGAR</label><input id="aj-conf" autocomplete="off">
         <button class="btn sec verm" id="aj-apagar" type="button">Apagar todos os meus dados</button></div>
       <div id="aj-msg" class="fraco"></div>
@@ -96,6 +113,21 @@
         a.download = `kernex-finance-relatorio-${r.ano}.csv`; document.body.appendChild(a); a.click(); a.remove();
         msg(`Relatório de ${r.ano} baixado: receitas ${r.receitas.toFixed(2).replace('.', ',')}, despesas ${r.despesas.toFixed(2).replace('.', ',')}.`);
       } catch (e) { msg(e.message); }
+    };
+    el.querySelector('#aj-relatorio-pdf').onclick = async () => {
+      // A janela abre JÁ no toque (antes de esperar a rede): iPhone/Safari bloqueia janela aberta depois de um await.
+      const w = window.open('', '_blank');
+      if (!w) { msg('O navegador bloqueou a abertura da janela. Permita pop-ups para gerar o PDF.'); return; }
+      try { w.document.write('<p style="font-family:sans-serif">Montando o relatório…</p>'); } catch { /* segue */ }
+      try {
+        const r = await MB.api('relatorio_anual', { ano: new Date().getFullYear() });
+        w.document.open();
+        w.document.write(MB.relatorioHtml(r));
+        w.document.close();
+        w.focus();
+        w.print();
+        msg(`Relatório de ${r.ano || new Date().getFullYear()} aberto na janela de impressão (escolha Salvar como PDF).`);
+      } catch (e) { try { w.close(); } catch { /* já fechada */ } msg(e.message); }
     };
     el.querySelector('#aj-apagar').onclick = async () => {
       const c = el.querySelector('#aj-conf').value.trim().toUpperCase();

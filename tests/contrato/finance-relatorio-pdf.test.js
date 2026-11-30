@@ -23,6 +23,9 @@ test('botão de PDF e uso da impressão do navegador', () => {
   assert.match(src, /window\.open\(/);
   assert.match(src, /\.print\(\)/);
   assert.match(src, /janela/i);
+  // iPhone/Safari: a janela precisa abrir no toque, ANTES de esperar o relatorio_anual.
+  const clique = src.slice(src.indexOf("'#aj-relatorio-pdf'"));
+  assert.ok(clique.indexOf('window.open(') < clique.indexOf("MB.api('relatorio_anual'"), 'window.open antes do await');
   assert.match(src, /id="aj-relatorio"/, 'botão da planilha continua');
   assert.doesNotMatch(src, /https?:\/\/(cdn|unpkg|cdnjs)/i, 'sem biblioteca externa');
 });

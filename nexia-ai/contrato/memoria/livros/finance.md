@@ -5,3 +5,5 @@ Quando: prumo, finance, MB.api, window.MB, holerite, salario
 4. Nunca recrie window.MB = {...}: apaga o que outros scripts já guardaram (derrubou o Finance em 17/11). Junte: window.MB = Object.assign(window.MB || {}, {...}).
 5. Servidor sem estado: dado da pessoa só em c.base.collection('x') (já é a área dela). Nunca fs.writeFile no servidor (some e mistura usuários). Coleção nova entra em COLECOES de prumo-lib/ajuda.js.
 6. Vários arquivos: TODOS (até 5), foto e PDF juntos em const { imagens } = await MB.pdf.paraImagens(arquivos, reduzir); uma IA por imagem com Promise.all. A resposta vem em envelope { ok, pagamento }: use lido.pagamento, não o envelope.
+7. window.open (PDF, impressão, nova aba) SEMPRE no toque, ANTES de qualquer await: abra a janela, mostre "Montando…" e só depois chame MB.api. iPhone/Safari bloqueia janela aberta depois de esperar a rede (#4286).
+8. "Hoje" do usuário é Brasília (UTC-3): new Date(Date.parse(agoraIso) - 3*3600e3).toISOString().slice(0, 10). agoraIso.slice(0, 10) é UTC e vira o dia seguinte depois das 21h (#4287).
