@@ -1,6 +1,7 @@
 import { Ollama } from 'ollama';
 import { config as cfg } from '../config';
-import { chatWithWebLLM, isShortQuestion } from '../ui/webllm';
+import { chatWithWebLLM } from '../ui/webllm';
+import { isShortQuestion } from '../utils/chat';
 
 class OllamaEngine {
   private model: Ollama;
