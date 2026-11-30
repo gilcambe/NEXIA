@@ -275,6 +275,42 @@ function gerarInsights(total = {}, evolucao = [], ranking = [], comparativo = {}
   return { conclusoes, riscos, oportunidades, recomendacoes };
 }
 
+function calcularPatrimonio(transacoes = []) {
+  if (!Array.isArray(transacoes)) return 0;
+  let total = 0;
+  for (const t of transacoes) {
+    if (!t) continue;
+    const valor = Number(t.valor) || 0;
+    total += (t.tipo === 'entrada' ? valor : -valor);
+  }
+  return Number(total.toFixed(2));
+}
+
+function calcularFaturaCartoes(transacoesFiltradas = []) {
+  if (!Array.isArray(transacoesFiltradas)) return 0;
+  let total = 0;
+  for (const t of transacoesFiltradas) {
+    if (t && t.tipo === 'saida' && t.cartao) total += Number(t.valor) || 0;
+  }
+  return Number(total.toFixed(2));
+}
+
+function calcularMedia3Meses(transacoes = [], categoria, anoRef, mesRef) {
+  const agora = new Date();
+  const aRef = anoRef != null ? Number(anoRef) : agora.getFullYear();
+  const mRef = mesRef != null ? Number(mesRef) : agora.getMonth() + 1;
+  let soma = 0;
+  for (let p = 1; p <= 3; p += 1) {
+    const idx = (mRef - 1) - p;
+    const a = aRef + Math.floor(idx / 12);
+    const m = ((idx % 12) + 12) % 12 + 1;
+    const filtradas = filtrarTransacoes(transacoes, { ano: a, mes: m, categoria });
+    const tot = calcularTotais(filtradas);
+    soma += tot.saidas;
+  }
+  return Number((soma / 3).toFixed(2));
+}
+
 function verificarDadosInsuficientes(transacoes) {
   if (!Array.isArray(transacoes) || transacoes.length === 0) return true;
   if (transacoes.length < 60) return true;
@@ -300,6 +336,9 @@ const painelExecExport = {
   calcularSemaforos: calcularSemafors,
   gerarInsights,
   verificarDadosInsuficientes,
+  calcularPatrimonio,
+  calcularFaturaCartoes,
+  calcularMedia3Meses,
 };
 
 if (typeof module !== 'undefined' && module.exports) {
