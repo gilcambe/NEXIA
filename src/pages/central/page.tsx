@@ -175,7 +175,7 @@ export default function CentralPage() {
       <div className="px-5 mt-6 text-xs font-medium text-slate-500">Acesso rápido</div>
       <div className="px-3 mt-2 space-y-0.5">
         {ACESSO_RAPIDO.map((l) => (
-          <a key={l.nome} href={l.href} target={l.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer"
+          <a key={l.nome} href={l.href} target="_blank" rel="noopener noreferrer"
             className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
             {l.logo ? <img src={l.logo} alt="" className="w-5 h-5" /> : <Icone nome="vault" className="w-5 h-5 text-emerald-600" />}
             {l.nome}
@@ -226,13 +226,13 @@ export default function CentralPage() {
             <a href="/central" className="shrink-0 rounded-xl bg-indigo-600 text-[#fff] px-3 h-10 inline-flex items-center text-sm font-semibold" data-testid="central-ir-nova">Abrir a Central nova</a>
             <label className="hidden md:flex flex-1 max-w-xl items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 h-10 text-slate-400">
               <Icone nome="busca" className="w-5 h-5" />
-              <input value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscar2(busca)}
+              <input value={busca} onChange={(e) => buscar2(e.target.value)}
                 placeholder="Buscar tenants, serviços, clientes…" className="flex-1 bg-transparent outline-none text-sm text-slate-700" data-testid="central-busca" />
             </label>
             <div className="hidden lg:flex ml-auto items-center gap-2 rounded-xl border border-slate-200 px-3 py-1.5" data-testid="central-estado">
               <span className={`w-2.5 h-2.5 rounded-full ${carregando && !conferidoEm ? "bg-slate-300" : vermelho ? "bg-red-500" : avisos.length ? "bg-amber-400" : "bg-emerald-500"}`} />
               <span className="leading-tight">
-                <span className="block text-xs font-medium text-slate-700">{carregando && !conferidoEm ? "Conferindo…" : vermelho ? "Algo parou" : avisos.length ? `${avisos.length} pontos de atenção` : "Sistema online"}</span>
+                <span className="block text-xs font-medium text-slate-700">{carregando && !conferidoEm ? "Conferindo…" : avisos.length ? `${avisos.length} coisas precisam de você` : "Tudo funcionando"}</span>
                 <span className="block text-[11px] text-slate-400">Atualizado {haQuanto(conferidoEm)}</span>
               </span>
             </div>
@@ -240,12 +240,12 @@ export default function CentralPage() {
               <Icone nome="sino" className="w-6 h-6" />
               {avisos.length > 0 && <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[#fff] text-[10px] leading-4 text-center">{avisos.length}</span>}
             </button>
-            <button onClick={alternarTema} className="p-2 text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg hover:bg-slate-100" aria-label={claro ? "Ativar tema escuro" : "Ativar tema claro"} data-testid="central-tema">
-              <span className="text-base leading-none">{claro ? "🌙" : "☀️"}</span>
-            </button>
             <div className="hidden sm:flex items-center gap-2">
               <span className="w-9 h-9 rounded-full bg-slate-800 text-[#fff] flex items-center justify-center text-sm font-semibold">{(user?.email || "?").charAt(0).toUpperCase()}</span>
               <span className="hidden xl:block text-sm text-slate-700 max-w-[180px] truncate">{user?.email}</span>
+              <button onClick={alternarTema} className="p-2 text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg hover:bg-slate-100" aria-label={claro ? "Ativar tema escuro" : "Ativar tema claro"} data-testid="central-tema">
+                <span className="text-base leading-none">{claro ? "🌙" : "☀️"}</span>
+              </button>
             </div>
           </div>
         </header>
@@ -271,7 +271,7 @@ export default function CentralPage() {
                   </Grupo>
                   <Grupo titulo="Acesso rápido">
                     {ACESSO_RAPIDO.map((l) => (
-                      <a key={l.nome} href={l.href} target={l.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3.5 bg-white active:bg-slate-50">
+                      <a key={l.nome} href={l.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3.5 bg-white active:bg-slate-50">
                         <span className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">{l.logo ? <img src={l.logo} alt="" className="w-6 h-6" /> : <Icone nome="vault" className="w-6 h-6 text-emerald-600" />}</span>
                         <span className="flex-1 text-[15px] font-medium text-slate-900">{l.nome}</span>
                         <Icone nome="externo" className="w-4 h-4 text-slate-300" />
