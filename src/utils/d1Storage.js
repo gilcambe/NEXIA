@@ -20,6 +20,31 @@ function createD1Storage({ driver } = {}) {
     },
     /** Consulta crua (para conferir a tabela no teste). */
     async run(paths) { return d.get(paths); },
+    /** Chave composta usada pelo placar de uso: "provedor:AAAA-MM-DD". */
+    static chaveUso(providerId, date) { return `${providerId}:${date}`; },
+    /** Soma um uso (requests, tokens, errors) no documento do provedor+data e grava no D1. */
+    async incrementUsage(providerId, inc = {}, date = new Date().toISOString().slice(0, 10)) {
+      if (!providerId) return null;
+      const path = `ia_cota/uso/${providerId}:${date}`;
+      const atual = (await this.doc(path)) || {};
+      const a = atual.requests || 0;
+      const t = atual.tokens || 0;
+      const e = atual.errors || 0;
+      const fields = {
+        providerId,
+        date,
+        requests: a + (Number(inc.requests) || 0),
+        tokens: t + Math.max(0, Math.round(Number(inc.tokens) || 0)),
+        errors: e + (Number(inc.errors) || 0),
+      };
+      await this.setDoc(path, fields);
+      return fields;
+    },
+    /** Uso gravado do provedor no dia (null se nunca houve chamada). */
+    async getUsage(providerId, date = new Date().toISOString().slice(0, 10)) {
+      if (!providerId) return null;
+      return this.doc(`ia_cota/uso/${providerId}:${date}`);
+    },
   };
 }
 
