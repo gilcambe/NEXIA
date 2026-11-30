@@ -140,15 +140,11 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
         if (isPdf) {
           setAviso(`Não consegui ler o PDF \`${f.name}\`.`);
           return;
-        } else if (ehArquivoTextoPequeno(f) || f.type.startsWith('text/') || /\.(txt|csv|xlsm|xls|ods)$/i.test(f.name)) {
-          try {
-            const conteudoTxt = await f.text();
-            bloco = `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudoTxt}\n\`\`\``;
-          } catch {
-            setAviso(`Não consegui ler o arquivo \`${f.name}\`.`);
-            return;
-          }
-        } else {
+        }
+        try {
+          const conteudoTxt = await f.text();
+          bloco = `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudoTxt}\n\`\`\``;
+        } catch {
           setAviso(`Não consegui ler o arquivo \`${f.name}\`.`);
           return;
         }
