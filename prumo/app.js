@@ -119,22 +119,34 @@
     const totais = exec.calcularTotais(filtradas);
     const insuficiente = exec.verificarDadosInsuficientes(txs);
 
-    const fmtMoeda = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtMoeda = (v) => 'R$ ' + (Number.isFinite(Number(v)) ? Number(v) : 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtPct = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0).toFixed(2).replace('.', ',') + '%';
     const corStatus = (s) => (s === 'vermelho' ? '#ef4444' : s === 'amarelo' ? '#f59e0b' : '#10b981');
     const iconeStatus = (s) => (s === 'vermelho' ? '🔴' : s === 'amarelo' ? '🟡' : '🟢');
 
     const patrimonio = txs.reduce((acc, t) => acc + (t && t.tipo === 'entrada' ? Number(t.valor) || 0 : -(Number(t && t.valor) || 0)), 0);
     const faturaCartoes = filtradas.filter((t) => t && t.tipo === 'saida' && t.cartao).reduce((acc, t) => acc + (Number(t.valor) || 0), 0);
 
+    const evolucao = exec.calcularEvolucao12Meses(txs, f.ano, f.mes);
+    const ranking = exec.calcularRankingCategorias(filtradas, 10);
+    const comp = exec.calcularComparativo(txs, f.ano, f.mes);
+    const medias = typeof exec.calcularMedia3Meses === 'function' ? exec.calcularMedia3Meses(txs, f.ano, f.mes) : {};
+    const semafors = exec.calcularSemafors(
+      totais,
+      ranking.map((r) => ({ categoria: r.categoria, total: r.total, media: medias[r.categoria] != null ? medias[r.categoria] : r.total })),
+      []
+    );
+    const insights = exec.gerarInsights(totais, evolucao, ranking, comp, semafors);
+
     let html = '';
-    // Cards no topo
+    // 6 cartões no topo (semáforo aplicado em Saldo e % Poupada)
     html += '<div class="painel-cards">'
       + `<div class="painel-card"><div>Entradas</div><strong style="color:#10b981">${fmtMoeda(totais.entradas)}</strong></div>`
       + `<div class="painel-card"><div>Saídas</div><strong style="color:#ef4444">${fmtMoeda(totais.saidas)}</strong></div>`
-      + `<div class="painel-card"><div>Saldo</div><strong>${fmtMoeda(totais.saldo)}</strong></div>`
-      + `<div class="painel-card"><div>% Poupada</div><strong>${totais.pctPoupada}%</strong></div>`
-      + `<div class="painel-card"><div>Patrimônio</div><strong>${fmtMoeda(patrimonio)}</strong></div>`
+      + `<div class="painel-card" style="border-left:4px solid ${corStatus(semafors.saldo)}"><div>Saldo ${iconeStatus(semafors.saldo)}</div><strong>${fmtMoeda(totais.saldo)}</strong></div>`
+      + `<div class="painel-card" style="border-left:4px solid ${corStatus(semafors.pctPoupada)}"><div>% Poupada ${iconeStatus(semafors.pctPoupada)}</div><strong>${fmtPct(totais.pctPoupada)}</strong></div>`
       + `<div class="painel-card"><div>Fatura Cartões</div><strong>${fmtMoeda(faturaCartoes)}</strong></div>`
+      + `<div class="painel-card"><div>Patrimônio</div><strong>${fmtMoeda(patrimonio)}</strong></div>`
       + '</div>';
 
     if (insuficiente) {
@@ -143,34 +155,36 @@
       return el;
     }
 
-    const evolucao = exec.calcularEvolucao12Meses(txs, f.ano, f.mes);
-    const ranking = exec.calcularRankingCategorias(filtradas, 10);
-    const comp = exec.calcularComparativo(txs, f.ano, f.mes);
-    const semafors = exec.calcularSemafors(totais, ranking.map((r) => ({ categoria: r.categoria, total: r.total, media: r.total })), []);
-    const insights = exec.gerarInsights(totais, evolucao, ranking, comp, semafors);
+    // Gráfico de evolução (12 meses): colunas entradas x saídas + linha do saldo (HTML/CSS + SVG puro)
+    const nMeses = evolucao.length || 1;
+    const maxVal = Math.max(1, ...evolucao.map((e) => Math.max(Number(e.entradas) || 0, Number(e.saidas) || 0)));
+    const saldos = evolucao.map((e) => Number(e.saldo) || 0);
+    const minS = Math.min(0, ...saldos);
+    const maxS = Math.max(0, ...saldos);
+    const spanS = (maxS - minS) || 1;
+    const ySaldo = (s) => 100 - ((Number(s) - minS) / spanS) * 100;
+    const pontosLinha = evolucao.map((e, i) => `${(((i + 0.5) / nMeses) * 100).toFixed(2)},${ySaldo(e.saldo).toFixed(2)}`).join(' ');
+    const colunas = evolucao.map((e) => {
+      const he = Math.round(((Number(e.entradas) || 0) / maxVal) * 100);
+      const hs = Math.round(((Number(e.saidas) || 0) / maxVal) * 100);
+      return `<div class="painel-col" title="${e.mesNome}: entradas ${fmtMoeda(e.entradas)}, saídas ${fmtMoeda(e.saidas)}, saldo ${fmtMoeda(e.saldo)}"><div class="painel-par"><div class="painel-barra entrada" style="height:${he}%"></div><div class="painel-barra saida" style="height:${hs}%"></div></div></div>`;
+    }).join('');
+    const rotulos = evolucao.map((e) => `<div class="painel-mes">${e.mesNome}</div>`).join('');
 
-    // Semáforos visuais
-    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Semáforos</h4>'
-      + '<div style="display:flex;gap:12px;flex-wrap:wrap">'
-      + `<span>${iconeStatus(semafors.saldo)} Saldo (${semafors.saldo})</span>`
-      + `<span>${iconeStatus(semafors.pctPoupada)} % Poupada (${semafors.pctPoupada})</span>`
+    html += '<div class="painel-card" style="margin-bottom:16px">'
+      + '<h4 style="margin:0 0 8px">Evolução 12 Meses</h4>'
+      + '<div class="painel-legenda"><span class="painel-dot entrada"></span>Entradas<span class="painel-dot saida"></span>Saídas<span class="painel-dot linha"></span>Saldo</div>'
+      + '<div class="painel-grafico"><div class="painel-plot">'
+      + '<div class="painel-barras">' + colunas + '</div>'
+      + `<svg class="painel-linha" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pontosLinha}" fill="none" stroke="#3b82f6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`
+      + '</div><div class="painel-meses">' + rotulos + '</div></div>'
       + '</div>';
-    const alertados = (semafors.categorias || []).filter((c) => c.status !== 'verde');
-    if (alertados.length) {
-      html += '<div style="margin-top:8px;font-size:12px">Categorias sob atenção: '
-        + alertados.map((a) => `<span style="color:${corStatus(a.status)}">${a.categoria} (${a.status})</span>`).join(', ')
-        + '</div>';
-    }
-    html += '</div>';
-
-    // Evolução 12 Meses
-    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Evolução 12 Meses</h4><div class="painel-tabela-wrap"><table class="painel-tabela"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Saldo</th></tr></thead><tbody>'
-      + evolucao.map((e) => `<tr><td>${e.mesNome}</td><td>${fmtMoeda(e.entradas)}</td><td>${fmtMoeda(e.saidas)}</td><td>${fmtMoeda(e.saldo)}</td></tr>`).join('')
-      + '</tbody></table></div></div>';
 
     // Ranking Top 10 Categorias
     html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Top 10 Categorias</h4><div style="display:flex;flex-direction:column;gap:8px">'
-      + ranking.map((r) => `<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${r.categoria}</span><span>${fmtMoeda(r.total)} (${r.pctDoTotal}%)</span></div><div style="background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden"><div style="background:#3b82f6;height:100%;width:${Math.min(100, r.pctDoTotal)}%"></div></div></div>`).join('')
+      + (ranking.length
+        ? ranking.map((r) => `<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${r.categoria}</span><span>${fmtMoeda(r.total)} (${fmtPct(r.pctDoTotal)})</span></div><div style="background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden"><div style="background:#3b82f6;height:100%;width:${Math.min(100, Number(r.pctDoTotal) || 0)}%"></div></div></div>`).join('')
+        : '<div style="font-size:13px;color:#64748b">Sem gastos no período.</div>')
       + '</div></div>';
 
     // Comparativo
@@ -226,6 +240,22 @@
       + '.painel-tabela{width:100%;border-collapse:collapse;font-size:13px;min-width:320px}'
       + '.painel-tabela th,.painel-tabela td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e8f0}'
       + '.painel-insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:16px}'
+      + '.painel-grafico{margin-top:4px}'
+      + '.painel-plot{position:relative;height:120px}'
+      + '.painel-barras{height:100%;display:flex;align-items:flex-end}'
+      + '.painel-col{flex:1;display:flex;align-items:flex-end;justify-content:center;min-width:0}'
+      + '.painel-par{display:flex;align-items:flex-end;gap:2px;height:100%;width:100%;justify-content:center}'
+      + '.painel-barra{width:40%;max-width:10px;border-radius:2px 2px 0 0}'
+      + '.painel-barra.entrada{background:#10b981}'
+      + '.painel-barra.saida{background:#ef4444}'
+      + '.painel-linha{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}'
+      + '.painel-meses{display:flex;margin-top:4px}'
+      + '.painel-mes{flex:1;text-align:center;font-size:10px;color:#64748b;min-width:0;overflow:hidden}'
+      + '.painel-legenda{display:flex;align-items:center;gap:6px;font-size:12px;color:#475569;margin-bottom:6px;flex-wrap:wrap}'
+      + '.painel-dot{width:10px;height:10px;border-radius:2px;display:inline-block}'
+      + '.painel-dot.entrada{background:#10b981}'
+      + '.painel-dot.saida{background:#ef4444}'
+      + '.painel-dot.linha{background:#3b82f6}'
       + '@media(max-width:600px){.painel-cards{grid-template-columns:1fr}.painel-insights-grid{grid-template-columns:1fr}}'
       + '</style>'
       + '<div class="painel-wrap">'

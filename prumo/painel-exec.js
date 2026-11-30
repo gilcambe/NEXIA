@@ -134,6 +134,34 @@ function calcularComparativo(transacoes = [], anoRef, mesRef) {
   return { atual, anterior, mesmoMesAnoPassado };
 }
 
+// Média de gastos por categoria nos últimos 3 meses (base do semáforo de categoria).
+function calcularMedia3Meses(transacoes = [], anoRef, mesRef) {
+  const agora = new Date();
+  const aRef = anoRef != null ? Number(anoRef) : agora.getFullYear();
+  const mRef = mesRef != null ? Number(mesRef) : agora.getMonth() + 1;
+  const janela = [];
+  for (let passo = 0; passo < 3; passo += 1) {
+    const idxMes = (mRef - 1) - passo;
+    janela.push({ ano: aRef + Math.floor(idxMes / 12), mes: ((idxMes % 12) + 12) % 12 + 1 });
+  }
+  const somaCat = new Map();
+  const mesesComGasto = new Set();
+  for (const t of Array.isArray(transacoes) ? transacoes : []) {
+    if (!t || t.tipo !== 'saida') continue;
+    const { ano, mes } = extrairAnoMes(t.data);
+    if (!janela.some((j) => j.ano === ano && j.mes === mes)) continue;
+    mesesComGasto.add(`${ano}-${mes}`);
+    const cat = t.categoria || 'Sem categoria';
+    somaCat.set(cat, (somaCat.get(cat) || 0) + (Number(t.valor) || 0));
+  }
+  const div = Math.max(1, mesesComGasto.size);
+  const medias = {};
+  for (const [cat, total] of somaCat.entries()) {
+    medias[cat] = Number((total / div).toFixed(2));
+  }
+  return medias;
+}
+
 function calcularSemafors(totais = {}, categorias = [], cartoes = [], limitesCartoes = {}) {
   const entradas = Number(totais.entradas) || 0;
   const saldo = Number(totais.saldo) || 0;
@@ -296,6 +324,7 @@ const painelExecExport = {
   calcularEvolucao12Meses,
   calcularRankingCategorias,
   calcularComparativo,
+  calcularMedia3Meses,
   calcularSemafors,
   calcularSemaforos: calcularSemafors,
   gerarInsights,
