@@ -1,0 +1,154 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Painel Executivo Prumo",
+    "tagline": "Processamento de dados financeiros com emissão de insights e semáforos",
+    "photo_theme": "",
+    "description": "Processamento de dados financeiros com emissão de insights e semáforos",
+    "folder": "prumo/painel-exec",
+    "fonts": {
+      "heading": "Plus Jakarta Sans",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "accent": "#10b981",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#0f172a"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 90000-0000",
+      "email": "dev@prumo.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=painel-exec&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "transacoes",
+        "label": "Transações",
+        "singular": "Transação",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "entrada",
+              "saida"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Marketing",
+              "Fornecedores",
+              "Pessoal",
+              "Serviços",
+              "Impostos"
+            ],
+            "required": true
+          },
+          {
+            "key": "cartao",
+            "label": "Cartão",
+            "type": "select",
+            "options": [
+              "Cartão Padrão",
+              "Cartão de Ouro",
+              "Nenhum"
+            ],
+            "required": true
+          },
+          {
+            "key": "conta",
+            "label": "Conta",
+            "type": "text",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2023-10-05",
+            "tipo": "saida",
+            "valor": "150.5",
+            "categoria": "Marketing",
+            "cartao": "Cartão de Ouro",
+            "conta": "Conta Principal"
+          },
+          {
+            "data": "2023-10-10",
+            "tipo": "entrada",
+            "valor": "2500",
+            "categoria": "Serv. Prestados",
+            "cartao": "Nenhum",
+            "conta": "Conta Principal"
+          },
+          {
+            "data": "2023-10-15",
+            "tipo": "saida",
+            "valor": "320",
+            "categoria": "Serviços",
+            "cartao": "Cartão Padrão",
+            "conta": "Conta Principal"
+          },
+          {
+            "data": "2023-09-20",
+            "tipo": "entrada",
+            "valor": "1800",
+            "categoria": "Vendas",
+            "cartao": "Nenhum",
+            "conta": "Conta Principal"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Filter Data",
+      "Process Totals",
+      "Evolution 12M",
+      "Category Ranking",
+      "Comparison",
+      "Semaphores",
+      "Business Insights"
+    ]
+  },
+  "media": {}
+}
