@@ -32,7 +32,7 @@ const ACESSO_RAPIDO = [
   { nome: "Abrir GitHub", href: "https://github.com/gilcambe/nexia" },
   { nome: "Abrir Firebase", href: "https://console.firebase.google.com/project/nexia-c8710" },
 ];
-const ABAS: { id: Aba; nome: string; frase: string; icone: string }[] = [
+const ABAS_DUPLICADO_REMOVIDO: { id: Aba; nome: string; frase: string; icone: string }[] = [
   { id: "inicio", nome: "Início", frase: "Visão geral", icone: "inicio" },
   { id: "cortex", nome: "Cortex", frase: "Tarefas e IA", icone: "cortex" },
   { id: "clientes", nome: "Tenants", frase: "Clientes e produtos", icone: "tenants" },
@@ -59,11 +59,6 @@ export default function CentralPage() {
     if (savedChoice === null) return true; // Tema claro como padrão
     return savedChoice === "true";
   });
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("central-claro", tema);
-    try { sessionStorage.setItem("central-tema", tema.toString()); } catch { /* sem storage */ }
-  }, [tema]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("central-claro", tema);
