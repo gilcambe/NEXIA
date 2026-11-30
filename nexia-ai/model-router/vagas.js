@@ -48,22 +48,10 @@ function lerVagas(env = process.env, estado = {}) {
   }
   return out.sort((a, b) => a.ordem - b.ordem);
 }
-  const out = [];
-  for (let n = 1; n <= MAX_VAGAS; n++) {
-    const v = String((env && env[`IA_VAGA_${n}`]) || '').trim();
-    const i = v.indexOf(':');
-    if (i < 1) continue;
-    const provedor = v.slice(0, i);
-    const resto = v.slice(i + 1);
-    if (provedor === 'custom') { const c = lerCustom(resto); if (c) out.push({ n, provedor, ...c }); continue; }
-    if (ENV_DO_PROVEDOR[provedor] && resto) out.push({ n, provedor, chave: resto });
-  }
-  return out;
-}
 
 /** Cópia do env com a chave da primeira vaga de cada provedor onde a variável dele está vazia. */
-function aplicarVagas(env = process.env) {
-  const vagas = lerVagas(env);
+function aplicarVagas(env = process.env, estado = {}) {
+  const vagas = lerVagas(env, estado);
   if (!vagas.length) return env;
   const novo = { ...env };
   for (const v of vagas) {
@@ -74,8 +62,8 @@ function aplicarVagas(env = process.env) {
 }
 
 /** Vagas "Outra IA": { provider: 'vaga-N', model, chave, envKey, cfg } para o roteador. */
-function vagasCustom(env = process.env) {
-  return lerVagas(env).filter(v => v.provedor === 'custom').map(v => {
+function vagasCustom(env = process.env, estado = {}) {
+  return lerVagas(env, estado).filter(v => v.provedor === 'custom').map(v => {
     const url = /\/chat\/completions$/.test(v.url) ? v.url : `${v.url}/chat/completions`;
     const envKey = `IA_VAGA_${v.n}_CHAVE`;
     return { provider: `vaga-${v.n}`, model: v.modelo, chave: v.chave, envKey, cfg: { url, env: envKey, max_output: 8192, tools: true } };
