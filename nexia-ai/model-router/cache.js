@@ -11,18 +11,12 @@ const TTL_SETE_DIAS = 7 * 24 * 3600e3;
 // #3264: requisição idêntica (mesma chave) feita duas vezes: a segunda sai do D1, sem chamar o modelo.
 // Só vale para req.cache === true e sem ferramentas (cacheavel).
 async function responderDoCache(req, env = process.env) {
-  if (!cacheavel(req)) return null;
-  const k = chave(req);
-  const v = d1Cache ? await d1Cache.lerCache(k, env) : null;
-  if (v) getSharedCache().set(k, v); // aquece a memória para as próximas chamadas
-  return v || null;
+  return await responderDoCacheD1(req, env);
 }
 
 // #3264: grava a resposta no D1 por 7 dias (só sem ferramentas e sem dados de cliente).
 async function cachearResposta(req, valor, env = process.env) {
-  if (!cacheavel(req) || !valor) return false;
-  const k = chave(req);
-  return d1Cache ? await d1Cache.gravarCache(k, valor, env, TTL_SETE_DIAS) : false;
+  return await routerCachear(req, valor, env);
 }
 
 // #830: chave "semântica" = texto normalizado (espaços, quebras de linha e maiúsculas não mudam a pergunta).
