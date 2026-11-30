@@ -184,7 +184,9 @@ async function gravarEstado(gh, mudar, acao) {
   const vagas = { ...atual.vagas };
   if (acao === 'vaga-pausar') {
     mudar(vagas, { pausada: true });
-  } else if (['vaga-pausar', 'vaga-ativar', 'vaga-teste'].includes(acao)) {
+  } else if (acao === 'vaga-ligar') {
+    mudar(vagas, { pausada: false });
+  } else if (acao === 'vaga-ordem') {
     mudar(vagas);
   } else {
     mudar(vagas);
@@ -277,7 +279,13 @@ async function estado(gh, env = {}) {
     return { vaga: n, ligada, provedor: ligada ? e.provedor || null : null, salvaEm: s ? s.updated_at : e.salvaEm || null, teste: ligada ? e.teste || null : null, usos: usos.filter((u) => u.vaga === n), pausada: false, posicao: null };
   });
   const cfg = await cfgP;
-  for (const v of vagas) { v.pausada = v.ligada && cfg.pausadas.includes(v.vaga); const i = cfg.ordem.indexOf(v.vaga); v.posicao = v.ligada && i >= 0 ? i : null; }
+  for (const v of vagas) {
+    const e = est.vagas[v.vaga] || {};
+    v.pausada = v.ligada && (e.pausada === true || cfg.pausadas.includes(v.vaga));
+    const i = cfg.ordem.indexOf(v.vaga);
+    const pos = Number.isInteger(e.ordem) && e.ordem >= 0 ? e.ordem : (i >= 0 ? i : null);
+    v.posicao = v.ligada && pos !== null ? pos : null;
+  }
   return { vagas, provedores: provedoresPublicos(), podeLerSegredos: nomes !== null, jules: estadoJules(env, julesAbertas, prs) };
 }
 
