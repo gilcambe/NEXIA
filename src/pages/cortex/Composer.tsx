@@ -228,7 +228,7 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
           <button type="button" className={btn} aria-label="Anexar arquivo ou print" onClick={() => arquivo.current?.click()} data-testid="cx-anexo">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
           </button>
-          <input ref={arquivo} type="file" hidden onChange={(e) => { anexar(e.target.files?.[0]); e.target.value = ""; }} />
+          <input ref={arquivo} type="file" accept=".txt,.csv,.pdf,.xlsx,.xls,.ods,.docx,.odt,.png,.jpg,.jpeg,.webp,image/*,audio/*" hidden onChange={(e) => { anexar(e.target.files?.[0]); e.target.value = ""; }} />
           <span className="flex-1 text-xs text-[var(--cx-mut)] px-2 truncate">{texto.length > MAX - 300 ? `${texto.length}/${MAX}` : "Ctrl+Enter envia"}</span>
           <button type="button" className={`${btn} ${ouvindo || gravando ? "!text-red-400 animate-pulse bg-red-500/10" : ""}`} aria-label={ouvindo || gravando ? "Parar de ouvir" : "Ditar por voz"} onClick={ditar} data-testid="cx-mic">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
