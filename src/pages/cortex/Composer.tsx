@@ -72,6 +72,13 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
   // #825: foto, PDF, planilha e áudio passam pela IA grátis do servidor (descrição, texto ou transcrição).
   const { agir } = usePedidos();
   const entender = async (f: File): Promise<{ ok: boolean; texto?: string; tipo?: string }> => {
+    // TXT e CSV pequenos são lidos aqui mesmo, sem depender do servidor.
+    if (ehArquivoTextoPequeno(f)) {
+      try {
+        const conteudo = await f.text();
+        return { ok: true, texto: `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudo}\n\`\`\``, tipo: "texto" };
+      } catch { /* segue para o servidor */ }
+    }
     if (f.size > 700_000 || !/^(image|audio)\//.test(f.type) && !/\.(pdf|xlsx|xlsm|xls|ods|docx|odt|csv|txt|md|log|json|mp3|m4a|wav|ogg|opus|webm)$/i.test(f.name)) 
       return { ok: false };
     
@@ -130,7 +137,7 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
           return;
         }
       } else {
-        const isPdf = f.type.startsWith('application/pdf') || f.name.toLowerCase().endsWith('.pdf');
+        const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
         if (isPdf) {
           setAviso(`Não consegui ler o PDF \`${f.name}\`.`);
           return;
