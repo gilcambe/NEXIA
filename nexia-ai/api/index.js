@@ -374,6 +374,12 @@ function createHandler(deps = {}) {
       }
       // ADR-AUTO-01: Robôs NEXIA (pedido ao Orchestrator que se repete numa agenda)
       if (parts[0] === 'robots') return await robotRoutes(event, parts, method, q, h, requested, auth);
+      // Rotas para gerenciamento de máquinas locais
+      if (parts[0] === 'maquinas') {
+        const { handleMaquinaRequest } = require('./maquinaController');
+        return await handleMaquinaRequest(event, parts, method, requested);
+      }
+
       // Fase 11: observabilidade, auditoria e custos
       if (parts[0] === 'metrics' && parts.length === 1 && method === 'GET') {
         const mctx = createExecutionContext({ tenantId: requested, actor: { type: 'user', id: auth.uid } });
