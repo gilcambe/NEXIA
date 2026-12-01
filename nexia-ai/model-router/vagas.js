@@ -41,11 +41,26 @@ function lerConfig(env = process.env) {
   } catch { return { pausadas: [], ordem: [] }; }
 }
 
+/** Estado da issue ia-vagas-estado (JSON de IA_VAGAS_ESTADO): { "1": { pausada: true, ordem: 0 } }. */
+function lerEstado(estado) {
+  try {
+    const e = typeof estado === 'string' ? JSON.parse(estado || '{}') : (estado || {});
+    return e && typeof e === 'object' && !Array.isArray(e) ? e : {};
+  } catch { return {}; }
+}
+
 /** Vagas preenchidas e não pausadas, na ordem escolhida na Central (as sem posição vêm depois, por número). */
-function lerVagas(env = process.env) {
+function lerVagas(env = process.env, estado = null) {
   const cfg = lerConfig(env);
-  const pos = n => { const i = cfg.ordem.indexOf(n); return i < 0 ? 1000 + n : i; };
-  return lerTodas(env).filter(v => !cfg.pausadas.includes(v.n)).sort((a, b) => pos(a.n) - pos(b.n));
+  const est = lerEstado(estado);
+  const pausada = n => cfg.pausadas.includes(n) || (est[n] && est[n].pausada === true);
+  const pos = n => {
+    const o = est[n] && Number.isInteger(est[n].ordem) && est[n].ordem >= 0 ? est[n].ordem : null;
+    if (o !== null) return o;
+    const i = cfg.ordem.indexOf(n);
+    return i < 0 ? 1000 + n : i;
+  };
+  return lerTodas(env).filter(v => !pausada(v.n)).sort((a, b) => pos(a.n) - pos(b.n));
 }
 
 function lerTodas(env) {
@@ -83,4 +98,4 @@ function vagasCustom(env = process.env) {
   });
 }
 
-module.exports = { MAX_VAGAS, ENV_DO_PROVEDOR, lerVagas, lerConfig, aplicarVagas, vagasCustom, lerCustom, valorCustom };
+module.exports = { MAX_VAGAS, ENV_DO_PROVEDOR, lerVagas, lerConfig, lerEstado, aplicarVagas, vagasCustom, lerCustom, valorCustom };
