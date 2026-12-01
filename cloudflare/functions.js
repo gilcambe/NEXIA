@@ -73,8 +73,8 @@ function getFunction(name, env) {
         return async function(event, context, env) {
           // Assegura que o objeto env do worker inclua a binding AI (env.AI) e repassa para pedidos-acoes / entenderAnexo
           const resolvedEnv = env || (context && context.env) || (event && event.env) || globalThis.env || {};
-          if (!resolvedEnv.AI) {
-            resolvedEnv.AI = {};
+          if (!resolvedEnv.AI && typeof AI !== 'undefined') {
+            resolvedEnv.AI = AI;
           }
           if (event && !event.env) event.env = resolvedEnv;
           if (context && !context.env) context.env = resolvedEnv;
