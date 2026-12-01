@@ -20,7 +20,7 @@ const paraBase64 = (f: Blob) => new Promise<string>((ok, no) => { const r = new 
 
 // Função auxiliar para verificar se arquivo é pequeno e pode ser lido localmente
 const ehArquivoTextoPequeno = (f: File): boolean => {
-  return (f.type.startsWith("text/") || /\.(txt|csv|xlsm|xls|ods)$/i.test(f.name)) && f.size <= 100_000;
+  return (f.type.startsWith("text/") || /\.(txt|csv|md|log|json)$/i.test(f.name)) && f.size <= 100_000;
 };
 
 // Print ou foto: reduz até caber (~40 mil letras) para o pedido não passar do limite do GitHub.
@@ -124,36 +124,26 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
           setAviso(`Não consegui ler a imagem \`${f.name}\`.`);
           return;
         }
-      } else if (ehArquivoTextoPequeno(f) || f.type.startsWith("text/") || /\.(txt|md|js|ts|tsx|jsx|json|css|html|yml|yaml|csv|log|sql|sh|py|xlsx|xls|ods)$/i.test(f.name)) {
+      } else if (ehArquivoTextoPequeno(f) || f.type.startsWith("text/") || /\.(txt|md|js|ts|tsx|jsx|json|css|html|yml|yaml|csv|log|sql|sh|py)$/i.test(f.name)) {
         if (f.size > 60_000) {
           setAviso("Esse arquivo de texto passa de 60 KB. Mande só o trecho que importa.");
           return;
         }
         try {
           const conteudoTxt = await f.text();
-          bloco = `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudoTxt}\n\`\`\``;
+          bloco = `Arquivo lido no cliente \`${f.name}\`:\n\`\`\`\n${conteudoTxt}\n\`\`\``;
         } catch {
-          setAviso(`Não consegui ler o arquivo \`${f.name}\`.`);
+          setAviso("não consegui ler o PDF");
           return;
         }
       } else {
-        const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
-        if (isPdf) {
-          setAviso(`Não consegui ler o PDF \`${f.name}\`.`);
-          return;
-        }
-        try {
-          const conteudoTxt = await f.text();
-          bloco = `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudoTxt}\n\`\`\``;
-        } catch {
-          setAviso(`Não consegui ler o arquivo \`${f.name}\`.`);
-          return;
-        }
+        setAviso(`Não consegui ler o arquivo ${f.name}.`);
+        return;
       }
       setAnexos((a) => [...a, { nome: f.name, md: bloco }]);
     } catch {
       const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
-      setAviso(isPdf ? `Não consegui ler o PDF \`${f.name}\`.` : `Não consegui ler o arquivo \`${f.name}\`.`);
+      setAviso(isPdf ? "não consegui ler o PDF" : `Não consegui ler o arquivo ${f.name}.`);
     }
   };
 
