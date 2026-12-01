@@ -65,7 +65,7 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
       return;
     }
     setOcupado(true); setAviso(null);
-    try { await enviar(conteudoCompleto, modoResposta); setTexto(""); setAnexos([]); } catch (e) { setAviso((e as Error).message); } finally { setOcupado(false); }
+    try { await enviar(conteudoCompleto, modoResposta); setTexto(""); setAnexos([]); } catch (e) { setAviso((e as Error).message || "Não consegui enviar. Tente novamente."); } finally { setOcupado(false); }
   };
 
   // Qualquer tipo de arquivo: texto/código entra como texto; print/foto é reduzido; o resto vai embutido se for pequeno.
