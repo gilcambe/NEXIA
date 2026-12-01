@@ -93,6 +93,34 @@ function createHandler(deps = {}) {
 
   const bridgeTokens = () => createBridgeTokens(deps.db || require('../../netlify/functions/firebase-vault').vaultDb());
 
+  async function maquinasHandler(event, parts, method, h) {
+    const token = (event.headers || {})['authorization'] || '';
+    if (token !== `Bearer ${process.env.NEXIA_MAQUINA_TOKEN}`) return json(event, 401, { error: 'Não autorizado.' });
+    
+    const db = createD1Driver({ accountId: process.env.NEXIA_D1_ACCOUNT_ID, token: process.env.NEXIA_D1_TOKEN });
+    const sub = parts[2];
+    let body = {};
+    try { body = JSON.parse(event.body || '{}'); } catch {}
+
+    if (sub === 'pulso' && method === 'POST') {
+      await db.prepare('INSERT OR REPLACE INTO maquinas (nome, cpu, ram_total, ram_livre, modelos, ollama_ok, visto_em) VALUES (?,?,?,?,?,?,?)')
+        .bind(body.nome, body.cpu, body.ram_total, body.ram_livre, body.modelos, body.ollama_ok ? 1 : 0, new Date().toISOString())
+        .run();
+      return json(event, 200, { ok: true });
+    }
+    if (sub === 'tarefa' && method === 'GET') {
+      const tarefa = await db.prepare('SELECT * FROM tarefas_locais WHERE status = "pendente" LIMIT 1').first();
+      if (!tarefa) return json(event, 204, null);
+      await db.prepare('UPDATE tarefas_locais SET status = "rodando", atualizado_em = ? WHERE id = ?').bind(new Date().toISOString(), tarefa.id).run();
+      return json(event, 200, tarefa);
+    }
+    if (sub === 'resultado' && method === 'POST') {
+      await db.prepare('UPDATE tarefas_locais SET status = "concluido", atualizado_em = ? WHERE id = ?').bind(new Date().toISOString(), body.id).run();
+      return json(event, 200, { ok: true });
+    }
+    return json(event, 404, { error: 'Rota não encontrada.' });
+  }
+
   async function bridgeEvents(event) {
     if (event.httpMethod !== 'POST') return json(event, 405, { error: 'Método não permitido.' });
     if (!bearerOf(event)) return json(event, 401, { error: 'Token do Bridge ausente.' });
@@ -210,12 +238,12 @@ function createHandler(deps = {}) {
         return await cronSweep(event);
       }
       // ADR-F12-04: log do NEXIA Bridge (token do Bridge, não de pessoa)
-      if ((event.path || '').replace(/\/+$/, '') === '/api/nexia/bridge/events') {
+      if ((event.path || '').replace(/\\/+$/, '') === '/api/nexia/bridge/events') {
         return await bridgeEvents(event);
       }
-      // #1846: PCs do dono (token próprio NEXIA_MAQUINA_TOKEN, não de pessoa).
-      const doPc = await getMaquinas().rotaDoPc(event, json);
-      if (doPc) return doPc;
+      const parts = (event.path || '').replace(/^\\/api\\/nexia\\/?/, '').split('/').filter(Boolean);
+      if (parts[0] === 'maquinas') return await maquinasHandler(event, parts, event.httpMethod, event.headers || {});
+      
       const auth = await verify(event);
       if (!auth.ok) return json(event, 401, { error: auth.reason || 'Não autenticado.' });
 
