@@ -78,30 +78,24 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
     try {
       const r = await agir({ acao: "entender", nome: f.name, tipo: f.type, base64: await paraBase64(f) }) as { ok?: boolean; texto?: string; tipo?: string } | undefined;
       if (!r.ok || !r.texto) {
-        const isTextoPequeno = ehArquivoTextoPequeno(f);
-        if (isTextoPequeno) {
+        if (ehArquivoTextoPequeno(f)) {
           try {
             const conteudo = await f.text();
             return { ok: true, texto: `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudo}\n\`\`\``, tipo: "texto" };
-          } catch {
-            return { ok: false };
-          }
+          } catch { /* falha ao ler localmente */ }
         }
         return { ok: false };
       }
       const como = r.tipo === "imagem" ? "descrição da imagem" : r.tipo === "audio" ? "transcrição do áudio" : "texto do arquivo";
       return { ok: true, texto: `Anexo \`${f.name}\` (${como}, feita pela IA):\n\`\`\`\n${r.texto}\n\`\`\``, tipo: r.tipo };
-    } catch { 
-      const isTextoPequeno = ehArquivoTextoPequeno(f);
-      if (isTextoPequeno) {
+    } catch {
+      if (ehArquivoTextoPequeno(f)) {
         try {
           const conteudo = await f.text();
           return { ok: true, texto: `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudo}\n\`\`\``, tipo: "texto" };
-        } catch {
-          return { ok: false };
-        }
+        } catch { /* falha ao ler localmente */ }
       }
-      return { ok: false }; 
+      return { ok: false };
     }
   };
   const anexar = async (f: File | undefined) => {
