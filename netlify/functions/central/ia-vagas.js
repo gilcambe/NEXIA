@@ -182,9 +182,7 @@ function corpoEstado(vagas) {
 async function gravarEstado(gh, mudar, acao) {
   const atual = await lerEstado(gh);
   const vagas = { ...atual.vagas };
-  if (acao === 'vaga-pausar') mudar(vagas, { pausada: true });
-  else if (acao === 'vaga-ligar') mudar(vagas, { pausada: false });
-  else mudar(vagas);
+  mudar(vagas);
   const body = corpoEstado(vagas);
   if (atual.issue) await gh(`/issues/${atual.issue}`, { method: 'PATCH', body: JSON.stringify({ body }) });
   else {
