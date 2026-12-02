@@ -43,7 +43,24 @@
         const acao = { lancamentos: 'lanc_apagar', pagamentos: 'pagamento_apagar' }[b.dataset.colecao];
         b.onclick = () => { if (!acao || !confirm('Tem certeza que quer apagar este item?')) return; MB.api(acao, { id: b.dataset.id }).then(() => { if (ui.ok) ui.ok('🗑️ Apagado.'); if (ui.recarregar) ui.recarregar(); }); };
       } else if (b.dataset.prv === 'editar') {
-        b.onclick = () => { alert('Funcionalidade de edição em implementação.'); };
+        b.onclick = () => {
+          const dialog = document.createElement('dialog');
+          dialog.innerHTML = '<h3 style="margin-top:0">Editar item</h3><label>Novo nome</label><input type="text" id="prv-edit-nome" value="" required><label style="margin-top:12px;display:block">Novo valor</label><input type="number" id="prv-edit-valor" value="" required><label style="margin-top:12px;display:block">Nova data</label><input type="date" id="prv-edit-data" required><div class="linha" style="margin-top:16px"><button type="button" class="btn sec" id="prv-edit-cancel">Cancelar</button><button type="button" class="btn" id="prv-edit-ok">Confirmar</button></div>';
+          document.body.appendChild(dialog);
+          dialog.showModal();
+          dialog.querySelector('#prv-edit-cancel').onclick = () => { dialog.close(); dialog.remove(); };
+          dialog.querySelector('#prv-edit-ok').onclick = async () => {
+            const nome = dialog.querySelector('#prv-edit-nome').value;
+            const valor = dialog.querySelector('#prv-edit-valor').value;
+            const data = dialog.querySelector('#prv-edit-data').value;
+            if (!nome || !valor || !data) { alert('Preencha todos os campos.'); return; }
+            dialog.close(); dialog.remove();
+            MB.api('previsto_editar', { ...corpo(), nome, valor, data }).then(() => {
+              if (ui.ok) ui.ok('✏️ Editado.');
+              if (ui.recarregar) ui.recarregar();
+            }).catch((e) => { if (ui.ok) ui.ok('Erro: ' + e.message); });
+          };
+        };
       } else if (b.dataset.prv === 'adiar') {
         b.onclick = () => {
           const dialog = document.createElement('dialog');
