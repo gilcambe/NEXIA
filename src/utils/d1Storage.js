@@ -4,6 +4,14 @@
 // Sem NEXIA_D1_TOKEN/NEXIA_D1_ACCOUNT_ID, createD1StorageFromEnv devolve null.
 const { createMemoryDriver } = require('../../lib/firebase-lite/d1-backend');
 
+function chaveUso(providerId, date) { return `${providerId}:${date}`; }
+
+async function getUsage(providerId, date) {
+  if (!providerId) return null;
+  const doc = await d1.doc(`ia_cota/uso/${chaveUso(providerId, date)}`);
+  return doc || null;
+}
+
 /** Driver de teste em memória (mesma interface do driver D1). */
 function createD1Storage({ driver } = {}) {
   const d = driver || createMemoryDriver();
