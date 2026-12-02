@@ -50,7 +50,10 @@
             { nome: 'valor', label: 'Novo valor', tipo: 'number', valor: '' },
             { nome: 'data', label: 'Nova data', tipo: 'date', valor: '' }
           ],
-          ok: (d) => MB.api('previsto_editar', { ...corpo(), ...d }).then(() => { if (ui.ok) ui.ok('✏️ Editado.'); if (ui.recarregar) ui.recarregar(); })
+          ok: (d) => {
+            if (!confirm('Confirmar as alterações neste item?')) return;
+            return MB.api('previsto_editar', { ...corpo(), ...d }).then(() => { if (ui.ok) ui.ok('✏️ Editado.'); if (ui.recarregar) ui.recarregar(); });
+          }
         });
       } else if (b.dataset.prv === 'adiar') {
         b.onclick = () => ui.formulario({
