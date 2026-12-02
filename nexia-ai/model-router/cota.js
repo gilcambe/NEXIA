@@ -131,8 +131,9 @@ function createPlacar({ agora = () => Date.now() } = {}) {
         placar[k] = { ate: e.ate, motivo: String(e.motivo || '') };
       }
     },
-    /** Registra cabeçalhos de rate-limit da resposta e marca o modelo se estiver sem cota. */
-    registrarCabecalhos(desc, headers) {
+      /** Registra cabeçalhos de rate-limit da resposta e marca o modelo se estiver sem cota. */
+  registrarCabecalhos(desc, headers) {
+
       try {
         if (!headers) return;
         const get = (nome) => {
