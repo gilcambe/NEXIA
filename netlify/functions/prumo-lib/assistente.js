@@ -35,13 +35,13 @@ function valorDe(t) {
 function parseComando(texto) {
   const t = sem(texto);
   let m = /\b(registre|registrar|anote|anotar|lance|lancar|adicione|adicionar)\b.*\b(despesa|gasto)\b(.*)$/.exec(t);
-  if (m) {
-    const valor = valorDe(m[3]);
-    if (!(valor > 0)) return { erro: 'Qual o valor da despesa? Exemplo: "registre uma despesa de R$ 50 em alimentação".' };
-    const categoria = categoriaDe(m[3]) || 'outros';
-    const resto = m[3].replace(/r\$\s*[\d.,]+|\d[\d.,]*/g, ' ').replace(/\b(de|em|com|no|na|para|uma|um|reais|real)\b/g, ' ').replace(/\s+/g, ' ').trim();
-    return { tipo: 'registrar_despesa', valor, categoria, descricao: resto && !CATEGORIAS_KF.includes(resto) ? resto : NOME[categoria] };
-  }
+      if (m) {
+      const valor = valorDe(m[3]);
+      if (!(valor > 0)) return { erro: 'Qual o valor da despesa? Exemplo: "registre uma despesa de R$ 50 em alimentação".' };
+      const categoria = categoriaDe(m[3]) || 'outros';
+      const resto = m[3].replace(/r\$\s*[\d.,]+|\d[\d.,]*/g, ' ').replace(/\b(de|em|com|no|na|para|uma|um|reais|real)\b/g, ' ').replace(/\s+/g, ' ').trim();
+      return { tipo: 'registrar_despesa', valor, categoria, descricao: resto && !CATEGORIAS_KF.includes(resto) ? resto : NOME[categoria] };
+    }
   m = /\b(crie|criar|defina|definir|coloque|colocar|estabeleca)\b.*\blimite\b(.*)$/.exec(t);
   if (m) {
     const valor = valorDe(m[2]); const categoria = categoriaDe(m[2]);
