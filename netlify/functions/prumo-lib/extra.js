@@ -161,6 +161,8 @@ async function agirExtra(acao, body, c) {
   if (cot) return cot;
   const fr = await require('./frase').agirFrase(acao, body, c);
   if (fr) return fr;
+  const fl = await require('./falar').agirFalar(acao, body, c); // dono 03/12: comandos de voz para tudo
+  if (fl) return fl;
   const plg = await require('./pluggy').agirPluggy(acao, body, c); // dono 20/11: Open Finance pelo Meu Pluggy (grátis)
   if (plg) return plg;
   const fat = await require('./faturas').agirFaturas(acao, body, c); // dono 20/11: total da fatura no A pagar

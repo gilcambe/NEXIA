@@ -123,6 +123,8 @@
       m.innerHTML = '';
       try {
         const res = await MB.api('frase_ler', { texto: t }, { semAviso: true });
+        // Dono 03/12: "30 no uber e 50 no mercado" = vários lançamentos; a folha do 🎤 Falar mostra todos para confirmar.
+        if (res && Array.isArray(res.lancamentos) && res.lancamentos.length > 1 && MB.falar) { fechar(f); MB.falar.abrir(); MB.falar.processar(t); return; }
         const l = res && res.lancamento;
         if (!l) return;
         folha.querySelector('#kl-v').value = Number(l.valor).toFixed(2).replace('.', ',');
