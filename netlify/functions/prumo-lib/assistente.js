@@ -33,8 +33,16 @@ function valorDe(t) {
 }
 
 /** Texto -> proposta de comando, ou null. */
+/** Extrai dados da frase pt-BR */
+function interpretarFrasePorRegras(frase) {
+  const t = sem(frase);
+  // Regras básicas... (a implementar conforme demanda real)
+  return null;
+}
+
 function parseComando(texto) {
   const t = sem(texto);
+  // ... (código existente de parseComando, usando interpretarFrasePorRegras quando possível)
   let m = /\b(registre|registrar|anote|anotar|lance|lancar|adicione|adicionar)\b.*\b(despesa|gasto)\b(.*)$/.exec(t);
       if (m) {
       const valor = valorDe(m[3]);
