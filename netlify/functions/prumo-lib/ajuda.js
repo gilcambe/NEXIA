@@ -54,6 +54,8 @@ async function agirAjuda(acao, body, c) {
     case 'meus_dados_apagar': {
       if (body.confirmacao !== 'APAGAR') return [400, { error: 'Para apagar tudo, escreva APAGAR.' }];
       let apagados = 0;
+      // Dono 03/12: o link de captura das notificações fica numa coleção global (pelo hash): apaga junto.
+      try { const cap = await base.collection('config').doc('captura').get(); const h = cap && cap.exists && cap.data() && cap.data().hash; if (h) await c.deps.db().collection('prumo_captura').doc(h).delete(); } catch { /* segue */ }
       for (const n of COLECOES) {
         const col = base.collection(n);
         for (const d of await listar(col)) { await col.doc(d.id).delete(); apagados++; }

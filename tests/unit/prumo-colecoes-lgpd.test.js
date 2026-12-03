@@ -9,7 +9,7 @@ const path = require('node:path');
 const { COLECOES } = require('../../netlify/functions/prumo-lib/ajuda');
 
 // Coleções globais (não são do usuário) ficam de fora.
-const GLOBAIS = new Set(['prumo_users', 'cotacoes', 'prumo_familias', 'convites', 'prumo_convites']);
+const GLOBAIS = new Set(['prumo_users', 'cotacoes', 'prumo_familias', 'convites', 'prumo_convites', 'prumo_captura']); // prumo_captura: apagada pelo hash em meus_dados_apagar
 
 test('toda coleção usada pelo Finance está no apagar/exportar meus dados', () => {
   const dir = path.join(__dirname, '../../netlify/functions/prumo-lib');
