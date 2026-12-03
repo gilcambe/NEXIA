@@ -32,6 +32,9 @@ function ehComentario(linha) {
 
 function detectarProvedor(linha) {
   if (!linha || typeof linha !== 'string') return null;
+  // Verifica workers-ai e ollama primeiro (são mais específicos)
+  if (linha.includes('AI.run(')) return 'workers-ai';
+  if (linha.includes('localhost:11434') || linha.includes('new Ollama(')) return 'ollama';
   for (const { id, padroes } of PROVEDORES) {
     for (const p of padroes) {
       if (linha.includes(p)) {
