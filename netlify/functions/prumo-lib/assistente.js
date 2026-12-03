@@ -7,6 +7,7 @@
  */
 const crypto = require('crypto');
 const { totais, chave } = require('./motor');
+const { lista_listar, lista_salvar, lista_marcar } = require('../prumo');
 const cartoes = require('./cartoes');
 const fin = require('./financas');
 const { CATEGORIAS_KF } = require('./documentos');
@@ -181,6 +182,24 @@ async function agirAssistente(acao, body, c) {
   if (p.tipo === 'criar_limite') {
     await base.collection('limites').doc(p.categoria).set({ categoria: p.categoria, limite: valor, atualizado_em: agoraIso });
     return [200, { ok: true, resposta: `Pronto: limite de ${fmt(valor)} por mês para ${NOME[p.categoria]} criado.` }];
+  }
+  if (p.tipo === 'registrar_receita') {
+    const l = { data: agoraIso.slice(0, 10), valor, descricao: p.descricao || 'Receita', tipo: 'receita', categoria: p.categoria, moeda: 'BRL', documento: 'comando', origem: 'assistente', criado_em: agoraIso };
+    const id = crypto.createHash('sha1').update(chave(l) + agoraIso).digest('hex').slice(0, 20);
+    await base.collection('lancamentos').doc(id).set(l);
+    return [200, { ok: true, resposta: `Pronto: receita de ${fmt(valor)} registrada.` }];
+  }
+  if (p.tipo === 'conta_prevista') {
+    await base.collection('previsto').doc(p.id).set({ ...p.dados, criado_em: agoraIso });
+    return [200, { ok: true, resposta: `Pronto: conta de ${fmt(valor)} agendada.` }];
+  }
+  if (p.tipo === 'lista_adicionar') {
+    await lista_salvar(base, p.nome_lista, p.itens);
+    return [200, { ok: true, resposta: `Pronto: adicionei ${p.itens.length} itens à lista ${p.nome_lista}.` }];
+  }
+  if (p.tipo === 'lista_remover') {
+    await lista_marcar(base, p.nome_lista, p.itens);
+    return [200, { ok: true, resposta: `Pronto: removi itens da lista ${p.nome_lista}.` }];
   }
   return [400, { error: 'Esse tipo de ação eu não executo.' }];
 }
