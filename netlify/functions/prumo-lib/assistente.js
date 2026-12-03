@@ -31,9 +31,100 @@ function valorDe(t) {
   return Number(s);
 }
 
+/** Extrai quantidade e nome dos itens de uma frase de lista de compras. */
+function extrairItensLista(texto) {
+  // Ex: "arroz, feijão e 2 leites" ou "pasta de dente"
+  const t = String(texto || '').replace(/\blista\b.*$/, '').trim();
+  // Tenta quebrar por vírgulas ou ' e '
+  const partes = t.split(/,|\se\s/).map(s => s.trim()).filter(Boolean);
+  const itens = [];
+  for (const p of partes) {
+    if (!p) continue;
+    const mQtd = /^(\d+)\s+(.+)$/.exec(p);
+    let qtd = 1;
+    let nome = p;
+    if (mQtd) {
+      qtd = Number(mQtd[1]) || 1;
+      nome = mQtd[2].trim();
+    }
+    // Remove artigos iniciais comuns
+    nome = nome.replace(/^(o|a|os|as|um|uma|uns|umas)\s+/i, '');
+    if (nome) {
+      itens.push({ nome: nome.charAt(0).toUpperCase() + nome.slice(1), qtd, comprado: false });
+    }
+  }
+  return itens.length ? itens : [{ nome: t.charAt(0).toUpperCase() + t.slice(1), qtd: 1, comprado: false }];
+}
+
+/** Interpreta frases por regras para suportar novas propostas (despesa, receita, lista, conta prevista). */
+function interpretarFrasePorRegras(frase) {
+  const t = sem(frase);
+  
+  // 1. Receita: "recebi 3500 de salario", "ganhei 200"
+  if (/\b(recebi|ganhei|entrou)\b/.test(t)) {
+    const valor = valorDe(frase);
+    if (!(valor > 0)) return { erro: 'Qual o valor recebido? Exemplo: "recebi R$ 3.500 de salário".' };
+    const resto = frase.replace(/r\$\s*[\d.,]+|\d[\d.,]*/g, ' ').replace(/\b(de|em|com|no|na|para|uma|um|reais|real|recebi|ganhei|entrou)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    return { tipo: 'registrar_receita', valor, descricao: resto || 'Receita' };
+  }
+
+  // 2. Lista adicionar: "coloca arroz, feijao e 2 leites na lista do mercado", "adiciona pasta de dente"
+  if (/\b(coloca|colocar|adiciona|adicionar|põe|poe|botar|bota)\b/.test(t)) {
+    // Tenta extrair nome da lista se houver "na lista X" ou "do X"
+    const mLista = /\b(na lista|do|da)\s+([a-z0-9\s]+)(?:\s+|$)/.exec(t);
+    let nomeLista = 'Mercado';
+    if (mLista && mLista[2]) {
+      const cand = mLista[2].trim();
+      if (!['mercado', 'compras'].includes(cand) || cand.length > 2) {
+        nomeLista = cand.charAt(0).toUpperCase() + cand.slice(1);
+      }
+    }
+    // O que vem antes de "na lista" ou o texto todo se não tiver
+    let textoItens = frase.replace(/\b(na lista|do|da)\s+[a-z0-9\s]+/gi, '').replace(/\b(coloca|colocar|adiciona|adicionar|põe|poe|botar|bota)\b/gi, '').trim();
+    const itens = extrairItensLista(textoItens);
+    return { tipo: 'lista_adicionar', nome_lista: nomeLista, itens };
+  }
+
+  // 3. Lista remover: "tira o arroz da lista", "remove feijao"
+  if (/\b(tira|tirar|remove|remover|apaga|apagar)\b/.test(t)) {
+    const mLista = /\b(da lista|do|da)\s+([a-z0-9\s]+)(?:\s+|$)/.exec(t);
+    let nomeLista = 'Mercado';
+    if (mLista && mLista[2]) {
+      nomeLista = mLista[2].trim().charAt(0).toUpperCase() + mLista[2].trim().slice(1);
+    }
+    let textoItem = frase.replace(/\b(da lista|do|da)\s+[a-z0-9\s]+/gi, '').replace(/\b(tira|tirar|remove|remover|apaga|apagar)\b/gi, '').trim();
+    textoItem = textoItem.replace(/^(o|a|os|as)\s+/i, '');
+    return { tipo: 'lista_remover', nome_lista: nomeLista, item: textoItem };
+  }
+
+  // 4. Conta prevista: "conta de luz de 180 vence dia 10", "luz 150 dia 15"
+  if (/\b(vence|vencimento|conta|boleto)\b/.test(t) || /\bdia\s+\d{1,2}\b/.test(t)) {
+    const valor = valorDe(frase);
+    const mDia = /\bdia\s*(\d{1,2})\b/.exec(t);
+    const dia = mDia ? Number(mDia[1]) : new Date().getDate();
+    let descricao = frase.replace(/r\$\s*[\d.,]+|\d[\d.,]*/g, ' ').replace(/\b(vence|vencimento|conta|boleto|dia|de|do|da)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    return { tipo: 'conta_prevista', valor: valor > 0 ? valor : 0, dia, descricao: descricao || 'Conta' };
+  }
+
+  return null;
+}
+
 /** Texto -> proposta de comando, ou null. */
 function parseComando(texto) {
   const t = sem(texto);
+  
+  // Tenta interpretar pelas novas regras estendidas (despesa, receita, lista, conta prevista)
+  const regraEstendida = interpretarFrasePorRegras(texto);
+  if (regraEstendida) {
+    if (regraEstendida.erro) return regraEstendida;
+    if (regraEstendida.tipo === 'registrar_receita') {
+      return regraEstendida;
+    }
+    if (regraEstendida.tipo === 'lista_adicionar' || regraEstendida.tipo === 'lista_remover' || regraEstendida.tipo === 'conta_prevista') {
+      return regraEstendida;
+    }
+  }
+
   let m = /\b(registre|registrar|anote|anotar|lance|lancar|adicione|adicionar)\b.*\b(despesa|gasto)\b(.*)$/.exec(t);
   if (m) {
     const valor = valorDe(m[3]);
@@ -51,7 +142,15 @@ function parseComando(texto) {
   if (/\b(pague|pagar|transfira|transferir|resgate|resgatar|invista|investir|compre|comprar)\b/.test(t) && /\b(r\$|\d)/.test(t) && !/(posso|da pra|consigo|devo) comprar|cabe no/.test(t)) return { erro: 'Eu não faço pagamentos, transferências, resgates nem investimentos. Posso registrar uma despesa, criar um limite ou simular se a compra cabe.' };
   return null;
 }
-const descreve = (p) => (p.tipo === 'registrar_despesa' ? `Registrar uma despesa de ${fmt(p.valor)} em ${NOME[p.categoria]} (${p.descricao}), com a data de hoje.` : `Criar o limite mensal de ${fmt(p.valor)} para ${NOME[p.categoria]}.`);
+
+const descreve = (p) => {
+  if (p.tipo === 'registrar_despesa') return `Registrar uma despesa de ${fmt(p.valor)} em ${NOME[p.categoria]} (${p.descricao}), com a data de hoje.`;
+  if (p.tipo === 'registrar_receita') return `Registrar uma receita de ${fmt(p.valor)} (${p.descricao}), com a data de hoje.`;
+  if (p.tipo === 'lista_adicionar') return `Adicionar ${p.itens.map(i => `${i.qtd > 1 ? i.qtd + ' ' : ''}${i.nome}`).join(', ')} na lista ${p.nome_lista}.`;
+  if (p.tipo === 'lista_remover') return `Remover "${p.item}" da lista ${p.nome_lista}.`;
+  if (p.tipo === 'conta_prevista') return `Adicionar conta prevista "${p.descricao}" no valor de ${fmt(p.valor)} para o dia ${p.dia}.`;
+  return `Criar o limite mensal de ${fmt(p.valor)} para ${NOME[p.categoria]}.`;
+};
 
 /** Pergunta -> resposta só com números reais, com fonte. null se não entendi. */
 function responder(texto, d) {
@@ -112,7 +211,7 @@ function responder(texto, d) {
 const PERG_INVEST = /\b[a-z]{4}\d{1,2}\b|rend(eu|imento)|dividend|provento|carteira|investiment|cota[cç]|alerta|caiu|subiu/;
 function responderInvest(texto, itens, r) {
   const t = sem(texto);
-  const resp = (resposta) => ({ resposta, fonte: `cotações ao vivo (${[...new Set(r.itens.map((x) => x.vivo && x.vivo.fonte).filter(Boolean))].join(', ') || 'valores do print'})`, atualizado_em: r.atualizado_em, falta: [] });
+  const resp = (resposta) => ({ resposta, fonte: `cotações ao vivo (${[...new Set(r.itens.map((x) => x.vivo && x.vivo.fonte).filter(Boolean))].join(', ') || 'valores du print'})`, atualizado_em: r.atualizado_em, falta: [] });
   const porId = Object.fromEntries(itens.map((i) => [i.id, i]));
   const tk = (/\b([a-z]{4}\d{1,2})\b/.exec(t) || [])[1];
   if (tk) {
@@ -127,7 +226,7 @@ function responderInvest(texto, itens, r) {
   return resp(`Seus investimentos valem ${fmt(r.total)} agora (${r.variacao >= 0 ? '+' : '−'}${fmt(Math.abs(r.variacao))} desde o último print).`);
 }
 
-const AJUDA = 'Posso responder: "Quanto rendeu meu MXRF11?", "Quanto recebo de dividendos?", "Algum alerta na carteira?", "Quanto gastei este mês?", "Quanto tenho disponível?", "Quanto posso gastar até receber?", "Quanto gastei com alimentação?", "Qual foi minha maior despesa?", "Quanto devo nos cartões?", "Qual o meu patrimônio?" e "Quanto tenho em milhas?". Também registro uma despesa ou crio um limite, sempre pedindo sua confirmação.';
+const AJUDA = 'Posso responder: "Quanto rendeu meu MXRF11?", "Quanto recebo de dividendos?", "Algum alerta na carteira?", "Quanto gastei este mês?", "Quanto tenho disponível?", "Quanto posso gastar até receber?", "Quanto gastei com alimentação?", "Qual foi minha maior despesa?", "Quanto devo nos cartões?", "Qual o meu patrimônio?" e "Quanto tenho em milhas?". Também registro uma despesa, receita, itens em lista, conta prevista ou crio um limite, sempre pedindo sua confirmação.';
 
 async function agirAssistente(acao, body, c) {
   if (!['assistente_perguntar', 'assistente_confirmar'].includes(acao)) return null;
@@ -167,22 +266,103 @@ async function agirAssistente(acao, body, c) {
       milhas: Math.round(pontos.reduce((s, p) => s + ((p.saldo || 0) / 1000) * (p.valor_milheiro || 0), 0) * 100) / 100, receitas: tot.receitas, despesas: tot.despesas });
     return [200, out ? { tipo: 'resposta', ...out } : { tipo: 'nao_entendi', resposta: 'Não entendi esse pedido e prefiro não chutar um número. ' + AJUDA }];
   }
+  
   // assistente_confirmar: só grava o que a pessoa confirmou na tela
   const p = body.proposta;
   if (!p || typeof p !== 'object') return [400, { error: 'Nada para confirmar.' }];
-  if (!CATEGORIAS_KF.includes(p.categoria) || !(Number(p.valor) > 0) || Number(p.valor) > 1e7) return [400, { error: 'Proposta inválida.' }];
-  const valor = Math.round(Number(p.valor) * 100) / 100;
-  if (p.tipo === 'registrar_despesa') {
-    const l = { data: agoraIso.slice(0, 10), valor, descricao: String(p.descricao || NOME[p.categoria]).slice(0, 120), estabelecimento: String(p.descricao || NOME[p.categoria]).slice(0, 120), tipo: 'despesa', categoria: p.categoria, moeda: 'BRL', documento: 'comando', origem: 'assistente', criado_em: agoraIso };
+  
+  const TIPOS_VALIDOS = ['registrar_despesa', 'registrar_receita', 'criar_limite', 'lista_adicionar', 'lista_remover', 'conta_prevista'];
+  if (!TIPOS_VALIDOS.includes(p.tipo)) return [400, { error: 'Tipo de proposta desconhecido ou não suportado.' }];
+
+  if (p.tipo === 'registrar_despesa' || p.tipo === 'registrar_receita') {
+    if (!CATEGORIAS_KF.includes(p.categoria) && p.tipo === 'registrar_despesa') return [400, { error: 'Proposta inválida.' }];
+    if (!(Number(p.valor) > 0) || Number(p.valor) > 1e7) return [400, { error: 'Proposta inválida.' }];
+    const valor = Math.round(Number(p.valor) * 100) / 100;
+    const tipoLanc = p.tipo === 'registrar_receita' ? 'receita' : 'despesa';
+    const catLanc = p.tipo === 'registrar_receita' ? 'outros' : p.categoria;
+    const l = { data: agoraIso.slice(0, 10), valor, descricao: String(p.descricao || (p.tipo === 'registrar_receita' ? 'Receita' : NOME[p.categoria])).slice(0, 120), estabelecimento: String(p.descricao || '').slice(0, 120), tipo: tipoLanc, categoria: catLanc, moeda: 'BRL', documento: 'comando', origem: 'assistente', criado_em: agoraIso };
     const id = crypto.createHash('sha1').update(chave(l) + agoraIso).digest('hex').slice(0, 20);
     await base.collection('lancamentos').doc(id).set(l);
-    return [200, { ok: true, resposta: `Pronto: despesa de ${fmt(valor)} em ${NOME[p.categoria]} registrada.` }];
+    return [200, { ok: true, resposta: `Pronto: ${tipoLanc === 'receita' ? 'receita' : 'despesa'} de ${fmt(valor)} registrada.` }];
   }
+
   if (p.tipo === 'criar_limite') {
+    if (!CATEGORIAS_KF.includes(p.categoria) || !(Number(p.valor) > 0) || Number(p.valor) > 1e7) return [400, { error: 'Proposta inválida.' }];
+    const valor = Math.round(Number(p.valor) * 100) / 100;
     await base.collection('limites').doc(p.categoria).set({ categoria: p.categoria, limite: valor, atualizado_em: agoraIso });
     return [200, { ok: true, resposta: `Pronto: limite de ${fmt(valor)} por mês para ${NOME[p.categoria]} criado.` }];
   }
+
+  if (p.tipo === 'lista_adicionar') {
+    const nomeLista = String(p.nome_lista || 'Mercado').slice(0, 80);
+    const itensNovos = Array.isArray(p.itens) ? p.itens : [];
+    if (!itensNovos.length) return [400, { error: 'Nenhum item informado para a lista.' }];
+    
+    // Procura lista existente com o mesmo nome
+    const listasSnap = await base.collection('listas').get();
+    const listas = listasSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    let listaAlvo = listas.find(l => sem(l.nome) === sem(nomeLista));
+    
+    let listaId = listaAlvo ? listaAlvo.id : novoId();
+    let itensAtuais = listaAlvo && Array.isArray(listaAlvo.itens) ? [...listaAlvo.itens] : [];
+    
+    for (const it of itensNovos) {
+      const nomeIt = String(it.nome || '').trim().slice(0, 80);
+      if (!nomeIt) continue;
+      const qtd = Number(it.qtd) > 0 ? Number(it.qtd) : 1;
+      itensAtuais.push({ nome: nomeIt, qtd, comprado: false, preco_estimado: null });
+    }
+
+    await base.collection('listas').doc(listaId).set({
+      nome: listaAlvo ? listaAlvo.nome : nomeLista,
+      itens: itensAtuais,
+      atualizado_em: agoraIso
+    });
+    return [200, { ok: true, resposta: `Pronto: itens adicionados à lista ${nomeLista}.` }];
+  }
+
+  if (p.tipo === 'lista_remover') {
+    const nomeLista = String(p.nome_lista || 'Mercado').slice(0, 80);
+    const itemNome = sem(p.item || '');
+    if (!itemNome) return [400, { error: 'Informe qual item remover.' }];
+
+    const listasSnap = await base.collection('listas').get();
+    const listas = listasSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const listaAlvo = listas.find(l => sem(l.nome) === sem(nomeLista));
+    if (!listaAlvo || !Array.isArray(listaAlvo.itens)) return [400, { error: 'Lista não encontrada.' }];
+
+    const itensFiltrados = listaAlvo.itens.filter(i => !sem(i.nome).includes(itemNome));
+    await base.collection('listas').doc(listaAlvo.id).set({
+      ...listaAlvo,
+      itens: itensFiltrados,
+      atualizado_em: agoraIso
+    });
+    return [200, { ok: true, resposta: `Pronto: item removido da lista ${nomeLista}.` }];
+  }
+
+  if (p.tipo === 'conta_prevista') {
+    const valor = Number(p.valor) || 0;
+    const dia = Number(p.dia) || new Date().getDate();
+    const descricao = String(p.descricao || 'Conta').slice(0, 120);
+    const mes = agoraIso.slice(0, 7);
+    const dataVenc = `${mes}-${String(dia).padStart(2, '0')}`;
+    
+    const pagId = novoId();
+    await base.collection('pagamentos').doc(pagId).set({
+      descricao,
+      valor: Math.round(valor * 100) / 100,
+      data: dataVenc,
+      pago: false,
+      atualizado_em: agoraIso
+    });
+    return [200, { ok: true, resposta: `Pronto: conta prevista "${descricao}" para o dia ${dia} adicionada.` }];
+  }
+
   return [400, { error: 'Esse tipo de ação eu não executo.' }];
 }
 
-module.exports = { responderInvest, agirAssistente, parseComando, responder, categoriaDe, valorDe };
+function novoId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+module.exports = { responderInvest, agirAssistente, parseComando, responder, categoriaDe, valorDe, interpretarFrasePorRegras };
