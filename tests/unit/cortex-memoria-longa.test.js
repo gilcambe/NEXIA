@@ -131,8 +131,7 @@ test('exportar e importar em outro escopo reproduz os itens permitidos', async (
 
   await mem.gravar({ escopo: escopoOrigem, texto: 'Gosta de café' });
   await mem.gravar({ escopo: escopoOrigem, texto: 'Trabalha de noite' });
-  // Tentativa de item sensível simulada diretamente ou via JSON malicioso se fosse o caso
-  // Vamos exportar
+
   const jsonExportado = await mem.exportar(escopoOrigem);
 
   const resultadoImportacao = await mem.importar(escopoDestino, jsonExportado);
