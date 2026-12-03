@@ -6,151 +6,131 @@ function normalizarTexto(str) {
     .toLowerCase();
 }
 
+function tokensTexto(str) {
+  if (!str) return [];
+  return normalizarTexto(str)
+    .replace(/[^\w\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
 function contemDadoSensivel(texto) {
   if (!texto) return false;
   const t = String(texto);
-  const tLower = normalizarTexto(t);
+  const tl = normalizarTexto(t);
+  const tokens = tokensTexto(t);
 
-  // Palavras-chave de segredo/senha/token/chave
-  const termosSensiveis = ['senha', 'password', 'token', 'secret', 'chave', 'api_key', 'apikey', 'bearer', 'credential'];
-  for (const termo of termosSensiveis) {
-    if (tLower.includes(termo)) {
-      // Exemplo: se tem "senha: x" ou "token=y" ou "chave "
-      return true;
-    }
+  const segredos = ['senha', 'password', 'token', 'secret', 'chave', 'api_key', 'apikey', 'bearer', 'credential'];
+  for (const s of segredos) {
+    if (tl.includes(s)) return true;
   }
 
-  // CPF: 123.456.789-09 ou 12345678909
-  const cpfRegex = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\b\d{11}\b/;
-  if (cpfRegex.test(t)) {
-    // Para evitar falsos positivos com 11 dígitos arbitrários, vamos ser rigorosos com CPF formatado
-    if (/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/.test(t)) return true;
-    // Ou 11 dígitos isolados
-    const matches11 = t.match(/\b\d{11}\b/g);
-    if (matches11) return true;
-  }
+  // CPF: com ou sem separadores (ponto, espaco, hifen), ex.: 123.456.789-09, 123 456 789 09, 123456789-09
+  if (/\b\d{3}[\.\s-]?\d{3}[\.\s-]?\d{3}[\s-]?\d{2}\b/.test(t)) return true;
+  if (/\b\d{11}\b/.test(t)) return true;
 
-  // Cartão de crédito: 13 a 19 dígitos (com espaços ou hífens opcionais)
-  const ccRegex = /\b(?:\d[ -]*){13,19}\b/;
-  if (ccRegex.test(t)) {
-    // Tenta extrair apenas dígitos da sequência para ver se tem entre 13 e 19
-    const digits = t.replace(/\D/g, '');
-    if (digits.length >= 13 && digits.length <= 19) {
-      return true;
-    }
-  }
+  // Cartao: bloco isolado de 13 a 19 digitos, com espacos ou hifens entre digitos (nao soma digitos do texto inteiro)
+  if (/\b(?:\d[ -]*){13,19}\b/.test(t)) return true;
 
-  // Conta bancária (padrões simples comuns ou termos explícitos)
-  if (tLower.includes('conta') && (tLower.includes('banco') || /\b\d{4,6}-\d\b/.test(t))) {
-    return true;
-  }
+  // Conta bancaria: palavra conta/corrente/poupanca junto com digitos, ou padrao ddigitos-hifen-digito
+  const temContaPalavra = tl.includes('conta') || tl.includes('corrente') || tl.includes('poupanca');
+  const temDigitosConta = /\d{4,}/.test(t);
+  if (temContaPalavra && temDigitosConta) return true;
+  if (/\b\d{4,6}-\d\b/.test(t)) return true;
 
   return false;
 }
 
 function criarMemoria({ armazenar }) {
   let contador = 1;
-  const pausas = new Set(); // escopos pausados
+  const pausas = new Set();
 
-  // Gerador de ID simples e único no runtime
-  async function gerarId() {
-    const listaExistente = await armazenar.list();
-    let maxNum = 0;
-    if (listaExistente && Array.isArray(listaExistente)) {
-      for (const item of listaExistente) {
-        if (item && typeof item.id === 'string' && item.id.startsWith('mem_')) {
-          const n = parseInt(item.id.replace('mem_', ''), 10);
-          if (!isNaN(n) && n > maxNum) {
-            maxNum = n;
-          }
-        }
+  function proximoId() {
+    const lista = armazenar.list ? armazenar.list() : [];
+    let max = 0;
+    for (const item of lista || []) {
+      if (item && typeof item.id === 'string' && item.id.startsWith('mem_')) {
+        const n = Number(item.id.slice(4));
+        if (Number.isInteger(n) && n > max) max = n;
       }
     }
-    contador = Math.max(contador, maxNum + 1);
+    contador = Math.max(contador, max + 1);
     return `mem_${contador++}`;
   }
 
   return {
-    async gravar(entrada) {
+    gravar(entrada) {
       if (!entrada || !entrada.escopo || !entrada.texto) {
         return { ok: false, motivo: 'Entrada inválida' };
       }
-
       if (pausas.has(entrada.escopo)) {
         return { ok: false, motivo: 'Memória pausada para este escopo' };
       }
-
-      if (String(entrada.texto).length > 500) {
+      const texto = String(entrada.texto);
+      if (texto.length > 500) {
         return { ok: false, motivo: 'Texto excede o limite de 500 caracteres' };
       }
-
-      if (contemDadoSensivel(entrada.texto)) {
+      if (contemDadoSensivel(texto)) {
         return { ok: false, motivo: 'Texto contém dados sensíveis (CPF, cartão, senha/token)' };
       }
 
-      const id = await gerarId();
-      const agora = new Date().toISOString();
+      const id = proximoId();
       const registro = {
         id,
         escopo: entrada.escopo,
         categoria: entrada.categoria || 'geral',
-        texto: String(entrada.texto),
+        texto,
         origem: entrada.origem || 'sistema',
-        criado_em: entrada.criado_em || agora,
-        sensivel: Boolean(entrada.sensivel || false)
+        criado_em: entrada.criado_em || new Date().toISOString(),
+        sensivel: Boolean(entrada.sensivel)
       };
-
-      await armazenar.set(id, registro);
+      armazenar.set(id, registro);
       return { ok: true, id };
     },
 
-    async listar(escopo) {
-      const todos = await armazenar.list();
-      if (!todos) return [];
-      const lista = Array.isArray(todos) ? todos : Object.values(todos);
-      return lista.filter(item => item && item.escopo === escopo);
+    listar(escopo) {
+      const todos = armazenar.list ? armazenar.list() : [];
+      const lista = Array.isArray(todos) ? todos : Object.values(todos || {});
+      return (lista || []).filter(item => item && item.escopo === escopo);
     },
 
-    async editar(id, novoTexto) {
+    editar(id, novoTexto) {
       if (!novoTexto) {
         return { ok: false, motivo: 'Texto inválido' };
       }
-      if (String(novoTexto).length > 500) {
+      const texto = String(novoTexto);
+      if (texto.length > 500) {
         return { ok: false, motivo: 'Texto excede o limite de 500 caracteres' };
       }
-      if (contemDadoSensivel(novoTexto)) {
+      if (contemDadoSensivel(texto)) {
         return { ok: false, motivo: 'Texto contém dados sensíveis' };
       }
 
-      const item = await armazenar.get(id);
-      if (!item) {
-        return { ok: false, motivo: 'Item não encontrado' };
-      }
-
+      const item = armazenar.get ? armazenar.get(id) : undefined;
+      if (!item) return { ok: false, motivo: 'Item não encontrado' };
       if (pausas.has(item.escopo)) {
         return { ok: false, motivo: 'Memória pausada para este escopo' };
       }
 
-      item.texto = String(novoTexto);
-      await armazenar.set(id, item);
+      item.texto = texto;
+      armazenar.set(id, item);
       return { ok: true };
     },
 
-    async apagar(id) {
-      const item = await armazenar.get(id);
+    apagar(id) {
+      const item = armazenar.get ? armazenar.get(id) : undefined;
       if (!item) return { ok: false, motivo: 'Item não encontrado' };
-      await armazenar.del(id);
+      armazenar.del(id);
       return { ok: true };
     },
 
-    async apagarEscopo(escopo) {
-      const todos = await armazenar.list();
-      if (!todos) return { ok: true, apagados: 0 };
-      const lista = Array.isArray(todos) ? todos : Object.values(todos);
+    apagarEscopo(escopo) {
+      const todos = armazenar.list ? armazenar.list() : [];
+      const lista = Array.isArray(todos) ? todos : Object.values(todos || {});
       let count = 0;
-      for (const item of lista) {
+      for (const item of lista || []) {
         if (item && item.escopo === escopo) {
-          await armazenar.del(item.id);
+          armazenar.del(item.id);
           count++;
         }
       }
@@ -165,62 +145,48 @@ function criarMemoria({ armazenar }) {
       pausas.delete(escopo);
     },
 
-    async exportar(escopo) {
-      const itens = await this.listar(escopo);
-      return JSON.stringify(itens);
+    exportar(escopo) {
+      return JSON.stringify(this.listar(escopo));
     },
 
-    async importar(escopo, jsonString) {
+    importar(escopo, jsonString) {
       let itens;
       try {
         itens = JSON.parse(jsonString);
       } catch (e) {
         return { ok: false, motivo: 'JSON inválido' };
       }
-
       if (!Array.isArray(itens)) {
         return { ok: false, motivo: 'O JSON exportado deve ser um array' };
       }
 
-      let entrados = 0;
+      let entraram = 0;
       let recusados = 0;
-
       for (const item of itens) {
-        const res = await this.gravar({
-          ...item,
-          escopo // força o escopo de destino
-        });
-        if (res.ok) {
-          entrados++;
-        } else {
-          recusados++;
-        }
+        const res = this.gravar({ ...item, escopo });
+        if (res.ok) entraram++;
+        else recusados++;
       }
-
-      return { ok: true, entrados, recusados };
+      return { ok: true, entraram, recusados, entrados: entraram };
     },
 
-    async buscar(escopo, textoBusca, n = 3) {
-      const itens = await this.listar(escopo);
+    buscar(escopo, textoBusca, n = 3) {
+      if (n <= 0) return [];
+      const itens = this.listar(escopo);
       if (!itens.length || !textoBusca) return [];
 
-      const termoNorm = normalizarTexto(textoBusca);
-      const palavrasBusca = termoNorm.split(/\s+/).filter(Boolean);
-
+      const palavrasBusca = tokensTexto(textoBusca);
       if (palavrasBusca.length === 0) return [];
 
       const pontuados = itens.map(item => {
-        const textoNorm = normalizarTexto(item.texto);
+        const textoTokens = new Set(tokensTexto(item.texto));
         let coincidencias = 0;
         for (const p of palavrasBusca) {
-          if (textoNorm.includes(p)) {
-            coincidencias++;
-          }
+          if (textoTokens.has(p)) coincidencias++;
         }
         return { item, coincidencias };
       });
 
-      // Filtra os que tem ao menos uma palavra em comum e ordena por relevância (coincidências decrescentes)
       pontuados.sort((a, b) => b.coincidencias - a.coincidencias);
 
       return pontuados
