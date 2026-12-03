@@ -24,6 +24,7 @@ import { definirPerfilIA } from '@/lib/coachAI';
 import type { PlanoAlimentar } from '@/lib/planoAlimentar';
 import { aplicarMarca } from '@/lib/coach/profissionais';
 import { esquecerPapel } from '@/lib/papelCoach';
+import { guardarEhDono } from '@/lib/verComo';
 
 
 export interface AthleteProfile {
@@ -282,7 +283,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const fb = await getFirebase();
     if (fb) await firebaseSignOut(fb.auth).catch(() => {});
-    aplicarMarca(null); esquecerPapel(); // a próxima conta não herda a cor do coach desta
+    // a próxima conta não herda a cor do coach desta, nem o papel nem o "ver como" do dono
+    aplicarMarca(null); guardarEhDono(false); esquecerPapel();
     setUser(null);
     setProfile(null);
   }, []);
