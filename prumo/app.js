@@ -4,10 +4,10 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const ABAS = ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil', 'painel', 'automatico'];
+  const ABAS = ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil', 'painel', 'automatico', 'saldos'];
   // Redesign fase 2: cada tela antiga "mora" numa das 5 abas de baixo (a aba fica acesa) ou no Perfil.
   const CASA = { inicio: 'inicio', painel: 'inicio', automatico: 'inicio', mes: 'mes', orcamento: 'mes', contas: 'mes', cartoes: 'mes', gastos: 'mes', compras: 'mes', fluxo: 'mes', documentos: 'mes', carreira: 'mes', conexoes: 'mes',
-    patrimonio: 'patrimonio', investimentos: 'patrimonio', carteira: 'patrimonio', mercado: 'patrimonio', robos: 'patrimonio', dividas: 'patrimonio', aposentadoria: 'patrimonio', objetivos: 'patrimonio', metas: 'patrimonio',
+    patrimonio: 'patrimonio', investimentos: 'patrimonio', carteira: 'patrimonio', saldos: 'patrimonio', mercado: 'patrimonio', robos: 'patrimonio', dividas: 'patrimonio', aposentadoria: 'patrimonio', objetivos: 'patrimonio', metas: 'patrimonio',
     beneficios: 'beneficios', pontos: 'beneficios', viagens: 'beneficios' };
   const TITULO = { inicio: 'Início', mes: 'Mês', patrimonio: 'Patrimônio e futuro', beneficios: 'Benefícios', perfil: 'Perfil', painel: 'Painel' };
   const btnMenu = $('btn-menu');
@@ -297,7 +297,7 @@
   MB.pegarPendente = (aba) => { const p = pendente; if (!p || p.aba !== aba || Date.now() - p.em > 120000) return null; pendente = null; return p; };
 
   // Entrega o documento do botão único ao leitor da aba (o mesmo que a pessoa usaria tocando no botão de lá).
-  const LEITOR = { holerite: '#sal-arq', ponto: '#sal-arq', fatura: '#ca-fat-arq', doc: '#kf-arq', fgts: '#apo-fgts-arq', cnis: '#apo-arq', score: '#score-arq', milhas: '#pp-arq', divida: '#dv-ler-arq', conta: '#ct-ler-arq', carteira: '#arq' };
+  const LEITOR = { holerite: '#sal-arq', ponto: '#sal-arq', fatura: '#ca-fat-arq', doc: '#kf-arq', fgts: '#apo-fgts-arq', cnis: '#apo-arq', score: '#score-arq', milhas: '#pp-arq', divida: '#dv-ler-arq', conta: '#ct-ler-arq', carteira: '#arq', saldos: '#sl-arq' };
   function entregarPendente(nome, alvo) {
     const p = MB.pegarPendente(nome);
     if (!p) return;
@@ -490,7 +490,8 @@
             if (!arqs.length) { mostrarErro('O arquivo compartilhado chegou vazio. Tente de novo ou mande um print.'); return abrirAba(ultima); }
             // Pergunta o que é e leva o arquivo à tela certa (a tela lê com o mesmo caminho do botão dela).
             const DEST = [
-              ['investimentos', 'Investimentos (corretora, banco, previdência, cripto)', 'carteira', '#arq'],
+              ['investimentos', 'Investimentos (corretora, banco, cripto)', 'carteira', '#arq'],
+              ['saldos', 'Previdência, FGTS ou saldo sem cotação (Brasilprev, MetLife, Caixa...)', 'saldos', '#sl-arq'],
               ['holerite', 'Holerite / contracheque', 'orcamento'], ['ponto', 'Folha de ponto', 'orcamento'],
               ['documento', 'Extrato, fatura, comprovante, nota, boleto', 'documentos', '#kf-arq', '#kf-ler'],
               ['conta', 'Conta (luz, água, internet, aluguel...)', 'contas', '#ct-ler-arq'], ['cartao', 'Cartão de crédito', 'cartoes', '#ca-ler-arq'],

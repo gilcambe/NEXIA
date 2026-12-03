@@ -540,6 +540,11 @@ async function agirAposentadoria(acao, body, c) {
       }
       novo.atualizado_em = agoraIso;
       await base.collection('aposentadoria').doc('fgts').set(novo);
+      // Dono 03/12: o FGTS também aparece na carteira (Patrimônio). Com um só FGTS lá, o saldo novo vale para ele também.
+      try {
+        const fg = (await c.listarCarteira()).filter((i) => i.tipo === 'fgts');
+        if (fg.length === 1) { const { id: idF, ...resto } = fg[0]; await base.collection('carteira').doc(idF).set({ ...resto, valor: din(saldo), data_valor: agoraIso.slice(0, 10), saldo_fonte: 'fgts', saldo_anterior: Number(resto.valor) || 0, atualizado_em: agoraIso }); }
+      } catch { /* a carteira é opcional */ }
       return [200, { ok: true, salvo: true, fgts: novo }];
     }
 

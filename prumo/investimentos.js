@@ -5,6 +5,13 @@
   const MB = window.MB;
   const carregarUi = () => MB.ui ? Promise.resolve(MB.ui) : new Promise((ok, falha) => { const s = document.createElement('script'); s.src = '/prumo/ui.js'; s.onload = () => ok(MB.ui); s.onerror = falha; document.body.appendChild(s); });
 
+  // Dono 03/12: a data de cada saldo sempre à vista (um valor antigo nunca parece atual).
+  const quando = (x) => {
+    if (!x.data_valor) return ' · <b style="color:#f5b041">sem data: toque para atualizar</b>';
+    const dias = Math.max(0, Math.round((Date.now() - Date.parse(x.data_valor + 'T12:00:00Z')) / 86400000));
+    const d = x.data_valor.split('-').reverse().join('/');
+    return dias > 30 ? ` · <b style="color:#f5b041">saldo de ${d} (há ${dias} dias): toque para atualizar</b>` : ` · saldo de ${d}${dias ? ` (há ${dias} dia${dias > 1 ? 's' : ''})` : ' (hoje)'}`;
+  };
   MB.telas.investimentos = async (el) => {
     const { brl, esc, TIPOS, formulario, aba } = await carregarUi();
     aba('investimentos');
@@ -38,7 +45,7 @@
         ${v.lacunas.map((l) => `<div class="card"><div class="fraco">ℹ️ ${esc(l)}</div></div>`).join('')}
         ${c.alertas.length ? `<div class="card"><div class="n">⚠️ Concentração</div>${c.alertas.map((a) => `<div class="fraco">• ${esc(a)}</div>`).join('')}</div>` : ''}
         ${paradoHtml}
-        ${v.itens.length ? `<div class="card"><h3 style="margin:0 0 6px">Seus ativos</h3>${v.itens.map((x) => `<div class="item" data-id="${esc(x.id)}"><div><div class="n">${esc(x.nome)}</div><div class="fraco">${esc(TIPOS[x.tipo] || x.tipo)}${x.rentabilidade ? ` · rentabilidade ${pct(x.rentabilidade.pct)}%` : ''}${x.cotacao ? x.cotacao.estimado ? ` · cotação estimada pelo CDI (${esc(x.cotacao.fonte)})` : ` · cotação ${brl(x.cotacao.preco)} (${esc(x.cotacao.fonte)})${x.cotacao.desatualizada ? ' <b class="verm">desatualizada</b>' : ''}` : ' · sem cotação'}</div></div><div class="v">${brl(x.valor)}</div></div>`).join('')}<div class="fraco">Toque num ativo para registrar a cotação (precisa de fonte).</div><button class="btn sec" id="limpar-carteira" type="button">🧹 Limpar e refazer a carteira</button></div>` : ''}
+        ${v.itens.length ? `<div class="card"><h3 style="margin:0 0 6px">Seus ativos</h3>${v.itens.map((x) => `<div class="item" data-id="${esc(x.id)}"><div><div class="n">${esc(x.nome)}</div><div class="fraco">${esc(TIPOS[x.tipo] || x.tipo)}${x.rentabilidade ? ` · rentabilidade ${pct(x.rentabilidade.pct)}%` : ''}${x.cotacao ? x.cotacao.estimado ? ` · cotação estimada pelo CDI (${esc(x.cotacao.fonte)})` : ` · cotação ${brl(x.cotacao.preco)} (${esc(x.cotacao.fonte)})${x.cotacao.desatualizada ? ' <b class="verm">desatualizada</b>' : ''}` : ''}${x.sem_fonte ? quando(x) : ''}</div></div><div class="v">${brl(x.valor)}</div></div>`).join('')}<div class="fraco">Toque num ativo para atualizar o saldo${v.itens.some((y) => !y.sem_fonte) ? ' ou a cotação' : ''}.</div><button class="btn" id="att-saldos" type="button" style="width:100%;margin:8px 0">🔄 Atualizar saldos (previdência, FGTS…)</button><button class="btn sec" id="limpar-carteira" type="button">🧹 Limpar e refazer a carteira</button></div>` : ''}
         <div class="card"><h3 style="margin:0 0 6px">📅 Próximos 60 dias</h3>${v.calendario.length ? v.calendario.map((x) => `<div class="item"><div><div class="n">${esc(x.nome)}</div><div class="fraco">${x.tipo === 'vencimento' ? 'Vencimento' : 'Provento (' + esc(x.tipo) + ')'} · ${esc(x.data)}</div></div><div class="v">${brl(x.valor)}</div></div>`).join('') : '<div class="fraco">Nada a vencer ou receber. Cadastre vencimentos na carteira e proventos aqui.</div>'}
           <button class="btn sec" id="novo-prov" type="button" style="margin-top:8px">+ Provento</button></div>
         <div class="card"><h3 style="margin:0 0 6px">🧮 Simulador de aportes</h3>
@@ -51,9 +58,11 @@
         <div class="card"><button class="btn sec" id="an-ir" type="button">🔎 Observações sobre minha carteira</button><div id="an-res"></div></div>
         <div class="fraco" style="margin:8px 0">${esc(v.aviso)}</div>`;
 
+      const atts = el.querySelector('#att-saldos'); if (atts) atts.onclick = () => { MB.saldosIds = null; MB.abrirAba('saldos'); };
       el.querySelectorAll('.item[data-id]').forEach((i) => {
         i.onclick = () => {
           const x = v.itens.find((y) => y.id === i.dataset.id);
+          if (x.sem_fonte) { MB.saldosIds = [x.id]; MB.abrirAba('saldos'); return; } // dono 03/12: previdência/FGTS = atualizar saldo
           formulario('Cotação de ' + x.nome, [
             { nome: 'preco', rotulo: 'Preço por unidade (R$)', tipo: 'number' },
             { nome: 'fonte', rotulo: 'Fonte (site, corretora, extrato)' },

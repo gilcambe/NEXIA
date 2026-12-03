@@ -31,16 +31,20 @@
       ${linha('📈', 'Investimentos e patrimônio', inv && inv.automatica
         ? `${inv.itens_automaticos} de ${inv.itens} investimentos andam sozinhos pela cotação da bolsa e pelo CDI. O histórico do dia é guardado sozinho.${inv.pedir_print ? ' Seus prints têm ' + inv.dias_desde_print + ' dias: mande novos para conferir.' : ''}`
         : 'Mande os prints da corretora uma vez; depois ações, FIIs e CDBs andam sozinhos.', '<button class="btn sec" type="button" id="au-inv" style="margin-top:8px">📷 Mandar prints</button>')}
+      ${linha('🏛️', 'Previdência, FGTS e outros sem cotação', inv && inv.saldos_manuais
+        ? (inv.saldos_manuais_velhos ? `⚠️ ${inv.saldos_manuais_velhos} de ${inv.saldos_manuais} com saldo de mais de 30 dias. Não existe fonte pública grátis para eles: mande o print do site (MetLife, Caixa) ou digite.` : `${inv.saldos_manuais} saldo(s) atualizados há menos de 30 dias. Eu aviso todo mês quando passar disso.`)
+        : 'Nenhum cadastrado.', '<button class="btn sec" type="button" id="au-saldos" style="margin-top:8px">🔄 Atualizar saldos</button>')}
       ${linha('🧮', 'Gastos do mês, metas, orçamento e categorias', 'Sempre calculados na hora com o que entrou. Quando você corrige uma categoria, eu aprendo e uso nas próximas.')}
       <div class="card"><b>✋ Ainda precisa de você</b><div class="sub" style="margin-top:4px">
         • Dinheiro em espécie e vale-refeição sem notificação: fale ou digite (🎤).<br>
-        • Previdência e fundos sem código na bolsa: mande print de vez em quando (não existe cotação pública grátis).<br>
+        • Previdência, FGTS e fundos sem código na bolsa: 1 print por mês em "Atualizar saldos" (não existe cotação pública grátis; eu lembro quando passar de 30 dias).<br>
         • iPhone: o iOS não deixa apps lerem notificações. Use os bancos (Open Finance) ou fale o gasto.<br>
         • Holerite, fatura em PDF e FGTS: mande o arquivo uma vez por mês (o banco não envia isso por Open Finance grátis).
       </div></div>`;
     el.querySelector('#au-agora').onclick = async (e) => { e.target.disabled = true; e.target.textContent = 'Atualizando…'; try { await MB.api('rotina_automatica', { forcar: true }); } catch { /* erro já mostrado */ } MB.abrirAba('automatico'); };
     const bb = el.querySelector('#au-bancos'); if (bb) bb.onclick = () => MB.abrirAba('perfil');
     el.querySelector('#au-inv').onclick = () => MB.abrirAba('patrimonio');
+    el.querySelector('#au-saldos').onclick = () => { MB.saldosIds = null; MB.abrirAba('saldos'); };
     const des = el.querySelector('#au-desligar'); if (des) des.onclick = async () => { if (!confirm('Desligar a captura das notificações? O link atual para de funcionar.')) return; await MB.api('captura_link', { desligar: true }); MB.abrirAba('automatico'); };
     el.querySelector('#au-ligar').onclick = async () => {
       const r = await MB.api('captura_link');
