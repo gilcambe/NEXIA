@@ -118,3 +118,15 @@ test('FV9. tela: botão Falar em todas as telas, no service worker e com voz nat
   assert.match(f, /Confirmar/);
   assert.match(ler('lancar.js'), /lancamentos/);
 });
+
+test('FV10. Início mostra só os lançamentos do mês atual (dono 03/12: "ainda mostra gastos do mês passado")', async () => {
+  await comBanco(async () => {
+    await p.agir('u1', { acao: 'doc_confirmar', lancamentos: [
+      { data: '2026-11-20', descricao: 'Mercado de novembro', valor: 99, tipo: 'despesa', categoria: 'alimentacao', forcar: true },
+      { data: '2026-12-01', descricao: 'Padaria de dezembro', valor: 12, tipo: 'despesa', categoria: 'alimentacao', forcar: true }] });
+    const r = (await p.agir('u1', { acao: 'painel_resumo' }))[1];
+    assert.deepEqual(r.ultimos.map((l) => l.descricao), ['Padaria de dezembro']);
+    const nov = (await p.agir('u1', { acao: 'lanc_listar', mes: '2026-11' }))[1];
+    assert.deepEqual(nov.lancamentos.map((l) => l.descricao), ['Mercado de novembro']); // histórico só quando escolhe o mês
+  });
+});

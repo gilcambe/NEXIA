@@ -329,6 +329,7 @@
   });
   let atual = 'inicio';
   async function abrirAba(nome, opts) {
+    if (nome !== 'documentos' && window.MB) window.MB.mesLancamentos = null; // dono 03/12: volta sempre para o mês atual
     if (!ABAS.includes(nome)) nome = 'carteira';
     marcarHistorico(nome, opts);
     atual = nome;

@@ -31,6 +31,7 @@
 .ki-lin{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px}.ki-lin .fraco{font-size:12px}
 .ki-alerta{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--borda);font-size:14px}.ki-alerta:last-child{border:0;padding-bottom:0}
 .ki-alerta .p{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+.ki-atalhos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ki-atalhos .card{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:inherit;color:var(--texto);cursor:pointer;font-size:22px;min-height:84px}.ki-atalhos b{font-size:15px}.ki-atalhos span{font-size:12px;color:var(--fraco)}
 .ki-perg{display:flex;gap:8px}.ki-perg input{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--borda);background:#0B1530;color:var(--texto);padding:0 12px;font-size:15px}
 .ki-perg button{min-height:44px;border-radius:12px;border:0;background:var(--verde);color:#fff;padding:0 14px;font-weight:600}
 .ki-ult{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--borda);font-size:14px}.ki-ult:last-child{border:0}
@@ -80,6 +81,7 @@
           <button class="ki-como" type="button" data-como="hoje">Como calculamos?</button>
         </div>
       </section>
+      <div class="ki-larga ki-atalhos"><button type="button" class="card" id="ki-falar">🎤<b>Falar</b><span>gasto, entrada, lista, conta</span></button><button type="button" class="card" id="ki-compras">🛒<b>Lista de compras</b><span>suas listas do mercado</span></button></div>
       <div class="ki-kpis ki-larga">
         <button class="card" type="button" data-como="tenho"><div class="r">Tenho</div><div class="v">${val(k.tenho, '')}</div></button>
         <button class="card" type="button" data-como="recebi"><div class="r">Recebi</div><div class="v">${val(k.recebi, 'ki-in')}</div>${k.recebi_estimado ? '<div class="r" style="font-size:10px">com adiantamento estimado</div>' : ''}</button>
@@ -102,7 +104,7 @@
       <div style="display:grid;gap:12px">
         ${p.alertas && p.alertas.length ? `<section class="card" aria-label="Atenção"><b>Atenção</b>${p.alertas.map((a) => `<div class="ki-alerta"><span class="p" style="background:${NIV[a.nivel] || '#5B8DFF'}"></span><div style="flex:1"><div>${esc(a.texto)}</div>${a.dado ? `<div class="ki-rot">${esc(a.dado)}</div>` : ''}<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sec mini" type="button" style="margin-top:0" data-ir-aba="${esc(a.aba)}">${esc(a.acao || 'Ver')}</button>${a.dispensavel ? `<button class="btn sec mini" type="button" style="margin-top:0;color:var(--fraco)" data-dispensar="${esc(a.id)}">Dispensar</button>` : ''}</div></div></div>`).join('')}<div class="ki-rot" style="margin-top:8px">Apoio à decisão com os seus números. Não é consultoria financeira.</div></section>` : ''}
         <section class="card" aria-label="Pergunte"><b>Pergunte</b><form class="ki-perg" id="ki-perg" style="margin-top:8px"><input name="q" placeholder="Posso comprar um celular de R$ 1.500?" aria-label="Pergunta"><button type="submit">Perguntar</button></form></section>
-        <section class="card" aria-label="Últimos lançamentos"><div class="ki-lin"><b>Últimos lançamentos</b>${p.ultimos.length ? '<button class="ki-como" id="ki-todos" type="button">Ver todos</button>' : ''}</div>
+        <section class="card" aria-label="Últimos lançamentos"><div class="ki-lin"><b>Lançamentos deste mês</b><button class="ki-como" id="ki-todos" type="button">${p.ultimos.length ? 'Ver todos' : 'Ver outros meses'}</button></div>
           <div id="ki-ultimos-lista">
           ${p.ultimos.length ? p.ultimos.map((l, j) => `<div class="ki-ult"><span>${esc(l.descricao)}<br><span class="d">${esc(String(l.data).slice(8, 10) + '/' + String(l.data).slice(5, 7))}</span></span><span style="white-space:nowrap"><span class="val ${l.tipo === 'receita' ? 'ki-in' : ''}">${l.tipo === 'receita' ? '+' : '−'} ${brl(l.valor)}</span>${l.id ? ` <button type="button" class="chip" data-ed="${j}" aria-label="Editar">✏️</button> <button type="button" class="chip" data-del="${j}" aria-label="Apagar">🗑</button>` : ''}</span></div>`).join('')
             : '<div class="ki-vazio"><p>Nenhum lançamento ainda.</p><button class="btn" id="ki-primeiro" type="button">Mande sua primeira fatura</button></div>'}
@@ -132,6 +134,9 @@
     el.querySelectorAll('[data-dispensar]').forEach((b) => { b.onclick = async () => { try { await MB.api('insight_dispensar', { id: b.dataset.dispensar }); b.closest('.ki-alerta').remove(); } catch { /* erro já mostrado */ } }; });
     const todos = el.querySelector('#ki-todos'); if (todos) todos.onclick = () => MB.abrirAba('documentos');
     const pri = el.querySelector('#ki-primeiro'); if (pri) pri.onclick = () => MB.abrirLancar();
+    // Dono 03/12: "não tá aparecendo o local de lista de compras" — atalhos no topo do Início.
+    el.querySelector('#ki-compras').onclick = () => MB.abrirAba('compras');
+    el.querySelector('#ki-falar').onclick = () => { if (MB.falar) MB.falar.abrir({ ouvir: true }); };
     el.querySelector('#ki-perg').onsubmit = (e) => { e.preventDefault(); const q = String(new FormData(e.target).get('q') || '').trim(); MB.perguntaPendente = q || null; MB.abrirAba('assistente'); };
 
     const ultListaEl = el.querySelector('#ki-ultimos-lista');

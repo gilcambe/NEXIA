@@ -75,8 +75,9 @@
   MB.telas.documentos = async (el) => {
     const { brl, esc, reduzir, ok, aba } = await carregarUi();
     aba('documentos');
-    const hoje = new Date();
-    const mes = hoje.toISOString().slice(0, 7);
+    // Dono 03/12: abre sempre no mês atual (horário de Brasília); outros meses só se a pessoa escolher.
+    const mesAtual = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 7);
+    const mes = MB.mesLancamentos && /^\d{4}-\d{2}$/.test(MB.mesLancamentos) ? MB.mesLancamentos : mesAtual;
     const rec = await MB.api('lanc_listar', { mes });
     const pv = await carregarPrevisto();
     const futuros = rec.lancamentos.filter((l) => l.status === 'previsto'); // data futura: não entra nos totais
@@ -94,9 +95,13 @@
         <button class="btn sec mini" id="kf-ler" type="button" style="margin-top:6px" hidden>Ler de novo</button></div>
       <div id="kf-res"></div>
       ${pv ? pv.cartao(itensPrev, 'Previsto (ainda não aconteceu)') : ''}
+      <div class="card" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">📅 Mês: ${mes.slice(5)}/${mes.slice(0, 4)}${mes === mesAtual ? ' (atual)' : ''}</b><button class="btn sec mini" type="button" data-mes="-1" aria-label="Mês anterior">‹ Anterior</button>${mes !== mesAtual ? '<button class="btn sec mini" type="button" data-mes="0">Mês atual</button>' : ''}<input type="month" id="kf-mes" value="${mes}" max="${mesAtual}" aria-label="Escolher mês" style="width:auto;min-height:36px"></div>
       <div class="card"><div class="fraco">Lançamentos de ${mes.slice(5)}/${mes.slice(0, 4)} · entradas ${brl(rec.receitas)} · gastos ${brl(rec.despesas)}${rec.a_receber || rec.a_pagar ? ' · a receber ' + brl(rec.a_receber) + ' · a pagar ' + brl(rec.a_pagar) : ''}</div>
         ${passados.map((l) => `<div class="item"><div><div class="n">${esc(l.descricao)}${l.parcela ? ` <span class="fraco">${l.parcela}/${l.parcelas_total || '?'}</span>` : ''}</div><div class="fraco">${l.data.slice(8, 10)}/${l.data.slice(5, 7)} · ${esc(TIPO[l.tipo] || l.tipo)}${l.instituicao ? ' · ' + esc(l.instituicao) : ''}</div></div><div><span class="v ${l.tipo === 'receita' ? 'verde' : ''}">${brl(l.valor)}</span> <button class="btn sec mini" data-editar="${esc(l.id)}" type="button" aria-label="Editar">✏️</button> <button class="btn perigo mini" data-apagar="${esc(l.id)}" type="button" aria-label="Apagar">✕</button></div></div>`).join('') || '<p class="fraco">Nenhum lançamento neste mês ainda.</p>'}</div>`;
     if (pv) pv.ligar(el);
+    const irMes = (m) => { MB.mesLancamentos = m === mesAtual ? null : m; MB.abrirAba('documentos'); };
+    el.querySelectorAll('[data-mes]').forEach((b) => { b.onclick = () => { if (b.dataset.mes === '0') return irMes(mesAtual); const [y, mm] = mes.split('-').map(Number); const d = new Date(Date.UTC(y, mm - 2, 1)); irMes(d.toISOString().slice(0, 7)); }; });
+    const selMes = el.querySelector('#kf-mes'); if (selMes) selMes.onchange = () => { if (/^\d{4}-\d{2}$/.test(selMes.value)) irMes(selMes.value); };
     // Dono 19/11: editar qualquer lançamento (o formulário também tem Apagar).
     el.querySelectorAll('[data-editar]').forEach((b) => { b.onclick = () => {
       const l = rec.lancamentos.find((x) => x.id === b.dataset.editar); if (!l) return;

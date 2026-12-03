@@ -5,7 +5,7 @@
   let brl, esc, TIPOS, CATS, hoje, opcoes, barra, formulario, reduzir, recarregar, ok;
   const carregarUi = () => MB.ui ? Promise.resolve(MB.ui) : new Promise((ok, falha) => { const s = document.createElement('script'); s.src = '/prumo/ui.js'; s.onload = () => ok(MB.ui); s.onerror = falha; document.body.appendChild(s); });
 
-  let mesGastos = new Date().toISOString().slice(0, 7);
+  let mesGastos = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 7); // mês atual (Brasília)
   MB.telas.gastos = async (el) => {
     ({ brl, esc, TIPOS, CATS, hoje, opcoes, barra, formulario, reduzir, recarregar, ok } = await carregarUi());
     MB.ui.aba('gastos');

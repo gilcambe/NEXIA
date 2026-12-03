@@ -101,9 +101,28 @@ Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak:(
   ok(/2 lançamentos/.test(await p.textContent('#kf-res')), 'Digitar rápido com 2 coisas abre a conferência dos 2');
   await confirmar();
 
+  // Dono 03/12: "não tá aparecendo o local de lista de compras" — atalho no Início, sem sobrar para os lados no celular.
+  await p.click('#barra [data-ir=inicio]'); await p.waitForSelector('#ki-compras');
+  await p.click('#ki-compras'); await p.waitForSelector('.card[data-id]');
+  ok(/Mercado/.test(await p.textContent('#conteudo')), 'atalho Lista de compras do Início abre as listas');
+  await p.click('.card[data-id]'); await p.waitForSelector('#falar-itens');
+  await p.screenshot({ path: path.join(SAIDA, `${++n}-lista-de-compras.png`) });
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'lista cabe na largura do celular');
+  await p.setViewportSize({ width: 320, height: 640 }); await p.click('#kf-falar'); await p.waitForSelector('#kf-ir');
+  ok(await p.evaluate(() => document.querySelector('#kf-ir').getBoundingClientRect().right <= document.documentElement.clientWidth), 'folha do Falar cabe num celular pequeno (320 px)');
+  await p.click('.kf-fundo', { position: { x: 5, y: 5 } }); await p.setViewportSize({ width: 400, height: 860 });
+  // Dono 03/12: só o mês atual por padrão; o mês passado só quando escolhe.
+  await api.agir('u1', { acao: 'doc_confirmar', lancamentos: [{ data: '2026-11-20', descricao: 'Mercado de novembro', valor: 99, tipo: 'despesa', categoria: 'alimentacao', forcar: true }] });
+  await p.click('#barra [data-ir=inicio]'); await p.waitForSelector('#ki-todos'); await p.waitForTimeout(500);
+  ok(!/Mercado de novembro/.test(await p.textContent('#conteudo')), 'Início não mostra gasto do mês passado');
+  await p.click('#ki-todos'); await p.waitForSelector('#kf-mes');
+  ok(!/Mercado de novembro/.test(await p.textContent('#conteudo')) && /Uber/.test(await p.textContent('#conteudo')), 'Lançamentos abre no mês atual');
+  await p.click('[data-mes="-1"]'); await p.waitForFunction(() => /Mercado de novembro/.test(document.querySelector('#conteudo').textContent), null, { timeout: 10000 });
+  await p.screenshot({ path: path.join(SAIDA, `${++n}-mes-passado-so-quando-escolhe.png`) });
+  ok(true, 'mês passado aparece só ao tocar em ‹ Anterior');
   await p.click('#barra [data-ir=inicio]'); await p.waitForTimeout(800);
   await p.screenshot({ path: path.join(SAIDA, `${++n}-inicio-depois.png`) });
-  ok(lancs().length === 6, '6 lançamentos no total: ' + lancs().length);
+  ok(lancs().length === 7, '7 lançamentos no total: ' + lancs().length);
   console.log(passos.join('\n'));
   if (erros.length) { console.log('\nERROS:\n' + erros.join('\n')); process.exitCode = 1; } else console.log('\nPASSED');
   await b.close();
