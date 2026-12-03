@@ -31,6 +31,7 @@ function ehComentario(linha) {
 }
 
 function detectarProvedor(linha) {
+  if (!linha || typeof linha !== 'string') return null;
   for (const { id, padroes } of PROVEDORES) {
     for (const p of padroes) {
       if (linha.includes(p)) {
@@ -42,6 +43,7 @@ function detectarProvedor(linha) {
 }
 
 function extrairModelo(linhas, indiceAtual) {
+  if (!Array.isArray(linhas) || indiceAtual >= linhas.length) return null;
   const limite = Math.min(linhas.length, indiceAtual + 6);
   const regexModelo = /(?:model|["']model["'])\s*:\s*["'`]([^"'`]+)["'`]/;
 
@@ -55,6 +57,7 @@ function extrairModelo(linhas, indiceAtual) {
 }
 
 function checarEmLaco(linhas, indiceAtual) {
+  if (!Array.isArray(linhas) || indiceAtual >= linhas.length) return false;
   const inicio = Math.max(0, indiceAtual - 6);
   for (let i = inicio; i < indiceAtual; i++) {
     const l = linhas[i];
