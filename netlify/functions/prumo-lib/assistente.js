@@ -228,6 +228,10 @@ function responderInvest(texto, itens, r) {
 
 const AJUDA = 'Posso responder: "Quanto rendeu meu MXRF11?", "Quanto recebo de dividendos?", "Algum alerta na carteira?", "Quanto gastei este mês?", "Quanto tenho disponível?", "Quanto posso gastar até receber?", "Quanto gastei com alimentação?", "Qual foi minha maior despesa?", "Quanto devo nos cartões?", "Qual o meu patrimônio?" e "Quanto tenho em milhas?". Também registro uma despesa, receita, itens em lista, conta prevista ou crio um limite, sempre pedindo sua confirmação.';
 
+function novoId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
 async function agirAssistente(acao, body, c) {
   if (!['assistente_perguntar', 'assistente_confirmar'].includes(acao)) return null;
   const { base, listar, agoraIso } = c;
@@ -359,10 +363,6 @@ async function agirAssistente(acao, body, c) {
   }
 
   return [400, { error: 'Esse tipo de ação eu não executo.' }];
-}
-
-function novoId() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
 module.exports = { responderInvest, agirAssistente, parseComando, responder, categoriaDe, valorDe, interpretarFrasePorRegras };
