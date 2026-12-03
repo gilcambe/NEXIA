@@ -1,0 +1,171 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Painel Financeiro Prumo",
+    "tagline": "Gestão de finanças com análise avançada",
+    "photo_theme": "financial analysis",
+    "description": "Gestão de finanças com análise avançada",
+    "folder": "prumo/painel",
+    "fonts": {
+      "heading": "Montserrat",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2d6a4f",
+      "accent": "#74c0fc",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#1e1e1e"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 98765-4321",
+      "email": "suporte@prumo.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=painel&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "transacoes",
+        "label": "Transações",
+        "singular": "Transação",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "entrada",
+              "saida"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Moradia",
+              "Transporte",
+              "Lazer",
+              "Saúde",
+              "Educação",
+              "Outros"
+            ],
+            "required": true
+          },
+          {
+            "key": "cartao",
+            "label": "Cartão",
+            "type": "select",
+            "options": [
+              "Cartão 1",
+              "Cartão 2",
+              "Cartão 3"
+            ],
+            "required": true
+          },
+          {
+            "key": "conta",
+            "label": "Conta",
+            "type": "select",
+            "options": [
+              "Conta Corrente",
+              "Conta Poupança"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-01-15",
+            "tipo": "entrada",
+            "valor": "1500",
+            "categoria": "Salário",
+            "cartao": "-",
+            "conta": "Conta Corrente"
+          },
+          {
+            "data": "2026-01-20",
+            "tipo": "saida",
+            "valor": "200",
+            "categoria": "Alimentação",
+            "cartao": "Cartão 1",
+            "conta": "Conta Corrente"
+          },
+          {
+            "data": "2026-02-05",
+            "tipo": "saida",
+            "valor": "350",
+            "categoria": "Moradia",
+            "cartao": "Cartão 2",
+            "conta": "Conta Corrente"
+          },
+          {
+            "data": "2026-02-10",
+            "tipo": "entrada",
+            "valor": "500",
+            "categoria": "Freelance",
+            "cartao": "-",
+            "conta": "Conta Poupança"
+          },
+          {
+            "data": "2026-03-03",
+            "tipo": "saida",
+            "valor": "120",
+            "categoria": "Transporte",
+            "cartao": "Cartão 1",
+            "conta": "Conta Corrente"
+          },
+          {
+            "data": "2026-03-15",
+            "tipo": "saida",
+            "valor": "80",
+            "categoria": "Lazer",
+            "cartao": "Cartão 3",
+            "conta": "Conta Corrente"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Dashboard",
+      "Análises",
+      "Relatórios"
+    ]
+  },
+  "media": {}
+}
