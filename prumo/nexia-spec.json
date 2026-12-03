@@ -1,0 +1,140 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Painel Financeiro Prumo",
+    "tagline": "Análises avançadas para suas finanças",
+    "photo_theme": "",
+    "description": "Análises avançadas para suas finanças",
+    "folder": "prumo",
+    "fonts": {
+      "heading": "Playfair Display",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "accent": "#10b981",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#1f2937"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 98765-4321",
+      "email": "suporte@prumo.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=prumo&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "transacoes",
+        "label": "Transações",
+        "singular": "Transação",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "entrada",
+              "saida"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "cartao",
+            "label": "Cartão",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "conta",
+            "label": "Conta",
+            "type": "text",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2024-01-15",
+            "tipo": "entrada",
+            "valor": "1500",
+            "categoria": "Salário",
+            "cartao": "N/A",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2024-01-20",
+            "tipo": "saida",
+            "valor": "200",
+            "categoria": "Alimentação",
+            "cartao": "Cartão Visa",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2024-02-05",
+            "tipo": "saida",
+            "valor": "350",
+            "categoria": "Moradia",
+            "cartao": "Cartão Mastercard",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2024-02-10",
+            "tipo": "entrada",
+            "valor": "200",
+            "categoria": "Freelance",
+            "cartao": "N/A",
+            "conta": "Poupança"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Dashboard",
+      "Relatórios",
+      "Insights"
+    ]
+  },
+  "media": {}
+}
