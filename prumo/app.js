@@ -1,518 +1,222 @@
-// Prumo: casca do app (login Google, abas, chamada à API /api/prumo).
-// Cada aba é um arquivo próprio (carteira.js, gastos.js, compras.js, objetivos.js) que registra
-// window.MB.telas[nome] = function (elemento) { ... }. Se o arquivo não existir, mostra "Em breve".
-(function () {
+// Gerado pelo NEXIA Site Kit (ADR-Q-04). Dados salvos no navegador (localStorage).
+(() => {
   'use strict';
-  const $ = (id) => document.getElementById(id);
-  const ABAS = ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil', 'painel'];
-  // Redesign fase 2: cada tela antiga "mora" numa das 5 abas de baixo (a aba fica acesa) ou no Perfil.
-  const CASA = { inicio: 'inicio', painel: 'inicio', mes: 'mes', orcamento: 'mes', contas: 'mes', cartoes: 'mes', gastos: 'mes', compras: 'mes', fluxo: 'mes', documentos: 'mes', carreira: 'mes', conexoes: 'mes',
-    patrimonio: 'patrimonio', investimentos: 'patrimonio', carteira: 'patrimonio', mercado: 'patrimonio', robos: 'patrimonio', dividas: 'patrimonio', aposentadoria: 'patrimonio', objetivos: 'patrimonio', metas: 'patrimonio',
-    beneficios: 'beneficios', pontos: 'beneficios', viagens: 'beneficios' };
-  const TITULO = { inicio: 'Início', mes: 'Mês', patrimonio: 'Patrimônio e futuro', beneficios: 'Benefícios', perfil: 'Perfil', painel: 'Painel' };
-  const btnMenu = $('btn-menu');
-  const navAbas = $('abas');
-  const fundoMenu = $('fundo-menu');
-  const tituloAba = $('titulo-aba');
-  let usuario = null;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+  const cfg = JSON.parse($('#app-config').textContent);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-  function toggleGrupo(btn) {
-    const id = btn.dataset.grupo;
-    if (!id) return;
-    const grupo = $(`grupo-${id}`);
-    const aberto = !grupo.hidden;
-    grupo.hidden = aberto;
-    btn.setAttribute('aria-expanded', String(!aberto));
+  // ---------- dados ----------
+  let db;
+  try { db = JSON.parse(localStorage.getItem(cfg.key) || 'null'); } catch (e) { db = null; }
+  if (!db || typeof db !== 'object') {
+    db = {};
+    cfg.entities.forEach(e => { db[e.key] = (e.sample || []).map(r => Object.assign({ id: uid(), criado: Date.now() }, r)); });
+  }
+  cfg.entities.forEach(e => { if (!Array.isArray(db[e.key])) db[e.key] = []; });
+  const save = () => { try { localStorage.setItem(cfg.key, JSON.stringify(db)); } catch (e) { toast('Não foi possível salvar neste navegador'); } };
+
+  const num = v => { const n = parseFloat(String(v).replace(/[^0-9,.-]/g, '').replace(/\.(?=.*[.,])/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+  function show(f, v) {
+    if (v === '' || v == null) return '<span class="muted">—</span>';
+    if (f.type === 'money') return money.format(num(v));
+    if (f.type === 'date') { const d = new Date(v + 'T00:00'); return isNaN(d) ? esc(v) : d.toLocaleDateString('pt-BR'); }
+    if (f.type === 'select') return '<span class="badge">' + esc(v) + '</span>';
+    return esc(v);
   }
 
-  function mostrarErro(msg) {
-    const el = $('erro');
-    el.textContent = msg;
-    el.hidden = !msg;
-    if (msg) setTimeout(() => { if (el.textContent === msg) el.hidden = true; }, 8000);
-  }
+  // ---------- interface ----------
+  const toastEl = $('#toast');
+  let toastT;
+  function toast(msg) { toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600); }
 
-  // opts.silencioso: chamada opcional (gráfico, cotação, score) não mostra a faixa vermelha de erro.
-  const LEITURA_IMG = /^ler_print$|_ler$/;
-  async function api(acao, dados, opts) {
-    const avisar = (m) => { if (!(opts && opts.silencioso)) mostrarErro(m); };
-    if (!usuario) { mostrarErro('Entre com sua conta.'); throw new Error('sem login'); }
-    let r;
-    // Nada pode ficar esperando para sempre: LER imagem (holerite, print, PDF) tem até 3 min, o resto até 25 s.
-    // 17/11: só ler_print tinha 3 min; salario_ler e os *_print_ler desistiam em 25 s e o holerite nunca era lido.
-    const limite = LEITURA_IMG.test(String(acao)) ? 180000 : 25000;
-    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const relogio = setTimeout(() => { if (ctrl) ctrl.abort(); }, limite);
-    try {
-      const token = await Promise.race([usuario.getIdToken(), new Promise((_, n) => setTimeout(() => n(new Error('login demorou')), 15000))]);
-      r = await fetch('/api/prumo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify(Object.assign({}, dados || {}, { acao })),
-        signal: ctrl ? ctrl.signal : undefined,
-      });
-    } catch (e) {
-      const msg = (ctrl && ctrl.signal.aborted) ? 'O servidor demorou para responder. Tente de novo.' : 'Sem internet agora. Tente de novo quando a conexão voltar.';
-      avisar(msg);
-      const err = new Error(msg); err.status = 0; err.mostrar = true; throw err;
-    } finally { clearTimeout(relogio); }
-    let j = {};
-    try { j = await r.json(); } catch { /* resposta vazia */ }
-    if (!r.ok) {
-      const msg = j.error || 'Algo deu errado. Tente de novo.';
-      avisar(msg);
-      const e = new Error(msg); e.status = r.status; e.dados = j; throw e;
-    }
-    return j;
-  }
+  const sidebar = $('#sidebar'), menuBtn = $('.menu-btn'), backdrop = $('.backdrop');
+  function menu(open) { sidebar.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', String(open)); backdrop.hidden = !open; }
+  menuBtn.addEventListener('click', () => menu(!sidebar.classList.contains('open')));
+  backdrop.addEventListener('click', () => menu(false));
 
-  let abrindo = 0;
-  const carregados = {};
-  function carregarScript(nome) {
-    if (carregados[nome]) return carregados[nome];
-    if (window.MB && window.MB.telas && typeof window.MB.telas[nome] === 'function') {
-      return Promise.resolve(true);
-    }
-    carregados[nome] = new Promise((ok) => {
-      const s = document.createElement('script');
-      s.src = '/prumo/' + nome + '.js';
-      s.onload = () => ok(true);
-      s.onerror = () => { delete carregados[nome]; ok(false); };
-      document.body.appendChild(s);
-    });
-    return carregados[nome];
-  }
-
-  function criarDadosExemplo() {
-    const lista = [];
-    const agora = new Date();
-    const ano = agora.getFullYear();
-    const mes = agora.getMonth() + 1;
-    for (let p = 13; p >= 0; p -= 1) {
-      const idx = (mes - 1) - p;
-      const a = ano + Math.floor(idx / 12);
-      const m = ((idx % 12) + 12) % 12 + 1;
-      const mm = String(m).padStart(2, '0');
-      lista.push({ data: `${a}-${mm}-05`, valor: 6500, tipo: 'entrada', categoria: 'Salário' });
-      lista.push({ data: `${a}-${mm}-10`, valor: 350, tipo: 'entrada', categoria: 'Rendimentos' });
-      lista.push({ data: `${a}-${mm}-06`, valor: 1800, tipo: 'saida', categoria: 'Moradia' });
-      lista.push({ data: `${a}-${mm}-12`, valor: 1200, tipo: 'saida', categoria: 'Alimentação', cartao: 'Nubank' });
-      lista.push({ data: `${a}-${mm}-15`, valor: 450, tipo: 'saida', categoria: 'Transporte', cartao: 'Itaú' });
-      lista.push({ data: `${a}-${mm}-18`, valor: 300, tipo: 'saida', categoria: 'Lazer', cartao: 'Nubank' });
-      lista.push({ data: `${a}-${mm}-22`, valor: 250, tipo: 'saida', categoria: 'Saúde' });
-    }
-    return lista;
-  }
-
-  function obterPainelExec() {
-    return (typeof window !== 'undefined' && window.MB && window.MB.painelExec)
-      || (typeof require === 'function' ? (() => { try { return require('./painel-exec.js'); } catch { return null; } })() : null);
-  }
-
-  function renderPainel(transacoes, filtros, container) {
-    const exec = obterPainelExec();
-    const el = container || (typeof document !== 'undefined' ? document.createElement('div') : null);
-    if (!exec || !el) return el;
-    const f = Object.assign({}, exec.getFiltrosPadrao(), filtros || {});
-    const txs = Array.isArray(transacoes) ? transacoes : [];
-    const filtradas = exec.filtrarTransacoes(txs, f);
-    const totais = exec.calcularTotais(filtradas);
-    const insuficiente = exec.verificarDadosInsuficientes(txs);
-
-    const fmtMoeda = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const corStatus = (s) => (s === 'vermelho' ? '#ef4444' : s === 'amarelo' ? '#f59e0b' : '#10b981');
-    const iconeStatus = (s) => (s === 'vermelho' ? '🔴' : s === 'amarelo' ? '🟡' : '🟢');
-
-    const patrimonio = txs.reduce((acc, t) => acc + (t && t.tipo === 'entrada' ? Number(t.valor) || 0 : -(Number(t && t.valor) || 0)), 0);
-    const faturaCartoes = filtradas.filter((t) => t && t.tipo === 'saida' && t.cartao).reduce((acc, t) => acc + (Number(t.valor) || 0), 0);
-
-    let html = '';
-    // Cards no topo
-    html += '<div class="painel-cards">'
-      + `<div class="painel-card"><div>Entradas</div><strong style="color:#10b981">${fmtMoeda(totais.entradas)}</strong></div>`
-      + `<div class="painel-card"><div>Saídas</div><strong style="color:#ef4444">${fmtMoeda(totais.saidas)}</strong></div>`
-      + `<div class="painel-card"><div>Saldo</div><strong>${fmtMoeda(totais.saldo)}</strong></div>`
-      + `<div class="painel-card"><div>% Poupada</div><strong>${totais.pctPoupada}%</strong></div>`
-      + `<div class="painel-card"><div>Patrimônio</div><strong>${fmtMoeda(patrimonio)}</strong></div>`
-      + `<div class="painel-card"><div>Fatura Cartões</div><strong>${fmtMoeda(faturaCartoes)}</strong></div>`
-      + '</div>';
-
-    if (insuficiente) {
-      html += '<div class="faixa aviso" style="margin:16px 0;padding:12px;background:#fef3c7;color:#92400e;border-radius:8px">Dados insuficientes para gerar análises completas</div>';
-      el.innerHTML = html;
-      return el;
-    }
-
-    const evolucao = exec.calcularEvolucao12Meses(txs, f.ano, f.mes);
-    const ranking = exec.calcularRankingCategorias(filtradas, 10);
-    const comp = exec.calcularComparativo(txs, f.ano, f.mes);
-    const semafors = exec.calcularSemafors(totais, ranking.map((r) => ({ categoria: r.categoria, total: r.total, media: r.total })), []);
-    const insights = exec.gerarInsights(totais, evolucao, ranking, comp, semafors);
-
-    // Semáforos visuais
-    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Semáforos</h4>'
-      + '<div style="display:flex;gap:12px;flex-wrap:wrap">'
-      + `<span>${iconeStatus(semafors.saldo)} Saldo (${semafors.saldo})</span>`
-      + `<span>${iconeStatus(semafors.pctPoupada)} % Poupada (${semafors.pctPoupada})</span>`
-      + '</div>';
-    const alertados = (semafors.categorias || []).filter((c) => c.status !== 'verde');
-    if (alertados.length) {
-      html += '<div style="margin-top:8px;font-size:12px">Categorias sob atenção: '
-        + alertados.map((a) => `<span style="color:${corStatus(a.status)}">${a.categoria} (${a.status})</span>`).join(', ')
-        + '</div>';
-    }
-    html += '</div>';
-
-    // Evolução 12 Meses
-    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Evolução 12 Meses</h4><div class="painel-tabela-wrap"><table class="painel-tabela"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Saldo</th></tr></thead><tbody>'
-      + evolucao.map((e) => `<tr><td>${e.mesNome}</td><td>${fmtMoeda(e.entradas)}</td><td>${fmtMoeda(e.saidas)}</td><td>${fmtMoeda(e.saldo)}</td></tr>`).join('')
-      + '</tbody></table></div></div>';
-
-    // Ranking Top 10 Categorias
-    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Top 10 Categorias</h4><div style="display:flex;flex-direction:column;gap:8px">'
-      + ranking.map((r) => `<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${r.categoria}</span><span>${fmtMoeda(r.total)} (${r.pctDoTotal}%)</span></div><div style="background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden"><div style="background:#3b82f6;height:100%;width:${Math.min(100, r.pctDoTotal)}%"></div></div></div>`).join('')
-      + '</div></div>';
-
-    // Comparativo
-    html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Comparativo</h4><div class="painel-tabela-wrap"><table class="painel-tabela"><thead><tr><th>Métrica</th><th>Atual</th><th>Mês Anterior</th><th>Ano Passado</th></tr></thead><tbody>'
-      + `<tr><td>Entradas</td><td>${fmtMoeda(comp.atual.entradas)}</td><td>${fmtMoeda(comp.anterior.entradas)}</td><td>${fmtMoeda(comp.mesmoMesAnoPassado.entradas)}</td></tr>`
-      + `<tr><td>Saídas</td><td>${fmtMoeda(comp.atual.saidas)}</td><td>${fmtMoeda(comp.anterior.saidas)}</td><td>${fmtMoeda(comp.mesmoMesAnoPassado.saidas)}</td></tr>`
-      + `<tr><td>Saldo</td><td>${fmtMoeda(comp.atual.saldo)}</td><td>${fmtMoeda(comp.anterior.saldo)}</td><td>${fmtMoeda(comp.mesmoMesAnoPassado.saldo)}</td></tr>`
-      + '</tbody></table></div></div>';
-
-    // Insights em 4 caixas
-    html += '<div class="painel-insights-grid">'
-      + `<div class="painel-card"><h4 style="margin:0 0 6px">📌 Conclusões</h4><ul style="margin:0;padding-left:16px;font-size:13px">${insights.conclusoes.map((c) => `<li>${c}</li>`).join('')}</ul></div>`
-      + `<div class="painel-card"><h4 style="margin:0 0 6px">⚠️ Riscos</h4><ul style="margin:0;padding-left:16px;font-size:13px">${insights.riscos.map((r) => `<li>${r}</li>`).join('')}</ul></div>`
-      + `<div class="painel-card"><h4 style="margin:0 0 6px">💡 Oportunidades</h4><ul style="margin:0;padding-left:16px;font-size:13px">${insights.oportunidades.map((o) => `<li>${o}</li>`).join('')}</ul></div>`
-      + `<div class="painel-card"><h4 style="margin:0 0 6px">🎯 Recomendações</h4><ul style="margin:0;padding-left:16px;font-size:13px">${insights.recomendacoes.map((rc) => `<li>${rc}</li>`).join('')}</ul></div>`
-      + '</div>';
-
-    el.innerHTML = html;
-    return el;
-  }
-
-  async function telaPainel(alvo) {
-    if (!obterPainelExec()) await carregarScript('painel-exec');
-    const exec = obterPainelExec();
-    let transacoes = [];
-    try {
-      const res = await MB.api('extrato', {}, { silencioso: true });
-      if (res && Array.isArray(res.lancamentos) && res.lancamentos.length) {
-        transacoes = res.lancamentos;
-      }
-    } catch { /* dados de exemplo como fallback */ }
-    if (!transacoes.length) transacoes = criarDadosExemplo();
-
-    const filtros = exec ? exec.getFiltrosPadrao() : { ano: new Date().getFullYear(), mes: new Date().getMonth() + 1 };
-
-    const anos = [...new Set(transacoes.map((t) => {
-      const d = String(t && t.data ? t.data : '');
-      return d.slice(0, 4);
-    }).filter((a) => /^\d{4}$/.test(a)))].sort().reverse();
-    if (!anos.includes(String(filtros.ano))) anos.unshift(String(filtros.ano));
-
-    const cats = [...new Set(transacoes.map((t) => t && t.categoria).filter(Boolean))].sort();
-    const carts = [...new Set(transacoes.map((t) => t && t.cartao).filter(Boolean))].sort();
-    const MESES_LABEL = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-
-    alvo.innerHTML = '<style>'
-      + '.painel-wrap{max-width:100%;box-sizing:border-box}'
-      + '.painel-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}'
-      + '.painel-filtros select{flex:1 1 120px;padding:8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font-size:14px}'
-      + '.painel-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}'
-      + '.painel-card{padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;box-sizing:border-box}'
-      + '.painel-tabela-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}'
-      + '.painel-tabela{width:100%;border-collapse:collapse;font-size:13px;min-width:320px}'
-      + '.painel-tabela th,.painel-tabela td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e8f0}'
-      + '.painel-insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:16px}'
-      + '@media(max-width:600px){.painel-cards{grid-template-columns:1fr}.painel-insights-grid{grid-template-columns:1fr}}'
-      + '</style>'
-      + '<div class="painel-wrap">'
-      + '<div class="painel-filtros">'
-      + `<select id="pn-filtro-ano">${anos.map((a) => `<option value="${a}" ${Number(a) === filtros.ano ? 'selected' : ''}>${a}</option>`).join('')}</select>`
-      + `<select id="pn-filtro-mes">${MESES_LABEL.map((m, i) => `<option value="${i + 1}" ${i + 1 === filtros.mes ? 'selected' : ''}>${m}</option>`).join('')}</select>`
-      + `<select id="pn-filtro-cat"><option value="">Todas as categorias</option>${cats.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>`
-      + `<select id="pn-filtro-cartao"><option value="">Todos os cartões</option>${carts.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>`
-      + '</div>'
-      + '<div id="pn-conteudo"></div>'
-      + '</div>';
-
-    const conteiner = alvo.querySelector('#pn-conteudo');
-    const atualizar = () => {
-      const sAno = alvo.querySelector('#pn-filtro-ano');
-      const sMes = alvo.querySelector('#pn-filtro-mes');
-      const sCat = alvo.querySelector('#pn-filtro-cat');
-      const sCart = alvo.querySelector('#pn-filtro-cartao');
-      filtros.ano = sAno && sAno.value ? Number(sAno.value) : null;
-      filtros.mes = sMes && sMes.value ? Number(sMes.value) : null;
-      filtros.categoria = (sCat && sCat.value) || null;
-      filtros.cartao = (sCart && sCart.value) || null;
-      renderPainel(transacoes, filtros, conteiner);
-    };
-
-    alvo.querySelectorAll('.painel-filtros select').forEach((sel) => { sel.onchange = atualizar; });
-    renderPainel(transacoes, filtros, conteiner);
-  }
-
-  window.MB = window.MB || {};
-  window.MB.telas = window.MB.telas || {};
-  window.MB.telas.painel = telaPainel;
-  window.MB.renderPainel = renderPainel;
-
-  // Dono 19/11 ("simplifique"): o botão único "Mandar documento" do Início deixa o arquivo aqui e abre a aba certa;
-  // a aba pega o arquivo uma vez só (pegarPendente) e já começa a ler. Expira em 2 minutos.
-  let pendente = null;
-  MB.deixarPendente = (aba, modo, arquivos) => { pendente = { aba, modo, arquivos: [...arquivos], em: Date.now() }; };
-  MB.pegarPendente = (aba) => { const p = pendente; if (!p || p.aba !== aba || Date.now() - p.em > 120000) return null; pendente = null; return p; };
-
-  // Entrega o documento do botão único ao leitor da aba (o mesmo que a pessoa usaria tocando no botão de lá).
-  const LEITOR = { holerite: '#sal-arq', ponto: '#sal-arq', fatura: '#ca-fat-arq', doc: '#kf-arq', fgts: '#apo-fgts-arq', cnis: '#apo-arq', score: '#score-arq', milhas: '#pp-arq', divida: '#dv-ler-arq', conta: '#ct-ler-arq' };
-  function entregarPendente(nome, alvo) {
-    const p = MB.pegarPendente(nome);
-    if (!p) return;
-    let n = 0;
-    const tentar = () => { // o card do score, por exemplo, aparece um pouco depois da aba
-      const inp = alvo.querySelector(LEITOR[p.modo] || '#kf-arq');
-      if (inp && typeof inp.onchange === 'function') { inp.onchange({ target: { files: p.arquivos }, modo: p.modo }); return; }
-      if (++n < 25) setTimeout(tentar, 300);
-    };
-    tentar();
-  }
-
-  // Dono 19/11: "nenhuma tela tem voltar; o voltar do celular fecha o app". Cada tela entra no histórico do navegador:
-  // o voltar do celular (e o botão ← no topo) volta para a tela anterior; janelas abertas fecham primeiro.
-  const PRINCIPAIS = ['inicio', 'mes', 'patrimonio', 'beneficios'];
-  function marcarHistorico(nome, opts) {
-    if (opts && opts.historico) return;
-    try { const st = history.state; if (!st || st.aba !== nome) history.pushState({ aba: nome }, '', location.pathname + location.search); } catch { /* sem histórico */ }
-  }
-  function abertoPorCima() {
-    const f = document.querySelector('.kl-fundo'); if (f) { f.remove(); return true; }
-    const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; }
-    return false;
-  }
-  if (typeof window.addEventListener === 'function') window.addEventListener('popstate', (e) => {
-    if (abertoPorCima()) { try { history.pushState({ aba: atual }, '', location.pathname + location.search); } catch { /* segue */ } return; }
-    const nome = (e.state && e.state.aba) || 'inicio';
-    abrirAba(nome, { historico: true });
+  $('#theme').addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('nexia-theme', dark ? 'dark' : 'light'); } catch (e) {}
+    drawChart();
   });
-  let atual = 'inicio';
-  async function abrirAba(nome, opts) {
-    if (!ABAS.includes(nome)) nome = 'carteira';
-    marcarHistorico(nome, opts);
-    atual = nome;
-    const bv = $('voltar'); if (bv) bv.hidden = PRINCIPAIS.includes(nome);
-    document.querySelectorAll('#abas button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.aba === nome)));
-    const btn = document.querySelector(`#abas button[data-aba="${nome}"]`);
-    tituloAba.textContent = TITULO[nome] || (btn && btn.textContent ? btn.textContent.trim() : '');
-    document.querySelectorAll('#barra button[data-ir]').forEach((b) => { if (b.dataset.ir === (CASA[nome] || '')) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    window.scrollTo(0, 0);
-    try { localStorage.setItem('prumo-aba', nome); } catch { /* sem armazenamento */ }
-    const grupo = btn && btn.closest('.grupo');
-    if (grupo) {
-      grupo.hidden = false;
-      const t = grupo.previousElementSibling;
-      if (t && t.hasAttribute('data-mais')) document.body.classList.add('ver-tudo');
-      if (t && t.classList.contains('titulo-grupo')) t.setAttribute('aria-expanded', 'true');
-    }
-    fecharMenu();
-    if (MB.prepararAviso && nome !== 'inicio' && nome !== 'mes') MB.prepararAviso(); // guarda o "antes" para o aviso do que mudou
-    const el = $('conteudo');
-    const vez = ++abrindo;
-    el.innerHTML = '<p class="em-breve">Carregando…</p>';
-    const ok = await carregarScript(nome);
-    if (vez !== abrindo) return; // a pessoa já tocou em outra aba
-    const tela = window.MB.telas[nome];
-    if (!ok || typeof tela !== 'function') { el.innerHTML = '<p class="em-breve">Não consegui carregar esta aba. Feche e abra o app.</p>'; return; }
-    // Cada abertura desenha num quadro próprio: uma aba antiga que termina tarde não apaga a aba nova.
-    const alvo = document.createElement('div');
-    el.appendChild(alvo);
-    try {
-      // Mantém o "Carregando…" visível até a aba desenhar; no máximo 30 s.
-      await Promise.race([tela(alvo), new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('A aba demorou demais para abrir.'), { mostrar: true })), 30000))]);
-      if (vez !== abrindo) return;
-      if (!alvo.textContent.trim() && !alvo.querySelector('img,svg,canvas,input,button')) throw Object.assign(new Error('A aba abriu vazia.'), { mostrar: true });
-      const aviso = el.querySelector(':scope > .em-breve'); if (aviso) aviso.remove();
-      entregarPendente(nome, alvo);
-    } catch (e) {
-      if (vez !== abrindo) return;
-      // Nunca deixa a aba em branco: mostra o motivo e um botão para tentar de novo.
-      const msg = (e && e.message && (e.status || e.mostrar)) ? e.message : 'Não consegui abrir esta aba agora.';
-      el.innerHTML = '<div class="faixa erro" style="margin:0 0 12px"></div><button class="btn" type="button">Tentar de novo</button>';
-      el.querySelector('.faixa').textContent = msg;
-      el.querySelector('button').onclick = () => abrirAba(nome);
+
+  // ---------- rotas ----------
+  let current = null, sort = { key: null, dir: 1 }, editing = null;
+  const search = $('#search');
+  function route() {
+    const r = (location.hash.replace(/^#\/?/, '') || 'painel');
+    current = cfg.entities.find(e => e.key === r) || null;
+    $$('.sidebar__nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.route === (current ? current.key : 'painel')));
+    $$('.sidebar__nav a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
+    $('#view-painel').hidden = !!current;
+    $('#view-entity').hidden = !current;
+    search.value = '';
+    sort = { key: null, dir: 1 };
+    menu(false);
+    if (current) {
+      $('#view-title').textContent = current.label;
+      $('#view-sub').textContent = 'Cadastre, edite e acompanhe ' + current.label.toLowerCase();
+      $('#add-label').textContent = 'Adicionar ' + current.singular.toLowerCase();
+      renderTable();
+    } else {
+      $('#view-title').textContent = 'Painel';
+      $('#view-sub').textContent = cfg.name + ' — visão geral';
+      renderDashboard();
     }
   }
+  window.addEventListener('hashchange', route);
+  search.addEventListener('input', () => (current ? renderTable() : null));
 
-  async function verAvisos() {
-    try {
-      const r = await api('avisos');
-      const lista = (r && r.avisos) || [];
-      const el = $('aviso');
-      if (!lista.length) { el.hidden = true; return; }
-      el.textContent = lista.map((a) => (a.tipo === 'pontos'
-        ? `✈️ ${a.saldo.toLocaleString('pt-BR')} pontos da ${a.programa} vencem em ${a.dias} dia(s).`
-        : `🛒 Lembrete: na lista "${a.nome}" ainda faltam ${a.faltam} item(ns).`)).join(' ');
-      el.hidden = false;
-    } catch { /* aviso é opcional */ }
+  // ---------- tabela ----------
+  function rows() {
+    const q = search.value.trim().toLowerCase();
+    let list = db[current.key].slice();
+    if (q) list = list.filter(r => current.fields.some(f => String(r[f.key] || '').toLowerCase().includes(q)));
+    if (sort.key) {
+      const f = current.fields.find(x => x.key === sort.key);
+      list.sort((a, b) => {
+        const va = a[sort.key] || '', vb = b[sort.key] || '';
+        const c = f && (f.type === 'number' || f.type === 'money') ? num(va) - num(vb) : String(va).localeCompare(String(vb), 'pt-BR', { numeric: true });
+        return c * sort.dir;
+      });
+    } else list.sort((a, b) => (b.criado || 0) - (a.criado || 0));
+    return list;
   }
-
-  function fecharMenu() {
-    navAbas.classList.remove('aberto');
-    if (btnMenu) btnMenu.setAttribute('aria-expanded', 'false');
-    if (fundoMenu) fundoMenu.hidden = true;
+  function renderTable() {
+    const cols = current.fields.filter(f => f.type !== 'textarea').slice(0, 6);
+    $('#thead').innerHTML = '<tr>' + cols.map(f => '<th scope="col"' + (sort.key === f.key ? ' aria-sort="' + (sort.dir > 0 ? 'ascending' : 'descending') + '"' : '') + '><button type="button" data-sort="' + f.key + '">' + esc(f.label) + '</button></th>').join('') + '<th scope="col" class="actions"><span class="sr-only">Ações</span></th></tr>';
+    const list = rows();
+    $('#tbody').innerHTML = list.map(r => '<tr>' + cols.map(f => '<td data-label="' + esc(f.label) + '">' + show(f, r[f.key]) + '</td>').join('') +
+      '<td class="actions"><button class="icon-btn" type="button" data-edit="' + r.id + '" aria-label="Editar"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="icon-btn" type="button" data-del="' + r.id + '" aria-label="Excluir"><svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button></td></tr>').join('');
+    $('#empty').hidden = list.length > 0;
+    const total = db[current.key].length;
+    $('#count').textContent = (list.length === total ? total : list.length + ' de ' + total) + ' ' + (total === 1 ? current.singular.toLowerCase() : current.label.toLowerCase());
   }
-
-  function abrirMenu() {
-    navAbas.classList.add('aberto');
-    if (btnMenu) btnMenu.setAttribute('aria-expanded', 'true');
-    if (fundoMenu) fundoMenu.hidden = false;
-  }
-
-  function mostrar(logado) {
-    $('tela-entrar').hidden = logado;
-    $('tela-app').hidden = !logado;
-    $('abas').hidden = !logado;
-    $('sair').hidden = true; // "Sair" mora no Perfil (redesign)
-    if ($('barra')) $('barra').hidden = !logado;
-    if ($('avatar')) $('avatar').hidden = !logado;
-    if (!logado) $('aviso').hidden = true;
-    if (!logado) fecharMenu();
-  }
-
-  // Junta no MB que já existe (cache-api.js e outros scripts carregados antes guardam funções nele).
-  window.MB = Object.assign(window.MB || {}, { api, usuario: () => usuario, telas: window.MB && window.MB.telas ? window.MB.telas : {}, abrirAba, mostrarErro });
-  MB.abrirLancar = async () => { const ok = MB.lancar || await carregarScript('lancar'); if (ok && MB.lancar) MB.lancar.abrir(); else mostrarErro('Não consegui abrir o Lançar. Feche e abra o app.'); };
-
-  // Mostra o motivo real do erro de login (código do Firebase) para ficar fácil de corrigir.
-  function msgLogin(e) {
-    const c = (e && e.code) || 'desconhecido';
-    if (c === 'auth/unauthorized-domain') return `Este endereço (${location.hostname}) ainda não está liberado no Firebase. (${c})`;
-    if (c === 'auth/web-storage-unsupported' || c === 'auth/operation-not-supported-in-this-environment') return `Abra o link direto no Chrome (não dentro de outro app) e tente de novo. (${c})`;
-    if (c === 'auth/network-request-failed') return `Sem internet agora. Tente de novo. (${c})`;
-    return `Não consegui entrar com o Google. Tente de novo. (${c})`;
-  }
-
-  async function iniciar() {
-    let cfg;
-    try {
-      const r = await fetch('/api/firebase-config');
-      cfg = await r.json();
-      if (!r.ok || !cfg.apiKey) throw new Error('sem config');
-    } catch {
-      mostrar(false);
-      mostrarErro('Não consegui conectar agora. Feche e abra o app de novo.');
-      return;
+  $('#thead').addEventListener('click', e => {
+    const b = e.target.closest('[data-sort]');
+    if (!b) return;
+    sort = sort.key === b.dataset.sort ? { key: b.dataset.sort, dir: -sort.dir } : { key: b.dataset.sort, dir: 1 };
+    renderTable();
+  });
+  $('#tbody').addEventListener('click', e => {
+    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+    if (ed) openForm(db[current.key].find(r => r.id === ed.dataset.edit));
+    if (del && confirm('Excluir este registro? Essa ação não pode ser desfeita.')) {
+      db[current.key] = db[current.key].filter(r => r.id !== del.dataset.del);
+      save(); renderTable(); toast('Registro excluído');
     }
-    if (!firebase.apps.length) firebase.initializeApp(cfg);
-    const auth = firebase.auth();
-    $('entrar').onclick = async () => {
-      mostrarErro('');
-      try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
-      catch (e) {
-        if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
-          await auth.signInWithRedirect(new firebase.auth.GoogleAuthProvider());
-        } else if (!(e && e.code === 'auth/popup-closed-by-user')) {
-          mostrarErro(msgLogin(e));
-        }
+  });
+  $('#export').addEventListener('click', () => {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = [current.fields.map(f => q(f.label)).join(';')].concat(rows().map(r => current.fields.map(f => q(r[f.key])).join(';'))).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = current.key + '.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // ---------- formulário ----------
+  const modal = $('#modal'), form = $('#form');
+  const inputType = { number: 'number', money: 'text', date: 'date', email: 'email', phone: 'tel', text: 'text' };
+  function openForm(rec) {
+    editing = rec || null;
+    $('#modal-title').textContent = (rec ? 'Editar ' : 'Adicionar ') + current.singular.toLowerCase();
+    $('#form-fields').innerHTML = current.fields.map(f => {
+      const v = rec ? rec[f.key] || '' : '';
+      const id = 'f-' + f.key, req = f.required ? ' required' : '';
+      let control;
+      if (f.type === 'select') control = '<select id="' + id + '" name="' + f.key + '"' + req + '><option value="">Selecione...</option>' + f.options.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+      else if (f.type === 'textarea') control = '<textarea id="' + id + '" name="' + f.key + '"' + req + '>' + esc(v) + '</textarea>';
+      else control = '<input id="' + id + '" name="' + f.key + '" type="' + (inputType[f.type] || 'text') + '"' + (f.type === 'money' ? ' inputmode="decimal" placeholder="0,00"' : '') + ' value="' + esc(v) + '"' + req + '>';
+      return '<div class="field' + (f.type === 'textarea' ? ' field--wide' : '') + '"><label for="' + id + '">' + esc(f.label) + (f.required ? ' *' : '') + '</label>' + control + '<span class="err" aria-live="polite"></span></div>';
+    }).join('');
+    modal.showModal();
+    const first = $('input, select, textarea', form);
+    if (first) first.focus();
+  }
+  $('#add').addEventListener('click', () => openForm(null));
+  $$('[data-close]', modal).forEach(b => b.addEventListener('click', () => modal.close()));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    let ok = true;
+    const rec = {};
+    current.fields.forEach(f => {
+      const el = form.elements[f.key], box = el.closest('.field'), v = el.value.trim();
+      let err = '';
+      if (f.required && !v) err = 'Campo obrigatório';
+      else if (v && f.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) err = 'E-mail inválido';
+      else if (v && f.type === 'phone' && v.replace(/\D/g, '').length < 10) err = 'Telefone com DDD';
+      else if (v && (f.type === 'number' || f.type === 'money') && isNaN(num(v))) err = 'Número inválido';
+      box.classList.toggle('invalid', !!err);
+      $('.err', box).textContent = err;
+      if (err && ok) { ok = false; el.focus(); }
+      rec[f.key] = v;
+    });
+    if (!ok) return;
+    if (editing) Object.assign(editing, rec);
+    else db[current.key].push(Object.assign({ id: uid(), criado: Date.now() }, rec));
+    save(); modal.close(); renderTable();
+    toast(editing ? 'Alterações salvas' : 'Cadastro salvo');
+  });
+
+  // ---------- painel ----------
+  let chart;
+  function renderDashboard() {
+    const kpis = cfg.entities.slice(0, 3).map((e, i) => ({ label: e.label, value: db[e.key].length, icon: i }));
+    const mf = cfg.entities.map(e => ({ e, f: e.fields.find(f => f.type === 'money') })).find(x => x.f);
+    if (mf) kpis.push({ label: mf.f.label + ' (total)', value: money.format(db[mf.e.key].reduce((s, r) => s + num(r[mf.f.key]), 0)), icon: 3 });
+    else kpis.push({ label: 'Cadastros na semana', value: cfg.entities.reduce((s, e) => s + db[e.key].filter(r => Date.now() - (r.criado || 0) < 6048e5).length, 0), icon: 3 });
+    const icons = ['<svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>', '<svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>', '<svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>', '<svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>'];
+    $('#kpis').innerHTML = kpis.map(k => '<div class="kpi"><span class="kpi__icon">' + icons[k.icon] + '</span><p class="kpi__label">' + esc(k.label) + '</p><p class="kpi__value" data-count="' + (typeof k.value === 'number' ? k.value : '') + '">' + esc(k.value) + '</p></div>').join('');
+    $$('[data-count]').forEach(el => {
+      const end = Number(el.dataset.count);
+      if (!el.dataset.count || !end) return;
+      const t0 = performance.now();
+      const step = t => { const p = Math.min((t - t0) / 700, 1); el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    const recent = [];
+    cfg.entities.forEach(e => db[e.key].forEach(r => recent.push({ e, r })));
+    recent.sort((a, b) => (b.r.criado || 0) - (a.r.criado || 0));
+    $('#recent').innerHTML = recent.slice(0, 6).map(({ e, r }) => {
+      const title = r[e.fields[0].key] || e.singular;
+      const sub = e.fields.slice(1, 3).map(f => r[f.key]).filter(Boolean).join(' · ');
+      const ini = String(title).split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+      return '<li><span class="av" aria-hidden="true">' + esc(ini) + '</span><div><strong>' + esc(title) + '</strong><small>' + esc(e.singular) + (sub ? ' · ' + esc(sub) : '') + '</small></div></li>';
+    }).join('') || '<li>Nenhum cadastro ainda.</li>';
+    drawChart();
+  }
+  function chartData() {
+    // Gráfico pelo campo que resume melhor (status, situação, tipo...); senão o primeiro de opções.
+    const pick = e => e.fields.find(x => x.type === 'select' && /status|situa|etapa|tipo|categoria|fase|prioridade/i.test(x.key + ' ' + x.label)) || e.fields.find(x => x.type === 'select');
+    for (const e of cfg.entities) {
+      const f = pick(e);
+      if (f && db[e.key].length) {
+        const labels = f.options.length ? f.options : Array.from(new Set(db[e.key].map(r => r[f.key]).filter(Boolean)));
+        return { title: e.label + ' por ' + f.label.toLowerCase(), labels, values: labels.map(l => db[e.key].filter(r => r[f.key] === l).length) };
       }
-    };
-    auth.getRedirectResult().catch((e) => mostrarErro(msgLogin(e)));
-    $('sair').onclick = () => auth.signOut();
-    MB.sair = () => auth.signOut();
-    // Barra de baixo: 4 telas e o "+ Lançar" (folha que sobe com foto, PDF, extrato e digitar).
-    document.querySelectorAll('#barra button[data-ir]').forEach((b) => { b.onclick = () => (b.dataset.ir === 'lancar' ? MB.abrirLancar() : abrirAba(b.dataset.ir)); });
-    if ($('avatar')) $('avatar').onclick = () => abrirAba('perfil');
-    if ($('voltar')) $('voltar').onclick = () => { if (history.state && history.state.aba && history.length > 1) history.back(); else abrirAba('inicio'); };
-    document.querySelectorAll('#abas button').forEach((b) => { b.onclick = () => abrirAba(b.dataset.aba); });
-    document.querySelectorAll('.titulo-grupo').forEach((b) => { b.onclick = () => toggleGrupo(b); });
-    // Menu curto (dono 19/11): "Mais telas" mostra o resto; fica lembrado neste aparelho.
-    const vm = document.getElementById('ver-mais');
-    const mostrarTudo = (sim) => { document.body.classList.toggle('ver-tudo', sim); if (vm) { vm.setAttribute('aria-expanded', String(sim)); vm.textContent = sim ? '➖ Menos telas' : '➕ Mais telas'; } };
-    let tudo = false; try { tudo = localStorage.getItem('kf-ver-tudo') === '1'; } catch { tudo = false; }
-    mostrarTudo(tudo);
-    if (vm) vm.onclick = () => { tudo = !tudo; mostrarTudo(tudo); try { localStorage.setItem('kf-ver-tudo', tudo ? '1' : '0'); } catch { /* sem guardar */ } };
-    if (btnMenu) btnMenu.onclick = () => { if (navAbas.classList.contains('aberto')) fecharMenu(); else abrirMenu(); };
-    if (fundoMenu) fundoMenu.onclick = fecharMenu;
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharMenu(); });
-    document.getElementById('fechar-menu').onclick = fecharMenu;
-    auth.onAuthStateChanged((u) => {
-      usuario = u;
-      const av = $('avatar');
-      if (av && u) { const ini = String(u.displayName || u.email || '?').trim().charAt(0).toUpperCase(); av.textContent = ini; if (u.photoURL) { const im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = u.photoURL; im.onerror = () => { av.textContent = ini; }; av.textContent = ''; av.appendChild(im); } }
-      if (window.MB.api && typeof window.MB.api.limpar === 'function') window.MB.api.limpar();
-      mostrar(!!u);
-      if (u) {
-        let ultima = 'inicio';
-        try { ultima = localStorage.getItem('prumo-aba') || 'inicio'; } catch { /* sem armazenamento */ }
-        // Aberto pelo "Compartilhar" do Android: pega os arquivos guardados pelo service worker e vai ao Salário.
-        const qtdComp = new URLSearchParams(location.search).get('compartilhado');
-        if (qtdComp !== null) {
-          try { history.replaceState(null, '', '/prumo/'); } catch { /* segue */ }
-          (async () => {
-            const arqs = [];
-            try {
-              const c = await caches.open('kf-compartilhado');
-              for (const k of await c.keys()) { const r = await c.match(k); const b = await r.blob(); if (b.size) arqs.push(new File([b], decodeURIComponent(r.headers.get('X-Nome') || 'arquivo'), { type: b.type || r.headers.get('Content-Type') || '' })); await c.delete(k); }
-            } catch { /* sem arquivos */ }
-            if (!arqs.length) { mostrarErro('O arquivo compartilhado chegou vazio. Tente de novo ou mande um print.'); return abrirAba(ultima); }
-            // Pergunta o que é e leva o arquivo à tela certa (a tela lê com o mesmo caminho do botão dela).
-            const DEST = [
-              ['holerite', 'Holerite / contracheque', 'orcamento'], ['ponto', 'Folha de ponto', 'orcamento'],
-              ['documento', 'Extrato, fatura, comprovante, nota, boleto', 'documentos', '#kf-arq', '#kf-ler'],
-              ['conta', 'Conta (luz, água, internet, aluguel...)', 'contas', '#ct-ler-arq'], ['cartao', 'Cartão de crédito', 'cartoes', '#ca-ler-arq'],
-              ['divida', 'Dívida / contrato / boleto de acordo', 'dividas', '#dv-ler-arq'], ['score', 'Score (Serasa, SPC, Boa Vista)', 'inicio', '#score-arq'],
-              ['milhas', 'Milhas / pontos', 'pontos', '#pp-arq'], ['cnis', 'CNIS (extrato do INSS)', 'aposentadoria', '#apo-arq'],
-            ];
-            const dlg = document.createElement('dialog');
-            dlg.innerHTML = '<h3 style="margin-top:0">' + (arqs.length === 1 ? 'Arquivo recebido' : arqs.length + ' arquivos recebidos') + '</h3><label>O que é?</label><select id="kf-dest">'
-              + DEST.map((d) => '<option value="' + d[0] + '">' + d[1] + '</option>').join('') + '</select><div class="linha" style="margin-top:16px"><button type="button" class="btn sec" id="kf-dest-nao">Cancelar</button><button type="button" class="btn" id="kf-dest-ok">Ler</button></div>';
-            document.body.appendChild(dlg); dlg.showModal();
-            dlg.querySelector('#kf-dest-nao').onclick = () => { dlg.close(); dlg.remove(); abrirAba(ultima); };
-            dlg.querySelector('#kf-dest-ok').onclick = async () => {
-              const d = DEST.find((x) => x[0] === dlg.querySelector('#kf-dest').value) || DEST[0];
-              dlg.close(); dlg.remove();
-              if (d[2] === 'orcamento') { MB.compartilhados = arqs; MB.compartilhadoTipo = d[0]; return abrirAba('orcamento'); }
-              await abrirAba(d[2]);
-              // Espera a tela desenhar o campo de arquivo (até 8 s) e entrega os arquivos a ele.
-              let inp = null;
-              for (let i = 0; i < 40 && !inp; i++) { inp = document.querySelector(d[3]); if (!inp) await new Promise((r) => setTimeout(r, 200)); }
-              if (!inp) return mostrarErro('Não achei onde ler este arquivo. Abra a tela e use o botão de print.');
-              try { const dt = new DataTransfer(); arqs.forEach((f) => dt.items.add(f)); inp.files = dt.files; } catch { return mostrarErro('Este celular não deixou passar o arquivo. Use o botão de print na tela.'); }
-              if (d[4]) { const bt = document.querySelector(d[4]); if (bt) bt.click(); } else inp.dispatchEvent(new Event('change'));
-            };
-          })();
-        } else {
-          // O app sempre tem o Início embaixo no histórico: voltar de qualquer tela chega nele; do Início, sai.
-          try { history.replaceState({ aba: 'inicio' }, '', location.pathname + location.search); } catch { /* segue */ }
-          abrirAba(ultima, ultima === 'inicio' ? { historico: true } : undefined);
-        }
-        // Redesign fase 7: os avisos (pontos vencendo etc.) agora ficam no "Atenção" do Início, no máximo 3; a faixa de cima saiu.
-        void verAvisos;
-      }
+    }
+    return { title: 'Cadastros por seção', labels: cfg.entities.map(e => e.label), values: cfg.entities.map(e => db[e.key].length) };
+  }
+  function drawChart() {
+    if (!window.Chart || current) return;
+    const d = chartData(), css = getComputedStyle(document.documentElement);
+    $('#chart-title').textContent = d.title;
+    const primary = css.getPropertyValue('--primary').trim(), accent = css.getPropertyValue('--accent').trim(), muted = css.getPropertyValue('--muted').trim(), line = css.getPropertyValue('--line').trim();
+    if (chart) chart.destroy();
+    chart = new window.Chart($('#chart'), {
+      type: 'bar',
+      data: { labels: d.labels, datasets: [{ data: d.values, backgroundColor: d.labels.map((_, i) => (i % 2 ? accent : primary)), borderRadius: 8, maxBarThickness: 48 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: muted }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: muted, precision: 0 }, grid: { color: line } } } },
     });
   }
+  window.addEventListener('load', drawChart);
 
-  // Redesign fase 3: depois de gravar qualquer coisa que mexe nos números, um aviso mostra o que mudou
-  // ("Pode gastar hoje: R$ X → R$ Y"). O "antes" é o último painel lido; as telas pegam um logo ao abrir.
-  const apiCache = MB.criarCacheApi(api);
-  const MUDA = new Set(['doc_confirmar', 'pagamento_salvar', 'cartao_salvar', 'conta_salvar', 'divida_salvar', 'gasto_salvar', 'orcamento_salvar', 'carteira_salvar', 'fgts_salvar', 'previsto_confirmar', 'previsto_adiar', 'lanc_editar', 'lanc_apagar', 'cadastro_apagar', 'desfazer', 'salario_config', 'ponto_salvar', 'invest_dividendo_salvar', 'pontos_salvar', 'score_salvar', 'conta_apagar', 'cartao_apagar', 'divida_apagar', 'pagamento_apagar', 'lote_apagar', 'vale_gasto', 'vale_salvar', 'fatura_gravar']);
-  let ultimoPainel = null; let avisoMudou = null;
-  const apiAviso = async (acao, dados, opts) => {
-    const r = await apiCache(acao, dados, opts);
-    if (acao === 'painel_resumo') ultimoPainel = r;
-    else if (MUDA.has(acao) && ultimoPainel && !(opts && opts.semAviso)) {
-      const antes = ultimoPainel; clearTimeout(avisoMudou);
-      avisoMudou = setTimeout(async () => { if (MB.lancar || await carregarScript('lancar')) MB.lancar.oQueMudou(antes); }, 400);
-    }
-    return r;
-  };
-  apiAviso.limpar = apiCache.limpar;
-  MB.painelAgora = () => ultimoPainel;
-  MB.prepararAviso = () => { if (!ultimoPainel) apiAviso('painel_resumo', {}, { silencioso: true }).catch(() => {}); };
-  window.MB.api = apiAviso;
-
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/prumo/sw.js', { scope: '/prumo/' }).catch(() => {});
-  iniciar();
+  route();
 })();
