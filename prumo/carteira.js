@@ -80,10 +80,14 @@ if (typeof window !== 'undefined') (function () {
     el.querySelectorAll('.item[data-id]').forEach((n) => { n.onclick = () => editar(itens.find((x) => x.id === n.dataset.id)); });
     const arq = el.querySelector('#arq');
     el.querySelector('#print').onclick = () => arq.click();
-    arq.onchange = async () => {
-      const files = [...arq.files].slice(0, MAX_PRINTS);
+    arq.onchange = async (ev) => {
+      // Vem do botão daqui, do Patrimônio, do + Lançar ou do Compartilhar do celular.
+      const todos = [...((ev && ev.target && ev.target.files) || arq.files || [])];
+      const imgs = todos.filter((f) => !f.type || /^image\//.test(f.type));
+      if (todos.length && !imgs.length) { MB.mostrarErro('Para investimentos, mande print ou foto da tela do app (PDF ainda não).'); return; }
+      const files = imgs.slice(0, MAX_PRINTS);
       if (!files.length) return;
-      if (arq.files.length > MAX_PRINTS) MB.mostrarErro(`Mandei só os ${MAX_PRINTS} primeiros prints.`);
+      if (imgs.length > MAX_PRINTS) MB.mostrarErro(`Mandei só os ${MAX_PRINTS} primeiros prints.`);
       // Vários prints de uma vez: vão em grupos de 5, com progresso na tela.
       const lidos = { itens: [], descartados: [], conferencia: [] };
       let falhas = 0;

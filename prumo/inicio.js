@@ -82,6 +82,7 @@
         </div>
       </section>
       <div class="ki-larga ki-atalhos"><button type="button" class="card" id="ki-falar">🎤<b>Falar</b><span>gasto, entrada, lista, conta</span></button><button type="button" class="card" id="ki-compras">🛒<b>Lista de compras</b><span>suas listas do mercado</span></button></div>
+      <button type="button" class="card ki-larga" id="ki-auto" style="margin:0;text-align:left;font:inherit;color:var(--texto);cursor:pointer;min-height:48px">🔄 <b>Automático</b> <span class="sub" id="ki-auto-txt">atualizando…</span></button>
       <div class="ki-kpis ki-larga">
         <button class="card" type="button" data-como="tenho"><div class="r">Tenho</div><div class="v">${val(k.tenho, '')}</div></button>
         <button class="card" type="button" data-como="recebi"><div class="r">Recebi</div><div class="v">${val(k.recebi, 'ki-in')}</div>${k.recebi_estimado ? '<div class="r" style="font-size:10px">com adiantamento estimado</div>' : ''}</button>
@@ -160,7 +161,19 @@
     }
 
     // Open Finance ligado: atualiza sozinho no máximo a cada 12 h, sem segurar a tela; se entrou algo, redesenha.
-    try { const ult = Number(localStorage.getItem('kf-pluggy-ult') || 0); if (localStorage.getItem('kf-pluggy') === '1' && Date.now() - ult > 12 * 3600000) { localStorage.setItem('kf-pluggy-ult', String(Date.now())); MB.api('pluggy_sincronizar', {}, { silencioso: true }).then((r) => { if (r && r.novos > 0 && document.body.contains(el)) MB.abrirAba('inicio'); }).catch(() => {}); } } catch { /* sem armazenamento */ }
+    // Dono 03/12: "Tudooo deve ser automaticamente". A rotina do dia (contas fixas, bancos, investimentos) roda sozinha
+    // ao abrir (o servidor faz 1x por dia; aqui no máximo a cada 3 h) e também às 6h pelo GitHub Actions.
+    const autoTxt = el.querySelector('#ki-auto-txt');
+    el.querySelector('#ki-auto').onclick = () => MB.abrirAba('automatico');
+    const mostrarAuto = (r) => { if (!autoTxt || !r) return; const n = (r.contas_fixas || []).length; const partes = [];
+      if (n) partes.push(`${n} conta(s) fixa(s) prevista(s)`); if (r.bancos && r.bancos.ok) partes.push(`${r.bancos.novos} do banco`); if (r.notificacoes_hoje) partes.push(`${r.notificacoes_hoje} por notificação`);
+      if (r.investimentos && r.investimentos.automatica) partes.push('investimentos pela cotação');
+      autoTxt.textContent = partes.length ? 'hoje: ' + partes.join(', ') : 'tudo em dia hoje'; };
+    let rodar = true; try { rodar = Date.now() - Number(localStorage.getItem('kf-auto-ult') || 0) > 3 * 3600000; if (rodar) localStorage.setItem('kf-auto-ult', String(Date.now())); } catch { /* sem armazenamento */ }
+    MB.api(rodar ? 'rotina_automatica' : 'automatico_status', {}, { silencioso: true }).then((r) => {
+      const res = rodar ? r : r && r.ultimo; mostrarAuto(res || {});
+      if (rodar && r && !r.ja_rodou_hoje && (((r.contas_fixas || []).length) || (r.bancos && r.bancos.novos > 0)) && document.body.contains(el)) MB.abrirAba('inicio');
+    }).catch(() => { if (autoTxt) autoTxt.textContent = 'toque para ver'; });
     // Raio-X (cadastro aos poucos) carrega à parte e não segura a tela.
     if (!MB.raiox) { const s = document.createElement('script'); s.src = '/prumo/raiox.js'; s.onerror = () => {}; document.body.appendChild(s); }
   };

@@ -621,6 +621,19 @@ exports.handler = async (event) => {
     return responder(event, ok ? 200 : 503, { ok, ticker: 'MXRF11', preco: c.preco, fonte: c.fonte, data_hora: c.data_hora, erro: c.erro || null, cdi_dia_pct: ind.cdi_dia_pct || null, selic_ano_pct: ind.selic_ano_pct || null });
   }
   if (method !== 'POST') return responder(event, 405, { error: 'Use POST.' });
+  // Dono 03/12: notificação do banco entra sozinha. MacroDroid (Android) manda o texto para /api/prumo?captura=<código>.
+  // Sem login: o código secreto é a chave (só o hash fica no banco); só grava lançamento desta pessoa, marcado "conferir".
+  const qs = event.queryStringParameters || {};
+  if (qs.captura) {
+    const aut = require('./prumo-lib/automatico');
+    const uid = await aut.donoDoCodigo(deps.db(), qs.captura);
+    if (!uid) return responder(event, 401, { error: 'Link de captura inválido. Gere outro no app.' });
+    if (!dentroDoLimite(uid)) return responder(event, 429, { error: 'Muitos pedidos seguidos.' });
+    let texto = String(event.body || '');
+    try { const j = JSON.parse(texto); if (j && typeof j === 'object') texto = [j.titulo, j.texto, j.title, j.text].filter(Boolean).join(' '); } catch { /* texto puro */ }
+    try { const [st, corpo] = await agir(uid, { acao: 'captura_notificacao', texto: texto.slice(0, 600) }); return responder(event, st, corpo); }
+    catch (e) { console.error('[prumo] captura', e && e.code); return responder(event, 500, { error: 'Algo deu errado.' }); }
+  }
   const auth = await verifyBearerToken(event);
   if (!auth || !auth.ok) return responder(event, 401, { error: 'Entre com sua conta.' });
   if (!dentroDoLimite(auth.uid)) return responder(event, 429, { error: 'Muitos pedidos seguidos. Aguarde um instante.' });

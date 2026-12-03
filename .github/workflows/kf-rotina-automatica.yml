@@ -1,0 +1,35 @@
+# Kernex Finance (dono 03/12: "Tudooo deve ser automaticamente"): rotina do dia às 06:10 de Brasília.
+# Contas fixas do mês, bancos (Meu Pluggy, se ligado) e investimentos pela cotação, para cada pessoa.
+name: Finance - rotina automática
+
+on:
+  schedule:
+    - cron: '10 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kf-rotina-automatica
+  cancel-in-progress: false
+
+jobs:
+  rotina:
+    name: Atualizar tudo sozinho
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '20'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Rodar a rotina
+        env:
+          FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          PLUGGY_CLIENT_ID: ${{ secrets.PLUGGY_CLIENT_ID }}
+          PLUGGY_CLIENT_SECRET: ${{ secrets.PLUGGY_CLIENT_SECRET }}
+        run: node scripts/kernex-finance-rotina-diaria.js

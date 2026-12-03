@@ -7,6 +7,18 @@
   const script = (chave, src) => MB[chave] ? Promise.resolve(MB[chave]) : new Promise((ok) => { const s = document.createElement('script'); s.src = src; s.onload = () => ok(MB[chave]); s.onerror = () => ok(null); document.body.appendChild(s); });
   const ABA = { conta: 'contas', renda_fixa: 'investimentos', acoes_fiis: 'carteira', previdencia: 'investimentos', cripto: 'carteira', fgts: 'aposentadoria', outro: 'investimentos' };
   const barra = (pct, cor) => `<div class="barra" style="height:8px;margin-top:6px"><i style="width:${Math.max(0, Math.min(100, pct))}%;background:${cor || '#2F6BFF'}"></i></div>`;
+  // Dono 03/12: dizer quando e como os valores foram atualizados (sem status falso: só "sozinho" se houve cotação de verdade).
+  const hora = (iso) => { try { return new Date(iso).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+  function auto(a) {
+    if (!a) return '<div class="sub" id="kp-auto" style="margin-top:6px">Mande os prints da corretora ou do banco: eu leio, você confere e daí em diante os valores andam sozinhos pela cotação.</div>';
+    const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+    const linhas = [];
+    if (a.automatica) linhas.push(`🔄 Atualizado sozinho às ${hora(a.em)} pela cotação da bolsa e pelo CDI (${a.itens_automaticos} de ${a.itens} investimentos).${a.desde_print ? ` ${a.desde_print > 0 ? '+' : '−'} ${esc(Math.abs(a.desde_print).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))} desde os prints.` : ''}`);
+    else linhas.push('Valores dos seus prints. Para andarem sozinhos, os investimentos precisam do código (ex.: PETR4) e da quantidade, ou ser CDB/LCI/LCA.');
+    if (a.aviso) linhas.push(esc(a.aviso));
+    if (a.pedir_print) linhas.push(`📷 Seus prints têm ${a.dias_desde_print} dias. Mande prints novos para conferir quantidades e saldos.`);
+    return `<div class="sub" id="kp-auto" style="margin-top:6px">${linhas.join('<br>')}</div>`;
+  }
   MB.telas.patrimonio = async (el) => {
     const H = await carregar(); const U = await H.ui(); U.aba('patrimonio');
     const SIL = { silencioso: true };
@@ -17,6 +29,9 @@
         <div style="font-size:32px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums">${r.bruto > 0 || r.dividas_total > 0 ? H.brl(r.total) : '<span class="kh-zero">—</span>'}</div>
         ${r.variacao_investimentos != null ? `<div class="sub ${r.variacao_investimentos >= 0 ? 'kh-in' : 'kh-out'}">${r.variacao_investimentos >= 0 ? '+' : '−'} ${H.brl(Math.abs(r.variacao_investimentos))} nos investimentos este mês</div>` : ''}
         ${r.dividas_total > 0 ? `<div class="sub">Já descontadas ${H.brl(r.dividas_total)} de dívidas.</div>` : ''}
+        ${auto(r.atualizacao)}
+        <button class="btn" type="button" id="kp-prints" style="margin:10px 0 4px;width:100%;min-height:48px">📷 Atualizar investimentos com prints</button>
+        <input type="file" id="kp-arq" accept="image/*" multiple hidden>
         ${r.composicao.length ? r.composicao.map((x) => `<button class="kh-it" type="button" data-ir="${ABA[x.id] || 'investimentos'}" style="min-height:48px"><div style="flex:1"><b style="font-size:14px">${H.esc(x.nome)}</b><span>${x.pct}%</span></div><span style="font-weight:600;color:var(--texto);font-size:14px;margin-left:auto">${H.brl(x.valor)}</span></button>`).join('')
           : '<p class="sub" style="margin:8px 0 0">Cadastre suas contas e investimentos (print da corretora, extrato ou digitando).</p>'}
       </section>
@@ -42,6 +57,10 @@
       <p class="sub kh-larga" style="text-align:center">${H.esc(r.aviso)}</p>
     </div>`;
     H.ligar(el);
+    // Botão grande: escolhe os prints aqui e entrega à Carteira, que lê, mostra para conferir e salva.
+    const kpa = el.querySelector('#kp-arq');
+    el.querySelector('#kp-prints').onclick = () => kpa.click();
+    kpa.onchange = () => { const f = [...(kpa.files || [])]; if (!f.length) return; MB.deixarPendente('carteira', 'carteira', f); MB.abrirAba('carteira'); };
     const kr = el.querySelector('#kp-res');
     if (kr) kr.onclick = () => U.formulario('Reserva de emergência', [{ nome: 'meses', rotulo: 'Quantos meses de gastos guardar', tipo: 'number', valor: rv.meses_meta }, { nome: 'aporte', rotulo: 'Quanto guardar por mês (R$)', tipo: 'number', valor: rv.aporte || '' }],
       (d) => MB.api('reserva_salvar', { meses: Number(d.meses) || 6, aporte: d.aporte === '' ? null : Number(d.aporte) }));
