@@ -36,7 +36,40 @@ function valorDe(t) {
 /** Extrai dados da frase pt-BR */
 function interpretarFrasePorRegras(frase) {
   const t = sem(frase);
-  // Regras básicas... (a implementar conforme demanda real)
+  
+  // Receita: "recebi 3.500 de salário"
+  let m = /receb(?:i|eu|o).*?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:de|do|da|com|como)?\s*(.*)?$/i.exec(t);
+  if (m) {
+    const valor = valorDe(m[1]);
+    if (valor > 0) return { tipo: 'registrar_receita', valor, categoria: 'financeiro', descricao: m[2] || 'Receita' };
+  }
+
+  // Lista adicionar: "coloca arroz, feijão e 2 leites na lista do mercado"
+  m = /(?:coloca|adiciona|inclui|bota).*?(?:na|em)?\s*(?:lista|lista do|lista de)?\s*([a-z\s]+)(?:lista)?\s*(.*)$/i.exec(t);
+  if (m) {
+    const nome_lista = m[1].trim() || 'mercado';
+    const itensTexto = m[2];
+    const itens = itensTexto.split(',').map(i => {
+      const p = i.trim().split(' ');
+      const qtd = /^\d+$/.test(p[0]) ? parseInt(p[0]) : 1;
+      const nome = /^\d+$/.test(p[0]) ? p.slice(1).join(' ') : i.trim();
+      return { nome, qtd };
+    });
+    return { tipo: 'lista_adicionar', nome_lista, itens };
+  }
+
+  // Lista remover: "tira o arroz da lista do mercado"
+  m = /(?:tira|remove|apaga).*?(?:o|a|os|as)?\s*(.*?)\s*(?:da|de|do)\s*(?:lista|lista do|lista de)?\s*([a-z\s]+)$/i.exec(t);
+  if (m) {
+    return { tipo: 'lista_remover', nome_lista: m[2].trim() || 'mercado', itens: [m[1].trim()] };
+  }
+
+  // Conta prevista: "conta de luz de 180 vence dia 10"
+  m = /(?:conta|boleto|fatura).*?(.*?)\s*(?:de)\s*(\d+).*?vence.*?(\d{1,2})/i.exec(t);
+  if (m) {
+    return { tipo: 'conta_prevista', valor: Number(m[2]), dados: { descricao: m[1].trim(), dia: Number(m[3]) }, id: crypto.randomBytes(4).toString('hex') };
+  }
+
   return null;
 }
 
