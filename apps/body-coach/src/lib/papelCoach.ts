@@ -2,6 +2,7 @@
 // Uma chamada só por abertura do app; quem não tem coach fica como "nenhum" e as telas não insistem.
 import { chatApi, type Contato } from './chat';
 import { aplicarMarca, type Marca } from './coach/profissionais';
+import { getFirebase } from './firebaseClient';
 
 type Papel = 'coach' | 'aluno' | 'nenhum';
 // Guardado no aparelho: o menu certo aparece na hora, mesmo antes da resposta ou sem internet.
@@ -16,29 +17,37 @@ function guardarPapel(p: Papel | null) {
 let papelConhecido: 'coach' | 'aluno' | 'nenhum' | undefined;
 let contatosConhecidos: Contato[] = [];
 let papelPromessa: Promise<void> | undefined;
-function descobrirPapel() {
+let papelDoUid = ''; // de qual conta é o papel que está na memória
+function descobrirPapel(uid: string) {
+  // Outra conta entrou neste aparelho sem recarregar o app: descobre de novo (não usa o papel da conta anterior).
+  if (uid !== papelDoUid) { papelPromessa = undefined; papelConhecido = undefined; contatosConhecidos = []; papelDoUid = uid; }
   papelPromessa ??= chatApi<{ papel: 'coach' | 'aluno'; contatos: Contato[]; marca?: Marca | null }>({ acao: 'contatos' })
     .then((r) => {
       papelConhecido = r.papel === 'aluno' && !r.contatos.length ? 'nenhum' : r.papel; contatosConhecidos = r.contatos ?? [];
       aplicarMarca(r.marca ?? null); // a cor e o logo do coach (ou o tema padrão)
       guardarPapel(papelConhecido);
     })
-    .catch(() => { papelConhecido = papelGuardado() ?? 'nenhum'; });
+    .catch(() => {
+      // Falhou (sem internet, servidor lento, ainda sem login): usa o que está guardado agora, mas não
+      // prende essa resposta: a próxima tela pergunta de novo (antes ficava "aluno" até fechar o app).
+      papelConhecido = papelGuardado() ?? 'nenhum';
+      papelPromessa = undefined;
+    });
   return papelPromessa;
 }
 
 export async function papelEContatos(): Promise<{ papel: 'coach' | 'aluno' | 'nenhum'; contatos: Contato[] }> {
-  await descobrirPapel();
+  const fb = await getFirebase().catch(() => null);
+  await descobrirPapel(fb?.auth.currentUser?.uid ?? '');
   return { papel: papelConhecido ?? 'nenhum', contatos: contatosConhecidos };
 }
-
 
 export const papelSalvo = () => papelConhecido;
 
 // Depois de entrar numa equipe, mudar a marca ou sair da conta: descobre de novo na próxima vez.
 // Avisa o menu (evento bc-papel) para trocar entre as telas do coach e as do aluno.
 export function esquecerPapel() {
-  papelPromessa = undefined; papelConhecido = undefined; contatosConhecidos = [];
+  papelPromessa = undefined; papelConhecido = undefined; contatosConhecidos = []; papelDoUid = '';
   guardarPapel(null);
   window.dispatchEvent(new Event('bc-papel'));
 }
