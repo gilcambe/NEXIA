@@ -297,7 +297,7 @@
   MB.pegarPendente = (aba) => { const p = pendente; if (!p || p.aba !== aba || Date.now() - p.em > 120000) return null; pendente = null; return p; };
 
   // Entrega o documento do botão único ao leitor da aba (o mesmo que a pessoa usaria tocando no botão de lá).
-  const LEITOR = { holerite: '#sal-arq', ponto: '#sal-arq', fatura: '#ca-fat-arq', doc: '#kf-arq', fgts: '#apo-fgts-arq', cnis: '#apo-arq', score: '#score-arq', milhas: '#pp-arq', divida: '#dv-ler-arq', conta: '#ct-ler-arq' };
+  const LEITOR = { holerite: '#sal-arq', ponto: '#sal-arq', fatura: '#ca-fat-arq', doc: '#kf-arq', fgts: '#apo-fgts-arq', cnis: '#apo-arq', score: '#score-arq', milhas: '#pp-arq', divida: '#dv-ler-arq', conta: '#ct-ler-arq', carteira: '#arq' };
   function entregarPendente(nome, alvo) {
     const p = MB.pegarPendente(nome);
     if (!p) return;
@@ -490,6 +490,7 @@
             if (!arqs.length) { mostrarErro('O arquivo compartilhado chegou vazio. Tente de novo ou mande um print.'); return abrirAba(ultima); }
             // Pergunta o que é e leva o arquivo à tela certa (a tela lê com o mesmo caminho do botão dela).
             const DEST = [
+              ['investimentos', 'Investimentos (corretora, banco, previdência, cripto)', 'carteira', '#arq'],
               ['holerite', 'Holerite / contracheque', 'orcamento'], ['ponto', 'Folha de ponto', 'orcamento'],
               ['documento', 'Extrato, fatura, comprovante, nota, boleto', 'documentos', '#kf-arq', '#kf-ler'],
               ['conta', 'Conta (luz, água, internet, aluguel...)', 'contas', '#ct-ler-arq'], ['cartao', 'Cartão de crédito', 'cartoes', '#ca-ler-arq'],

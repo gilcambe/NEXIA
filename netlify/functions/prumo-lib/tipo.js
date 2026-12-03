@@ -3,7 +3,7 @@
 // a pessoa manda QUALQUER print/foto/PDF; aqui a IA só diz QUE documento é, e a tela manda para o leitor certo
 // (que já existe em cada aba). Nada é gravado aqui.
 const TIPO_DOC = `Você classifica UM documento financeiro brasileiro (print, foto ou PDF). Responda SÓ com JSON: {"tipo":"..."}.
-Tipos: "holerite" (contracheque/demonstrativo de pagamento, inclusive adiantamento e 13º), "ponto" (folha/espelho/resumo de ponto com horas extras, noturno, sobreaviso), "fatura_cartao" (fatura ou tela do app do cartão de crédito), "extrato_banco" (extrato de conta, comprovante Pix, boleto, nota, conta de luz), "fgts" (app/extrato do FGTS), "inss" (extrato CNIS ou simulação de aposentadoria do INSS), "score" (Serasa, SPC, Boa Vista), "milhas" (programa de pontos/milhas), "divida" (contrato ou boleto de empréstimo/financiamento), "conta_saldo" (tela do app do banco só com saldo), "outro".`;
+Tipos: "holerite" (contracheque/demonstrativo de pagamento, inclusive adiantamento e 13º), "ponto" (folha/espelho/resumo de ponto com horas extras, noturno, sobreaviso), "fatura_cartao" (fatura ou tela do app do cartão de crédito), "extrato_banco" (extrato de conta, comprovante Pix, boleto, nota, conta de luz), "fgts" (app/extrato do FGTS), "inss" (extrato CNIS ou simulação de aposentadoria do INSS), "score" (Serasa, SPC, Boa Vista), "milhas" (programa de pontos/milhas), "divida" (contrato ou boleto de empréstimo/financiamento), "conta_saldo" (tela do app do banco só com saldo), "investimentos" (tela de corretora, banco ou app de investimentos com CDB, LCI, LCA, Tesouro, ações, FIIs, ETFs, fundos, previdência, cripto, posição consolidada ou carteira), "outro".`;
 // tipo -> aba que lê e o modo do leitor daquela aba
 const DESTINO = {
   holerite: { aba: 'orcamento', modo: 'holerite', nome: 'holerite' },
@@ -16,6 +16,7 @@ const DESTINO = {
   milhas: { aba: 'pontos', modo: 'milhas', nome: 'milhas e pontos' },
   divida: { aba: 'dividas', modo: 'divida', nome: 'dívida' },
   conta_saldo: { aba: 'contas', modo: 'conta', nome: 'saldo da conta' },
+  investimentos: { aba: 'carteira', modo: 'carteira', nome: 'investimentos' }, // dono 03/12: print da corretora atualiza a carteira
   outro: { aba: 'documentos', modo: 'doc', nome: 'documento' },
 };
 
