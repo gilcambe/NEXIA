@@ -69,7 +69,7 @@
     fechar();
     const f = document.createElement('div'); f.className = 'kf-fundo';
     f.innerHTML = `<div class="kf-folha" role="dialog" aria-modal="true" aria-label="Falar com o Kernex"><div class="kf-pega"></div>
-      <h3>🎤 Fale com o Kernex</h3><p class="kf-sub">Gasto, entrada, lista de compras, conta a pagar ou pergunta. Eu mostro o que entendi e só gravo quando você confirmar.</p>
+      <h3>🎤 Fale com o Kernex</h3><p class="kf-sub">Gasto, entrada, lista de compras, conta a pagar, saldo do banco ou da previdência, dívida ou pergunta. Eu mostro o que entendi e só gravo quando você confirmar.</p>
       <div class="kf-ouvir"><input id="kf-texto" placeholder="${SR ? 'Toque no microfone ou digite…' : 'Digite o que você quer…'}" autocomplete="off" maxlength="600">${SR ? '<button type="button" class="kf-mic" id="kf-mic" aria-label="Falar">🎤</button>' : ''}<button type="button" class="kf-mic" id="kf-ir" aria-label="Enviar">➤</button></div>
       <div class="kf-ex" id="kf-ex">${EXEMPLOS.map((e) => `<button type="button">${esc(e)}</button>`).join('')}</div>
       <div id="kf-res" aria-live="polite"></div>
@@ -129,6 +129,7 @@
       if (p.tipo === 'lancamentos') { precisaConfirmar = true; desenharLanc(box, p); falas.push(p.resumo); }
       else if (p.tipo === 'lista' && p.acao !== 'ler') { precisaConfirmar = true; desenharLista(box, p); falas.push(p.resumo); }
       else if (p.tipo === 'conta') { precisaConfirmar = true; desenharConta(box, p); falas.push(p.resumo); }
+      else if ((p.tipo === 'saldo' || p.tipo === 'divida') && p.alvo) { precisaConfirmar = true; desenharSaldo(box, p); falas.push(p.resumo); }
       else if (p.tipo === 'lista') { box.innerHTML = '<h4>🛒 Lista</h4><p class="kf-sub">⏳ Lendo…</p>'; falas.push(await lerLista(box, p)); }
       else if (p.tipo === 'pergunta') { box.innerHTML = `<h4>🤖 ${esc(p.texto)}</h4><p class="kf-sub">⏳ Vendo seus números…</p>`; falas.push(await perguntar(box, p.texto)); }
       else { box.innerHTML = `<p>${esc(p.resumo)}</p>`; falas.push(p.resumo); }
@@ -173,6 +174,23 @@
       <div class="kf-meta" style="grid-template-columns:1fr 1fr"><select data-c="categoria" aria-label="Categoria">${opcoesCat(c.categoria)}</select><input data-c="vencimento" type="date" value="${esc(c.vencimento)}" aria-label="Vencimento"></div></div>`;
     box.querySelectorAll('[data-c]').forEach((inp) => { inp.onchange = () => { const k = inp.dataset.c; c[k] = k === 'valor' ? Number(String(inp.value).replace(/\./g, '').replace(',', '.')) : inp.value; }; });
     box.querySelector('[data-x]').onclick = () => { p.cancelado = true; box.remove(); };
+  }
+
+  // Dono 03/12: saldo de conta, de investimento (previdência, FGTS…) e dívida falados vão para o lugar certo.
+  const numBr = (v) => (Number(v) || 0).toFixed(2).replace('.', ',');
+  const lerNum = (v) => Number(String(v).replace(/\./g, '').replace(',', '.'));
+  function desenharSaldo(box, p) {
+    const a = p.alvo; const v = p.tipo === 'divida' ? p.divida.saldo : p.saldo.valor;
+    const titulo = { conta: `🏦 Saldo de ${a.nome}`, conta_nova: `🏦 Conta nova: ${a.nome}`, investimento: '📈 Saldo de investimento', investimento_novo: `📈 Investimento novo: ${a.nome}`, divida: `📉 Dívida com ${a.nome}`, divida_nova: `📉 Dívida nova: ${a.nome}` }[a.destino] || 'Saldo';
+    if (a.destino === 'investimento') {
+      box.innerHTML = `<h4>${esc(titulo)}</h4>${a.itens.map((it, k) => `<div class="kf-lin"><span style="flex:1;min-width:0">${esc(it.nome)}<br><span class="kf-sub">antes ${brl(it.antes)}</span></span><input data-k="${k}" inputmode="decimal" value="${it.novo != null ? numBr(it.novo) : ''}" aria-label="Saldo novo" style="max-width:130px"></div>`).join('')}${a.dividido ? `<p class="kf-sub">Você falou o total (${brl(v)}): dividi na proporção de antes. Confira.</p>` : ''}<button type="button" class="kf-x" data-x aria-label="Tirar">✕ tirar</button>`;
+      box.querySelectorAll('[data-k]').forEach((inp) => { inp.onchange = () => { a.itens[Number(inp.dataset.k)].novo = lerNum(inp.value); }; });
+    } else {
+      const antes = a.antes != null ? `antes ${brl(a.antes)}` : (/nova|novo/.test(a.destino) ? 'ainda não existe: vou criar' : '');
+      box.innerHTML = `<h4>${esc(titulo)}</h4><div class="kf-lin"><span class="kf-sub" style="flex:1">${esc(antes)}</span><input data-v inputmode="decimal" value="${numBr(v)}" aria-label="Valor" style="max-width:150px"></div><button type="button" class="kf-x" data-x aria-label="Tirar">✕ tirar</button>`;
+      box.querySelector('[data-v]').onchange = (e) => { p.valorNovo = lerNum(e.target.value); };
+    }
+    const x = box.querySelector('[data-x]'); if (x) x.onclick = () => { p.cancelado = true; box.remove(); };
   }
 
   async function lerLista(box, p) {
@@ -232,6 +250,14 @@
         linhas.push(`✅ ${r.gravados} ${r.gravados === 1 ? 'lançamento gravado' : 'lançamentos gravados'}.`);
         if (r.rejeitados && r.rejeitados.length) linhas.push(`Não gravei: ${r.rejeitados.map((x) => `${x.descricao} (${x.motivo})`).join(', ')}.`);
       } catch (e) { erro = true; linhas.push(`❌ ${(e && e.message) || 'Não consegui gravar os lançamentos.'}`); }
+    }
+    for (const p of pedidos) {
+      if ((p.tipo !== 'saldo' && p.tipo !== 'divida') || !p.alvo || p.cancelado) continue;
+      const v = p.valorNovo != null ? p.valorNovo : (p.tipo === 'divida' ? p.divida.saldo : p.saldo.valor);
+      const corpo = { alvo: p.alvo, valor: v, nome: p.alvo.nome, tipo_divida: p.divida && p.divida.tipo_divida };
+      if (p.alvo.destino === 'investimento') corpo.itens = p.alvo.itens.filter((it) => it.novo != null && it.novo >= 0).map((it) => ({ id: it.id, valor: String(it.novo).replace('.', ',') }));
+      try { const r = await MB.api('saldo_falado_gravar', corpo, { silencioso: true }); linhas.push('✅ ' + (r.texto || (r.atualizados ? `${r.atualizados.length} saldo(s) atualizado(s).` : 'Atualizado.'))); }
+      catch (e) { erro = true; linhas.push(`❌ ${(e && e.message) || 'Não consegui gravar o saldo.'}`); }
     }
     for (const p of pedidos) {
       if (p.tipo !== 'lista' || p.acao === 'ler' || !p.itens.length || !document.body.contains(res)) continue;

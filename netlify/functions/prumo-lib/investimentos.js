@@ -82,7 +82,7 @@ function visao(itens, dividendos, agoraIso, vivo) {
     const qtd = Number(x.quantidade); const pm = Number(x.preco_medio);
     const custo = qtd > 0 && pm > 0 ? Math.round(qtd * pm * 100) / 100 : null;
     const rent = custo != null && atualCot != null ? rentabilidade(custo, atualCot) : null;
-    return { id: x.id, nome: x.nome, tipo, valor, valor_print: valorPrint, ticker: x.ticker || null, quantidade: qtd > 0 ? qtd : null, custo, valor_cotado: atualCot, rentabilidade: rent, cotacao };
+    return { id: x.id, nome: x.nome, tipo, valor, valor_print: valorPrint, data_valor: x.data_valor || null, sem_fonte: !require('./saldos').temFonte(x), saldo_fonte: x.saldo_fonte || null, ticker: x.ticker || null, quantidade: qtd > 0 ? qtd : null, custo, valor_cotado: atualCot, rentabilidade: rent, cotacao };
   });
   const conc = concentracao(lista);
   const hoje = agoraIso.slice(0, 10); const em60 = new Date(Date.parse(hoje) + 60 * 86400000).toISOString().slice(0, 10);

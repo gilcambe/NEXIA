@@ -168,6 +168,7 @@
     const mostrarAuto = (r) => { if (!autoTxt || !r) return; const n = (r.contas_fixas || []).length; const partes = [];
       if (n) partes.push(`${n} conta(s) fixa(s) prevista(s)`); if (r.bancos && r.bancos.ok) partes.push(`${r.bancos.novos} do banco`); if (r.notificacoes_hoje) partes.push(`${r.notificacoes_hoje} por notificação`);
       if (r.investimentos && r.investimentos.automatica) partes.push('investimentos pela cotação');
+      if (r.investimentos && r.investimentos.saldos_manuais_velhos) partes.push(`⚠️ ${r.investimentos.saldos_manuais_velhos} saldo(s) para atualizar`);
       autoTxt.textContent = partes.length ? 'hoje: ' + partes.join(', ') : 'tudo em dia hoje'; };
     let rodar = true; try { rodar = Date.now() - Number(localStorage.getItem('kf-auto-ult') || 0) > 3 * 3600000; if (rodar) localStorage.setItem('kf-auto-ult', String(Date.now())); } catch { /* sem armazenamento */ }
     MB.api(rodar ? 'rotina_automatica' : 'automatico_status', {}, { silencioso: true }).then((r) => {

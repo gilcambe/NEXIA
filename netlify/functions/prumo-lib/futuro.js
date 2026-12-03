@@ -81,6 +81,8 @@ async function agirFuturo(acao, body, c) {
     automatica: nVivos > 0, itens_automaticos: nVivos, itens: carteira.length, em: (vivo && vivo.atualizado_em) || c.agoraIso,
     desde_print: r2(totalHoje - carteira.reduce((s, i) => s + (Number(i.valor) || 0), 0)), ultimo_print: ultimoPrint, dias_desde_print: diasPrint,
     pedir_print: diasPrint != null && diasPrint > 30, aviso: (vivo && vivo.aviso) || null,
+    // Dono 03/12: previdência/FGTS sem fonte automática: quantos estão com saldo de mais de 30 dias (lembrete mensal).
+    ...(() => { const pd = require('./saldos').pendentes(carteira, hojeBr); return { saldos_manuais: pd.length, saldos_manuais_velhos: pd.filter((x) => x.velho).length }; })(),
   } : null;
   const investido = r2(comp.renda_fixa + comp.acoes_fiis + comp.previdencia + comp.cripto + comp.outro);
   const rv = plano && plano.reserva;

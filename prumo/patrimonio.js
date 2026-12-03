@@ -16,6 +16,8 @@
     if (a.automatica) linhas.push(`🔄 Atualizado sozinho às ${hora(a.em)} pela cotação da bolsa e pelo CDI (${a.itens_automaticos} de ${a.itens} investimentos).${a.desde_print ? ` ${a.desde_print > 0 ? '+' : '−'} ${esc(Math.abs(a.desde_print).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))} desde os prints.` : ''}`);
     else linhas.push('Valores dos seus prints. Para andarem sozinhos, os investimentos precisam do código (ex.: PETR4) e da quantidade, ou ser CDB/LCI/LCA.');
     if (a.aviso) linhas.push(esc(a.aviso));
+    if (a.saldos_manuais_velhos) linhas.push(`⚠️ ${a.saldos_manuais_velhos} saldo(s) sem cotação automática (previdência, FGTS…) com mais de 30 dias. Toque em "Atualizar tudo": não existe fonte pública grátis para eles, então preciso do print ou do valor.`);
+    else if (a.saldos_manuais) linhas.push(`Previdência, FGTS e outros sem cotação: atualizados há menos de 30 dias.`);
     if (a.pedir_print) linhas.push(`📷 Seus prints têm ${a.dias_desde_print} dias. Mande prints novos para conferir quantidades e saldos.`);
     return `<div class="sub" id="kp-auto" style="margin-top:6px">${linhas.join('<br>')}</div>`;
   }
@@ -30,7 +32,7 @@
         ${r.variacao_investimentos != null ? `<div class="sub ${r.variacao_investimentos >= 0 ? 'kh-in' : 'kh-out'}">${r.variacao_investimentos >= 0 ? '+' : '−'} ${H.brl(Math.abs(r.variacao_investimentos))} nos investimentos este mês</div>` : ''}
         ${r.dividas_total > 0 ? `<div class="sub">Já descontadas ${H.brl(r.dividas_total)} de dívidas.</div>` : ''}
         ${auto(r.atualizacao)}
-        <button class="btn" type="button" id="kp-prints" style="margin:10px 0 4px;width:100%;min-height:48px">📷 Atualizar investimentos com prints</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 4px"><button class="btn" type="button" id="kp-tudo" style="min-height:48px">🔄 Atualizar tudo</button><button class="btn sec" type="button" id="kp-prints" style="min-height:48px">📷 Prints da corretora</button></div>
         <input type="file" id="kp-arq" accept="image/*" multiple hidden>
         ${r.composicao.length ? r.composicao.map((x) => `<button class="kh-it" type="button" data-ir="${ABA[x.id] || 'investimentos'}" style="min-height:48px"><div style="flex:1"><b style="font-size:14px">${H.esc(x.nome)}</b><span>${x.pct}%</span></div><span style="font-weight:600;color:var(--texto);font-size:14px;margin-left:auto">${H.brl(x.valor)}</span></button>`).join('')
           : '<p class="sub" style="margin:8px 0 0">Cadastre suas contas e investimentos (print da corretora, extrato ou digitando).</p>'}
@@ -60,6 +62,7 @@
     // Botão grande: escolhe os prints aqui e entrega à Carteira, que lê, mostra para conferir e salva.
     const kpa = el.querySelector('#kp-arq');
     el.querySelector('#kp-prints').onclick = () => kpa.click();
+    el.querySelector('#kp-tudo').onclick = () => { MB.saldosIds = null; MB.abrirAba('saldos'); };
     kpa.onchange = () => { const f = [...(kpa.files || [])]; if (!f.length) return; MB.deixarPendente('carteira', 'carteira', f); MB.abrirAba('carteira'); };
     const kr = el.querySelector('#kp-res');
     if (kr) kr.onclick = () => U.formulario('Reserva de emergência', [{ nome: 'meses', rotulo: 'Quantos meses de gastos guardar', tipo: 'number', valor: rv.meses_meta }, { nome: 'aporte', rotulo: 'Quanto guardar por mês (R$)', tipo: 'number', valor: rv.aporte || '' }],

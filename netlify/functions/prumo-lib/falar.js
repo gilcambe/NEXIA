@@ -79,6 +79,11 @@ function entenderOracao(o, hoje, ultimaLista) {
     const itens = itensDaFala(bruto.replace(/\s+(?:na|da)\s+lista\b.*$/i, ''));
     if (itens.length) return { tipo: 'lista', acao: 'adicionar', lista: nomeDaLista(o) || ultimaLista || 'Mercado', itens };
   }
+  // Dono 03/12 ("tudo que eu mandar por voz... cadastrar no local certo"): SALDO de conta/investimento e DÍVIDA.
+  const partes = o.split(/\s+e\s+(?=(?:o |a |meu |minha |eu )?(?:saldo|tenho|devo|estou devendo|to devendo|previd|fgts|poupan))/i);
+  if (partes.length > 1) { const rs = partes.map(saldoOuDivida); if (rs.every(Boolean)) return { tipo: 'varios', pedidos: rs }; }
+  const sd = saldoOuDivida(o);
+  if (sd) return sd;
   // CONTA A PAGAR: "conta de luz de 180 vence dia 10", "boleto da escola 450 para dia 5"
   if (/\b(conta|boleto|fatura|parcela|mensalidade)\b/.test(t) && /\b(vence|vencimento|venc|pagar dia|pra dia|para dia|para o dia|pro dia|dia \d|amanha|\d{1,2}\/\d{1,2})\b/.test(sem(F.extensoParaNumeros(o))) && !/\b(paguei|gastei)\b/.test(t)) {
     const venc = vencimentoDe(o, hoje);
@@ -99,6 +104,39 @@ function entenderOracao(o, hoje, ultimaLista) {
   return { tipo: 'pergunta', texto: o.trim() };
 }
 
+const INVEST = /\b(previdencia|previd|pgbl|vgbl|fgts|cdb|lci|lca|tesouro|investimento|investimentos|aplicacao|acoes|fundo|fundos|cripto|bitcoin|plano de beneficios|fundo de pensao)\b/;
+/** "o saldo do Nubank é 2.300", "minha previdência está em 99 mil", "tenho 1500 na poupança", "devo 5 mil pro Banco do Brasil". */
+function saldoOuDivida(o) {
+  const x = F.extensoParaNumeros(o);
+  const t = sem(x);
+  if (/\?\s*$/.test(o) || /\b(gastei|paguei|comprei|recebi|ganhei|entrou|caiu|vence|vencimento|lista)\b/.test(t)) return null;
+  const mv = /(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(?:\s*reais)?/i.exec(x);
+  if (!mv) return null;
+  const valor = Number(mv[1].replace(/\./g, '').replace(',', '.'));
+  if (!(valor > 0)) return null;
+  const limpa = (s) => cap(String(s || '').replace(/^(?:o|a|os|as|meu|minha|meus|minhas)\s+/i, '').replace(/\s+(?:e|é|esta|está|ta|tá|ficou|com|em|de|r\$)(?=\s|$).*$/i, '').replace(/[.,;:!]+$/, '').trim()).slice(0, 60);
+  // DÍVIDA
+  if (/\b(devo|devendo|divida|dividas|emprestimo|financiamento)\b/.test(t)) {
+    const cr = /\b(?:pro|pra|para o|para a|para|ao|a|com o|com a|com|no|na|do|da)\s+([^\d,.;]{2,60})$/i.exec(x.slice(mv.index + mv[0].length).trim())
+      || /(?:divida|dívida|emprestimo|empréstimo|financiamento)\s+(?:com o|com a|com|no|na|do|da)\s+([^\d,.;]{2,60}?)\s+(?:e|é|esta|está|de|ficou)(?=\s|$)/i.exec(x);
+    const credor = cr ? limpa(cr[1]) : '';
+    const tipo = /financiamento/.test(t) ? 'financiamento' : /emprestimo/.test(t) ? 'emprestimo' : /cartao/.test(t) ? 'cartao' : /cheque especial/.test(t) ? 'cheque_especial' : 'outro';
+    return { tipo: 'divida', divida: { credor: credor || 'Dívida', saldo: valor, tipo_divida: tipo } };
+  }
+  // SALDO
+  const temSaldo = /\bsaldo\b/.test(t);
+  const investFala = INVEST.test(t) && /\b(esta|ta|ficou|e|tem|tenho|com)\b/.test(t);
+  const tenhoNa = /^(?:eu\s+)?tenho\s+(?:r\$\s*)?\d/.test(t) && /\b(na|no)\s+(conta|poupanca|banco|nubank|itau|bradesco|santander|caixa|inter|c6|picpay|mercado pago|bb|banco do brasil|previdencia|fgts|cdb|tesouro)\b/.test(t);
+  if (!temSaldo && !investFala && !tenhoNa) return null;
+  let nome = '';
+  let m = /\bsaldo\s+(?:atual\s+)?(?:do|da|de|no|na|em)\s+(.+?)(?:\s+(?:e|é|esta|está|ta|tá|ficou|de)(?=\s|$)|\s*(?:r\$|\d)|$)/i.exec(x);
+  if (m) nome = m[1];
+  else if ((m = /\b(?:na|no)\s+(.+?)$/i.exec(x.slice(mv.index + mv[0].length).trim()))) nome = m[1];
+  else if ((m = /^(.+?)\s+(?:e|é|esta|está|ta|tá|ficou|tem)(?=\s|$)/i.exec(x))) nome = m[1];
+  nome = limpa(nome) || 'Conta';
+  return { tipo: 'saldo', saldo: { nome, valor, investimento: INVEST.test(sem(nome)) || (!temSaldo && INVEST.test(t)) } };
+}
+
 /** Frase inteira -> lista de pedidos. */
 function entenderFala(texto, hoje, ultimaLista) {
   const base = typeof hoje === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(hoje) ? hoje : F.hojeBrasilia();
@@ -107,6 +145,7 @@ function entenderFala(texto, hoje, ultimaLista) {
   for (const o of separarOracoes(texto).slice(0, 12)) {
     const p = entenderOracao(o, base, lista);
     if (!p) continue;
+    if (p.tipo === 'varios') { pedidos.push(...p.pedidos); continue; }
     if (p.tipo === 'lista' && p.lista) lista = p.lista;
     const ant = pedidos[pedidos.length - 1];
     if (p.tipo === 'lancamentos' && ant && ant.tipo === 'lancamentos') { ant.lancamentos.push(...p.lancamentos); continue; }
@@ -132,6 +171,8 @@ function resumir(p) {
     return p.lista ? `Vou ler a lista ${p.lista}.` : 'Vou ler suas listas.';
   }
   if (p.tipo === 'conta') return `Vou anotar a conta a pagar "${p.conta.descricao}" de ${fmt(p.conta.valor)}, vence ${dm(p.conta.vencimento)}.`;
+  if (p.tipo === 'saldo') return `Vou atualizar o saldo de ${p.saldo.nome} para ${fmt(p.saldo.valor)}.`;
+  if (p.tipo === 'divida') return `Vou anotar a dívida com ${p.divida.credor}: ${fmt(p.divida.saldo)}.`;
   if (p.tipo === 'duvida') return p.resposta;
   return `Pergunta: ${p.texto}`;
 }
@@ -146,6 +187,7 @@ async function agirFalar(acao, body, c) {
     const t = Date.parse(c && c.agoraIso);
     const hoje = Number.isFinite(t) ? new Date(t - 3 * 3600 * 1000).toISOString().slice(0, 10) : F.hojeBrasilia();
     const pedidos = entenderFala(raw.trim(), hoje, typeof body.ultima_lista === 'string' ? body.ultima_lista.slice(0, 80) : null).map((p) => ({ ...p, resumo: resumir(p) }));
+    if (pedidos.some((p) => p.tipo === 'saldo' || p.tipo === 'divida')) await require('./saldos').resolverAlvos(pedidos, c).catch(() => null);
     if (!pedidos.length) return [200, { pedidos: [], resposta: 'Não entendi. Tente: "gastei 42 no almoço", "coloca arroz na lista do mercado" ou "quanto gastei este mês?".' }];
     return [200, { pedidos }];
   }
@@ -186,4 +228,4 @@ async function agirFalar(acao, body, c) {
   return null;
 }
 
-module.exports = { agirFalar, entenderFala, entenderOracao, itensDaFala, separarOracoes, vencimentoDe, resumir };
+module.exports = { agirFalar, entenderFala, entenderOracao, saldoOuDivida, itensDaFala, separarOracoes, vencimentoDe, resumir };
