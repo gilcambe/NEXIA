@@ -32,6 +32,8 @@ function ehComentario(linha) {
 
 function detectarProvedor(linha) {
   for (const { id, padroes } of PROVEDORES) {
+
+
     for (const p of padroes) {
       if (linha.includes(p)) {
         return id;
