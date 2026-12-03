@@ -86,9 +86,25 @@ Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{speak:(
   const merc = listas()[0];
   ok(merc && merc.itens.some((i) => i.nome === 'Café') && !merc.itens.some((i) => i.nome === 'Arroz'), 'café entrou e arroz saiu da lista');
 
+  // Dono 03/12: "arroz à lista de compras" deu "Não entendi" — agora entra na lista.
+  t = await falar('arroz à lista de compras', 'arroz-a-lista-de-compras');
+  ok(/Pôr na lista/.test(t) && !/Não entendi/.test(t), '"arroz à lista de compras" é entendido como lista');
+  await confirmar();
+  ok(listas()[0].itens.some((i) => i.nome === 'Arroz'), 'arroz voltou para a lista');
+  t = await falar('detergente', 'palavra-solta-sugere-lista');
+  ok(/Você quer pôr na lista/.test(t), 'palavra solta: pergunta se é para pôr na lista (com botão)');
+  await p.click('[data-sim]'); await p.waitForSelector('#kf-confirmar');
+  await confirmar();
+  ok(listas()[0].itens.some((i) => i.nome === 'Detergente'), 'tocou "Sim, pôr na lista": detergente entrou');
+  await p.evaluate(() => { window.__proximaFrase = ''; });
+  await p.click('#kf-falar'); await p.waitForSelector('#kf-texto'); await p.waitForTimeout(600);
+  await p.fill('#kf-texto', 'qual é a cor do céu'); await p.click('#kf-ir');
+  await p.waitForFunction(() => /Lançar um gasto|Não tenho certeza|Fonte|Você/.test(document.querySelector('#kf-res').textContent), null, { timeout: 10000 });
+  ok(!/prefiro não chutar/.test(await p.textContent('#kf-res')), 'frase sem sentido não mostra o erro seco antigo');
+  await p.click('.kf-fundo', { position: { x: 5, y: 5 } });
   t = await falar('o que falta na lista do mercado?', 'ler-lista');
-  ok(/faltam 3: Feijão, 2 Leites, Café/.test(t), 'leu a lista: faltam 3 (feijão, 2 leites, café)');
-  ok(await p.evaluate(() => window.__falado.join(' ').includes('faltam 3')), 'leu a lista em voz alta');
+  ok(/faltam 5: Feijão, 2 Leites, Café, Arroz, Detergente/.test(t), 'leu a lista: faltam 5');
+  ok(await p.evaluate(() => window.__falado.join(' ').includes('faltam 5')), 'leu a lista em voz alta');
 
   t = await falar('quanto gastei este mês?', 'pergunta');
   ok(/80,00/.test(t), 'pergunta respondida com os números reais (R$ 80)');
