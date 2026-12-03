@@ -16,12 +16,13 @@
   const st = document.createElement('style');
   st.textContent = `.kf-falar{position:fixed;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--verde);color:#fff;font-size:26px;box-shadow:0 6px 18px #2f6bff66;z-index:25;cursor:pointer;display:grid;place-items:center}
 #barra[hidden] + .kf-falar{display:none}
+#conteudo{padding-bottom:72px}
 .kf-fundo{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .kf-folha{background:var(--cartao);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));border:1px solid var(--borda);color:var(--texto)}
 .kf-folha h3{margin:4px 0;font-size:18px}.kf-folha .kf-sub{color:var(--fraco);font-size:13px;margin:0 0 10px}
 .kf-pega{width:40px;height:4px;border-radius:4px;background:var(--borda);margin:0 auto 8px}
-.kf-ouvir{display:flex;gap:8px;align-items:center}.kf-ouvir input{flex:1;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--borda);background:#0B1530;color:var(--texto);font-size:16px}
-.kf-mic{min-width:52px;min-height:48px;border-radius:12px;border:1px solid var(--borda);background:#162140;color:var(--texto);font-size:22px;cursor:pointer}.kf-mic.ouvindo{border-color:var(--perda);color:var(--perda);animation:kf-pulsa 1s infinite}
+.kf-ouvir{display:flex;gap:6px;align-items:center}.kf-ouvir input{flex:1;min-width:0;width:100%;min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid var(--borda);background:#0B1530;color:var(--texto);font-size:16px}
+.kf-mic{flex:0 0 auto;min-width:46px;padding:0 10px;min-height:48px;border-radius:12px;border:1px solid var(--borda);background:#162140;color:var(--texto);font-size:22px;cursor:pointer}.kf-mic.ouvindo{border-color:var(--perda);color:var(--perda);animation:kf-pulsa 1s infinite}
 @keyframes kf-pulsa{50%{box-shadow:0 0 0 6px #ff5a5f33}}
 .kf-ex{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.kf-ex button{background:none;border:1px solid var(--borda);color:var(--fraco);border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;cursor:pointer}
 .kf-ped{border:1px solid var(--borda);border-radius:14px;padding:10px 12px;margin:10px 0;background:#0f1830}
@@ -72,6 +73,7 @@
       <div class="kf-ouvir"><input id="kf-texto" placeholder="${SR ? 'Toque no microfone ou digite…' : 'Digite o que você quer…'}" autocomplete="off" maxlength="600">${SR ? '<button type="button" class="kf-mic" id="kf-mic" aria-label="Falar">🎤</button>' : ''}<button type="button" class="kf-mic" id="kf-ir" aria-label="Enviar">➤</button></div>
       <div class="kf-ex" id="kf-ex">${EXEMPLOS.map((e) => `<button type="button">${esc(e)}</button>`).join('')}</div>
       <div id="kf-res" aria-live="polite"></div>
+      <div class="kf-acoes"><button type="button" class="btn sec" id="kf-listas">🛒 Minhas listas de compras</button></div>
       <label class="kf-fala"><input type="checkbox" id="kf-fala" ${vozLigada ? 'checked' : ''}> Responder falando</label></div>`;
     document.body.appendChild(f); folhaAtual = f;
     f.onclick = (e) => { if (e.target === f) fechar(); };
@@ -81,6 +83,7 @@
     campo.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ir(); } };
     f.querySelectorAll('#kf-ex button').forEach((b) => { b.onclick = () => { campo.value = b.textContent; ir(); }; });
     f.querySelector('#kf-fala').onchange = (e) => { vozLigada = e.target.checked; guardar('kf-voz-falar', vozLigada ? '1' : '0'); if (!vozLigada) try { window.speechSynthesis.cancel(); } catch { /* nada */ } };
+    f.querySelector('#kf-listas').onclick = () => { fechar(); if (MB.abrirAba) MB.abrirAba('compras'); };
     const mic = f.querySelector('#kf-mic');
     if (mic) mic.onclick = () => ouvir(campo, mic);
     if (opts && opts.ouvir && mic) ouvir(campo, mic); else setTimeout(() => campo.focus(), 50);
@@ -98,7 +101,7 @@
       for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) final += r[0].transcript; else parcial += r[0].transcript; }
       campo.value = (final + ' ' + parcial).trim();
     };
-    rec.onerror = (e) => { const res = folhaAtual && folhaAtual.querySelector('#kf-res'); if (res && e && e.error !== 'no-speech' && e.error !== 'aborted') res.innerHTML = `<p class="kf-erro">${e.error === 'not-allowed' ? 'O microfone está bloqueado. Toque no cadeado ao lado do endereço e libere o microfone.' : 'Não consegui ouvir. Tente de novo ou digite.'}</p>`; };
+    rec.onerror = (e) => { const res = folhaAtual && folhaAtual.querySelector('#kf-res'); if (res && e && e.error !== 'no-speech' && e.error !== 'aborted') res.innerHTML = `<p class="kf-erro">${e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'O microfone está bloqueado. Abra o Finance no Chrome, toque no cadeado ao lado do endereço, libere o Microfone e toque no 🎤 de novo. Enquanto isso, você pode digitar.' : e.error === 'network' ? 'O reconhecimento de voz precisa de internet. Tente de novo ou digite.' : 'Não consegui ouvir. Tente de novo ou digite.'}</p>`; };
     rec.onend = () => { mic.classList.remove('ouvindo'); campo.placeholder = 'Toque no microfone ou digite…'; rec = null; if (final.trim()) processar(final.trim()); };
     try { rec.start(); } catch { mic.classList.remove('ouvindo'); rec = null; }
   }

@@ -153,7 +153,8 @@ async function montarPainel(c) {
   const sc = scores.slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')))[0] || null;
   const NOMEP = { adiantamento: 'Adiantamento', mensal: 'Salário', decimo_terceiro_1: '13º (1ª parcela)', decimo_terceiro_2: '13º (2ª parcela)', ferias: 'Férias', plr: 'PLR', outro: 'Recebimento' };
   const pagsReais = pagamentos.filter((x) => x.data_pagamento && String(x.data_pagamento) <= hoje && x.status !== 'previsto').map((x) => ({ id: x.id, data: x.data_pagamento, descricao: NOMEP[x.tipo] || x.empresa || 'Recebimento', valor: x.liquido, tipo: 'receita', categoria: 'renda' }));
-  const ultimos = [...reais, ...pagsReais].slice().sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 5)
+  // Dono 03/12: "ainda mostra gastos do mês passado" — o Início mostra só o mês atual; histórico fica em Lançamentos (escolher o mês).
+  const ultimos = [...reais, ...pagsReais].filter((l) => String(l.data).startsWith(mes)).slice().sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 5)
     .map((l) => ({ id: l.id, data: l.data, descricao: l.descricao, valor: l.valor, tipo: l.tipo, categoria: l.categoria || null }));
 
   const out = {
