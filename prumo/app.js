@@ -490,6 +490,7 @@
             if (!arqs.length) { mostrarErro('O arquivo compartilhado chegou vazio. Tente de novo ou mande um print.'); return abrirAba(ultima); }
             // Pergunta o que é e leva o arquivo à tela certa (a tela lê com o mesmo caminho do botão dela).
             const DEST = [
+              ['auto', '🔎 Descobrir sozinho (recomendado)', null],
               ['investimentos', 'Investimentos (corretora, banco, cripto)', 'carteira', '#arq'],
               ['saldos', 'Previdência, FGTS ou saldo sem cotação (Brasilprev, MetLife, Caixa...)', 'saldos', '#sl-arq'],
               ['holerite', 'Holerite / contracheque', 'orcamento'], ['ponto', 'Folha de ponto', 'orcamento'],
@@ -506,6 +507,13 @@
             dlg.querySelector('#kf-dest-ok').onclick = async () => {
               const d = DEST.find((x) => x[0] === dlg.querySelector('#kf-dest').value) || DEST[0];
               dlg.close(); dlg.remove();
+              if (d[0] === 'auto') { // dono 03/12: cada arquivo vai sozinho para o lugar certo
+                const ok = MB.lancar || await carregarScript('lancar');
+                if (!ok || !MB.separarEntregar) return mostrarErro('Não consegui abrir o leitor. Use o + Lançar.');
+                const m = document.createElement('div'); m.style.cssText = 'position:fixed;left:12px;right:12px;top:80px;z-index:50;background:#121b33;border:1px solid #3b5bdb;border-radius:14px;padding:12px'; document.body.appendChild(m);
+                try { await MB.separarEntregar(arqs, m, () => m.remove()); } catch (e) { m.remove(); mostrarErro((e && e.message) || 'Não consegui ler agora.'); }
+                return;
+              }
               if (d[2] === 'orcamento') { MB.compartilhados = arqs; MB.compartilhadoTipo = d[0]; return abrirAba('orcamento'); }
               await abrirAba(d[2]);
               // Espera a tela desenhar o campo de arquivo (até 8 s) e entrega os arquivos a ele.

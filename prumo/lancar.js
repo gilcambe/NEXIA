@@ -83,21 +83,12 @@
     f.querySelector('[data-o=digitar]').onclick = () => digitar(f, antesP);
     f.querySelector('[data-o=vale]').onclick = () => { fechar(f); MB.abrirAba('beneficios'); };
     arq.onchange = async (ev) => {
-      const arqs = [...((ev && ev.target && ev.target.files) || arq.files || [])].slice(0, 5);
+      const arqs = [...((ev && ev.target && ev.target.files) || arq.files || [])].slice(0, 10);
       if (!arqs.length) return;
       if (modo === 'extrato' || arqs.every((a) => /\.(ofx|csv)$/i.test(a.name || ''))) { // extrato vai direto para Documentos
         MB.deixarPendente('documentos', 'doc', arqs); fechar(f); MB.abrirAba('documentos'); return;
       }
-      msg.innerHTML = '<div class="aviso-c">⏳ Vendo que documento é…</div>';
-      try {
-        if (!MB.ui) await carregar('ui', '/prumo/ui.js');
-        const pdf = await carregar('pdf', '/prumo/pdf.js');
-        const { imagens } = await pdf.paraImagens(arqs.slice(0, 1), MB.ui.reduzir);
-        const r = await MB.api('doc_tipo', { imagens });
-        msg.innerHTML = `<div class="aviso-c">✅ Entendi: ${esc(r.nome)}. Abrindo para você conferir…</div>`;
-        MB.deixarPendente(r.aba, r.modo, arqs);
-        setTimeout(() => { fechar(f); MB.abrirAba(r.aba); }, 400);
-      } catch (e) { msg.innerHTML = `<div class="aviso-c">${esc((e && e.message) || 'Não consegui ler agora.')} Tente de novo.</div>`; }
+      try { await separarEntregar(arqs, msg, () => fechar(f)); } catch (e) { msg.innerHTML = `<div class="aviso-c">${esc((e && e.message) || 'Não consegui ler agora.')} Tente de novo.</div>`; }
     };
   }
 
@@ -177,5 +168,46 @@
     };
   }
 
-  MB.lancar = { abrir, oQueMudou, CATS };
+  // Dono 03/12: "tudo que eu mandar por print ou PDF deve reconhecer e cadastrar no local certo". Cada arquivo é
+  // classificado sozinho; arquivos do mesmo tipo vão juntos; tipos diferentes vão um de cada vez para a tela certa
+  // (a pessoa confere cada um antes de gravar). Uma barra embaixo mostra o que ainda falta ler.
+  async function separarEntregar(arqs, msg, aoAbrir) {
+    const extratos = arqs.filter((a) => /\.(ofx|csv)$/i.test(a.name || ''));
+    const docs = arqs.filter((a) => !extratos.includes(a));
+    if (msg) msg.innerHTML = `<div class="aviso-c">⏳ Vendo o que é ${docs.length > 1 ? `cada um dos ${docs.length} arquivos` : 'o documento'}…</div>`;
+    if (!MB.ui) await carregar('ui', '/prumo/ui.js');
+    const pdf = await carregar('pdf', '/prumo/pdf.js');
+    const tipos = await Promise.all(docs.map(async (a) => {
+      try { const { imagens } = await pdf.paraImagens([a], MB.ui.reduzir); return await MB.api('doc_tipo', { imagens }, { silencioso: true }); }
+      catch { return { tipo: 'outro', aba: 'documentos', modo: 'doc', nome: 'documento' }; }
+    }));
+    const grupos = [];
+    if (extratos.length) grupos.push({ aba: 'documentos', modo: 'doc', nome: 'extrato do banco', arqs: extratos });
+    docs.forEach((a, k) => { const t = tipos[k]; const g = grupos.find((x) => x.aba === t.aba && x.modo === t.modo); if (g) g.arqs.push(a); else grupos.push({ aba: t.aba, modo: t.modo, nome: t.nome, arqs: [a] }); });
+    if (!grupos.length) return;
+    const ABA = { documentos: 'Lançamentos', orcamento: 'Salário', cartoes: 'Cartões', aposentadoria: 'Aposentadoria', patrimonio: 'Patrimônio', pontos: 'Milhas', dividas: 'Dívidas', contas: 'Contas', carteira: 'Carteira', saldos: 'Saldos' };
+    if (msg) msg.innerHTML = `<div class="aviso-c">✅ Entendi:<br>${grupos.map((g) => `• ${g.arqs.length} × ${esc(g.nome)} → ${esc(ABA[g.aba] || g.aba)}`).join('<br>')}${grupos.length > 1 ? '<br>Vou abrir um de cada vez para você conferir.' : ' Abrindo para você conferir…'}</div>`;
+    MB.filaDocs = grupos.slice(1);
+    await new Promise((ok) => setTimeout(ok, grupos.length > 1 ? 1200 : 400));
+    if (aoAbrir) aoAbrir();
+    entregar(grupos[0]);
+  }
+  function entregar(g) {
+    MB.deixarPendente(g.aba, g.modo, g.arqs);
+    MB.abrirAba(g.aba);
+    barraFila();
+  }
+  function barraFila() {
+    let b = document.getElementById('kf-fila');
+    const fila = MB.filaDocs || [];
+    if (!fila.length) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'kf-fila'; b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:30;background:#1d2a52;border:1px solid #3b5bdb;border-radius:14px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 6px 20px #0008'; document.body.appendChild(b); }
+    const g = fila[0];
+    b.innerHTML = `<span style="flex:1 1 100%;min-width:0;font-size:14px">📂 Ainda falta: ${fila.map((x) => `${x.arqs.length} × ${esc(x.nome)}`).join(', ')}</span><button type="button" class="btn" id="kf-fila-ir" style="min-height:40px;flex:1;width:auto;margin:0">Ler ${esc(g.nome)}</button><button type="button" class="btn sec" id="kf-fila-x" aria-label="Deixar para depois" style="min-height:40px;width:auto;flex:none;padding:0 16px;margin:0">✕</button>`;
+    b.querySelector('#kf-fila-ir').onclick = () => { const prox = MB.filaDocs.shift(); entregar(prox); };
+    b.querySelector('#kf-fila-x').onclick = () => { MB.filaDocs = []; b.remove(); };
+  }
+  MB.separarEntregar = separarEntregar;
+
+  MB.lancar = { abrir, oQueMudou, CATS, separarEntregar };
 })();

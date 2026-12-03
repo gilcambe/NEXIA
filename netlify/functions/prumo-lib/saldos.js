@@ -73,7 +73,72 @@ function casarSaldos(alvos, lidos) {
   return alvos.map((a) => out.get(a.id) || { id: a.id, novo: null, como: null });
 }
 
+// Dono 03/12: "tudo que eu mandar por voz... cadastrar no local certo". Saldo falado vai para a conta, o investimento
+// ou a dívida que já existe (pelo nome); se não existe, cria. Nada grava aqui: só diz para onde vai, e a tela confirma.
+const KW_TIPO = [[/fgts/, 'fgts'], [/previd|pgbl|vgbl|pensao|beneficios/, 'previdencia'], [/poupanca/, 'poupanca'], [/tesouro/, 'tesouro'], [/cdb|lci|lca/, 'renda_fixa'], [/cripto|bitcoin/, 'cripto']];
+const tipoDoNome = (n) => (KW_TIPO.find(([re]) => re.test(sem(n))) || [])[1] || null;
+const pontos = (nome, alvoTxt, alvoTipo) => { const a = palavras(nome); const b = new Set(palavras(alvoTxt)); let n = a.filter((w) => b.has(w)).length; const tp = tipoDoNome(nome); if (tp && tp === alvoTipo) n += 2; return n; };
+async function resolverAlvos(pedidos, c) {
+  const [contas, carteira, dividas] = await Promise.all([c.listar(c.base.collection('contas')).catch(() => []), c.listarCarteira().catch(() => []), c.listar(c.base.collection('dividas')).catch(() => [])]);
+  const hoje = require('./previsto').hojeDe(c.agoraIso);
+  const pend = pendentes(carteira, hoje);
+  for (const p of pedidos) {
+    if (p.tipo === 'saldo') {
+      const { nome, valor } = p.saldo;
+      const cands = pend.map((i) => ({ i, n: pontos(nome, `${i.nome} ${i.banco || ''}`, i.tipo) })).filter((x) => x.n > 0);
+      const melhorConta = contas.map((k) => ({ k, n: pontos(nome, `${k.nome} ${k.instituicao || ''}`, null) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n)[0];
+      const maxInv = cands.reduce((m, x) => Math.max(m, x.n), 0);
+      if (cands.length && (p.saldo.investimento || maxInv > (melhorConta ? melhorConta.n : 0))) {
+        const top = cands.filter((x) => x.n === maxInv).map((x) => x.i);
+        const prop = casarSaldos(top, { itens: [{ nome, valor }] });
+        p.alvo = { destino: 'investimento', itens: top.map((i, k) => ({ id: i.id, nome: i.nome, antes: i.valor, novo: prop[k].novo != null ? prop[k].novo : (top.length === 1 ? valor : null) })), dividido: prop.some((x) => x.como === 'dividido') };
+      } else if (p.saldo.investimento) p.alvo = { destino: 'investimento_novo', nome, tipo: tipoDoNome(nome) || 'outro' };
+      else if (melhorConta) p.alvo = { destino: 'conta', id: melhorConta.k.id, nome: melhorConta.k.nome, antes: Number(melhorConta.k.saldo) || 0 };
+      else p.alvo = { destino: 'conta_nova', nome };
+    }
+    if (p.tipo === 'divida') {
+      const d = dividas.map((x) => ({ x, n: pontos(p.divida.credor, x.credor, null) })).filter((y) => y.n > 0).sort((a, b) => b.n - a.n)[0];
+      p.alvo = d ? { destino: 'divida', id: d.x.id, nome: d.x.credor, antes: Number(d.x.saldo) || 0 } : { destino: 'divida_nova', nome: p.divida.credor };
+    }
+  }
+  return pedidos;
+}
+
+async function gravarFalado(body, c) {
+  const a = (body && body.alvo) || {};
+  const valor = Number(body && body.valor);
+  const agora = c.agoraIso; const hoje = require('./previsto').hojeDe(agora);
+  if (!(valor >= 0) || valor > 1e10) return [400, { error: 'Valor inválido.' }];
+  const doc = async (col, id) => { const s0 = await c.base.collection(col).doc(String(id)).get(); return s0 && s0.exists ? s0.data() : null; };
+  if (a.destino === 'conta' || a.destino === 'conta_nova') {
+    const col = c.base.collection('contas');
+    if (a.destino === 'conta') { const k = await doc('contas', a.id); if (!k) return [404, { error: 'Conta não encontrada.' }]; await col.doc(String(a.id)).set({ ...k, saldo: r2(valor), atualizado_em: agora, saldo_fonte: 'voz' }); return [200, { ok: true, texto: `Saldo de ${k.nome}: atualizado.` }]; }
+    const id = 'cv-' + Date.now().toString(36);
+    await col.doc(id).set({ nome: String(body.nome || a.nome || 'Conta').slice(0, 60), tipo: /poupan/i.test(body.nome || a.nome || '') ? 'poupanca' : 'corrente', instituicao: null, saldo: r2(valor), moeda: 'BRL', atualizado_em: agora, saldo_fonte: 'voz' });
+    return [200, { ok: true, texto: 'Conta nova criada com o saldo.' }];
+  }
+  if (a.destino === 'investimento') {
+    const itens = (Array.isArray(body.itens) ? body.itens : []).filter((x) => x && x.id && /\d/.test(String(x.valor)));
+    return agirSaldos('saldo_atualizar', { itens, fonte: 'voz' }, c);
+  }
+  if (a.destino === 'investimento_novo') {
+    const tipo = ['fgts', 'previdencia', 'poupanca', 'tesouro', 'renda_fixa', 'cripto', 'outro'].includes(a.tipo) ? a.tipo : 'outro';
+    await c.base.collection('carteira').doc('iv-' + Date.now().toString(36)).set({ nome: String(body.nome || a.nome || 'Investimento').slice(0, 120), banco: null, tipo, valor: r2(valor), data_valor: hoje, saldo_fonte: 'voz', vencimento: null, taxa: null, objetivo_id: null, atualizado_em: agora });
+    return [200, { ok: true, texto: 'Investimento novo criado com o saldo.' }];
+  }
+  if (a.destino === 'divida' || a.destino === 'divida_nova') {
+    if (!(valor > 0)) return [400, { error: 'O saldo devedor precisa ser maior que zero.' }];
+    const col = c.base.collection('dividas');
+    if (a.destino === 'divida') { const d = await doc('dividas', a.id); if (!d) return [404, { error: 'Dívida não encontrada.' }]; await col.doc(String(a.id)).set({ ...d, saldo: r2(valor), atualizado_em: agora }); return [200, { ok: true, texto: `Dívida com ${d.credor}: atualizada.` }]; }
+    const tipos = require('./dividas').TIPOS;
+    await col.doc('dv-' + Date.now().toString(36)).set({ credor: String(body.nome || a.nome || 'Dívida').slice(0, 60), tipo: tipos[body.tipo_divida] ? body.tipo_divida : 'outro', saldo: r2(valor), juros_mes: 0, parcela: 0, atualizado_em: agora });
+    return [200, { ok: true, texto: 'Dívida nova anotada.' }];
+  }
+  return [400, { error: 'Não sei onde gravar.' }];
+}
+
 async function agirSaldos(acao, body, c) {
+  if (acao === 'saldo_falado_gravar') return gravarFalado(body, c);
   if (!['saldos_pendentes', 'saldo_atualizar', 'saldo_casar'].includes(acao)) return null;
   const hoje = require('./previsto').hojeDe(c.agoraIso);
   const itens = await c.listarCarteira();
@@ -104,4 +169,4 @@ async function agirSaldos(acao, body, c) {
   return [200, { ok: true, atualizados: feitos, data: hoje }];
 }
 
-module.exports = { agirSaldos, pendentes, casarSaldos, temFonte };
+module.exports = { agirSaldos, pendentes, casarSaldos, temFonte, resolverAlvos };
