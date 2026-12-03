@@ -127,21 +127,30 @@
       const box = document.createElement('div'); box.className = 'kf-ped'; box.dataset.i = i;
       res.appendChild(box);
       if (p.tipo === 'lancamentos') { precisaConfirmar = true; desenharLanc(box, p); falas.push(p.resumo); }
+      else if (p.tipo === 'lista' && p.acao === 'limpar') { precisaConfirmar = true; box.innerHTML = `<h4>🛒 Limpar comprados</h4><p>${esc(p.resumo)}</p>`; falas.push(p.resumo); }
       else if (p.tipo === 'lista' && p.acao !== 'ler') { precisaConfirmar = true; desenharLista(box, p); falas.push(p.resumo); }
+      else if (p.tipo === 'duvida' && p.sugestao) { // dono 03/12: nunca só "não entendi" — oferece o mais provável
+        box.innerHTML = `<h4>🤔 ${esc(p.resumo)}</h4><div class="kf-acoes"><button type="button" class="btn" data-sim>🛒 Sim, pôr na lista</button><button type="button" class="btn sec" data-perg>Não, é outra coisa</button></div>`;
+        box.querySelector('[data-sim]').onclick = () => { pedidos[i] = { ...p.sugestao, resumo: '' }; const novo = document.createElement('div'); novo.className = 'kf-ped'; box.replaceWith(novo); desenharLista(novo, pedidos[i]); mostrarConfirmar(res); };
+        box.querySelector('[data-perg]').onclick = async () => { box.innerHTML = '<p class="kf-sub">⏳ Vendo…</p>'; dizer(await perguntar(box, p.texto)); };
+        falas.push(p.resumo);
+      }
       else if (p.tipo === 'conta') { precisaConfirmar = true; desenharConta(box, p); falas.push(p.resumo); }
       else if (p.tipo === 'lista') { box.innerHTML = '<h4>🛒 Lista</h4><p class="kf-sub">⏳ Lendo…</p>'; falas.push(await lerLista(box, p)); }
       else if (p.tipo === 'pergunta') { box.innerHTML = `<h4>🤖 ${esc(p.texto)}</h4><p class="kf-sub">⏳ Vendo seus números…</p>`; falas.push(await perguntar(box, p.texto)); }
       else { box.innerHTML = `<p>${esc(p.resumo)}</p>`; falas.push(p.resumo); }
     }
-    if (precisaConfirmar) {
-      const ac = document.createElement('div'); ac.className = 'kf-acoes';
-      ac.innerHTML = '<button type="button" class="btn sec" id="kf-cancelar">Cancelar</button><button type="button" class="btn" id="kf-confirmar">✅ Confirmar</button>';
-      res.appendChild(ac);
-      ac.querySelector('#kf-cancelar').onclick = () => { res.innerHTML = '<p class="kf-sub">Cancelado. Nada foi gravado.</p>'; };
-      ac.querySelector('#kf-confirmar').onclick = () => confirmar(res);
-      falas.push('Toque em Confirmar para gravar.');
-    }
+    if (precisaConfirmar) { mostrarConfirmar(res); falas.push('Toque em Confirmar para gravar.'); }
     dizer(falas.filter(Boolean).join(' '));
+  }
+
+  function mostrarConfirmar(res) {
+    if (res.querySelector('#kf-confirmar')) return;
+    const ac = document.createElement('div'); ac.className = 'kf-acoes';
+    ac.innerHTML = '<button type="button" class="btn sec" id="kf-cancelar">Cancelar</button><button type="button" class="btn" id="kf-confirmar">✅ Confirmar</button>';
+    res.appendChild(ac);
+    ac.querySelector('#kf-cancelar').onclick = () => { res.innerHTML = '<p class="kf-sub">Cancelado. Nada foi gravado.</p>'; };
+    ac.querySelector('#kf-confirmar').onclick = () => confirmar(res);
   }
 
   const opcoesCat = (sel) => Object.entries(CATS).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v}</option>`).join('');
@@ -205,6 +214,16 @@
         };
         return r.resposta + ' Toque em Confirmar.';
       }
+      if (r.tipo === 'nao_entendi') { // dono 03/12: "Não entendi" sozinho não pode — mostra o que dá para fazer, com botões
+        const semNumero = !/\d/.test(texto);
+        box.innerHTML = `<h4>🤔 Não tenho certeza do que você quis dizer com "${esc(texto)}".</h4><p class="kf-sub">Escolha uma opção ou fale de outro jeito:</p>
+          <div class="kf-acoes" style="flex-wrap:wrap">${semNumero ? '<button type="button" class="btn" data-lista>🛒 Pôr na lista de compras</button>' : ''}<button type="button" class="btn sec" data-gasto>✍️ Lançar um gasto ou entrada</button></div>
+          <p class="kf-sub">Exemplos: "arroz e feijão na lista", "gastei 30 no Uber", "recebi 500", "conta de luz de 180 vence dia 10", "quanto gastei este mês?".</p>`;
+        const bl = box.querySelector('[data-lista]');
+        if (bl) bl.onclick = () => { const it = texto.replace(/\b(n?a|à|pra|para)?\s*lista( de compras)?\b/gi, ' ').split(/\s*(?:,|\se\s)\s*/).map((x) => x.trim()).filter(Boolean).map((n) => ({ nome: n.charAt(0).toUpperCase() + n.slice(1), qtd: 1, unidade: '' })); if (!it.length) return; const ped = { tipo: 'lista', acao: 'adicionar', lista: guardado('kf-ultima-lista', '') || 'Mercado', itens: it }; pedidos.push(ped); const novo = document.createElement('div'); novo.className = 'kf-ped'; box.replaceWith(novo); desenharLista(novo, ped); mostrarConfirmar(novo.parentNode); };
+        box.querySelector('[data-gasto]').onclick = () => { fechar(); if (MB.abrirLancar) MB.abrirLancar(); };
+        return 'Não tenho certeza do que você quis dizer. Escolha uma opção na tela.';
+      }
       box.innerHTML = `<h4>🤖 ${esc(texto)}</h4><p class="kf-resp">${esc(r.resposta)}</p>${r.fonte ? `<p class="kf-sub">Fonte: ${esc(r.fonte)}</p>` : ''}`;
       return r.resposta;
     } catch (e) { box.innerHTML = `<p class="kf-erro">${esc((e && e.message) || 'Não consegui responder agora.')}</p>`; return ''; }
@@ -234,7 +253,7 @@
       } catch (e) { erro = true; linhas.push(`❌ ${(e && e.message) || 'Não consegui gravar os lançamentos.'}`); }
     }
     for (const p of pedidos) {
-      if (p.tipo !== 'lista' || p.acao === 'ler' || !p.itens.length || !document.body.contains(res)) continue;
+      if (p.tipo !== 'lista' || p.acao === 'ler' || (!p.itens.length && p.acao !== 'limpar') || !document.body.contains(res)) continue;
       try {
         const r = await MB.api('lista_itens', { lista: p.lista, acao_lista: p.acao, itens: p.itens }, { silencioso: true });
         guardar('kf-ultima-lista', r.lista.nome);

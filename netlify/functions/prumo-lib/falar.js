@@ -9,7 +9,13 @@ const cap = (s) => { const t = String(s || '').trim(); return t ? t.charAt(0).to
 const VERBO_POR = '(?:coloca|coloque|colocar|adiciona|adicione|adicionar|bota|bote|botar|poe|ponha|por|inclui|inclua|incluir|anota|anote|anotar|acrescenta|acrescente|acrescentar|mete|bota ai|coloca ai)';
 const VERBO_TIRA = '(?:tira|tire|tirar|remove|remova|remover|apaga|apague|apagar|risca|risque|riscar|exclui|exclua|excluir)';
 const UNIDADES = { kg: 'kg', quilo: 'kg', quilos: 'kg', kilo: 'kg', kilos: 'kg', g: 'g', gramas: 'g', grama: 'g', l: 'l', litro: 'l', litros: 'l', ml: 'ml', pacote: 'pct', pacotes: 'pct', pct: 'pct', caixa: 'cx', caixas: 'cx', duzia: 'dz', duzias: 'dz', lata: 'lata', latas: 'lata', garrafa: 'garrafa', garrafas: 'garrafa', unidade: 'un', unidades: 'un', fardo: 'fardo', fardos: 'fardo', bandeja: 'bandeja', bandejas: 'bandeja' };
-const PERGUNTA = /^(quanto|quantos|quantas|qual|quais|como|onde|quando|posso|consigo|tenho|devo|o que|me (diz|diga|fala|fale|mostra|mostre)|mostra|mostre|meu|minha|meus|minhas|estou|to |tô )/;
+// Começos que querem dizer "põe na lista": verbos, "compra(r)", "preciso (de|comprar)", "me lembra de comprar"...
+const PREFIXO_POR = `(?:me\\s+)?(?:lembra|lembre|lembrar)\\s+de\\s+comprar|preciso\\s+comprar|preciso\\s+de|precisamos\\s+de|precisamos\\s+comprar|tenho\\s+que\\s+comprar|temos\\s+que\\s+comprar|vou\\s+comprar|comprar|compra|compre|(?:${VERBO_POR.slice(3, -1)})(?:\\s+a[ií])?(?:\\s+(?:na|a|à|pra|para\\s+a|para|no)\\s+lista(?:\\s+de\\s+compras?)?)?`;
+/** Tira "na lista", "à lista de compras", "pra lista do mercado", "lista:" de qualquer lugar da frase. */
+function tirarLista(x) {
+  return String(x).replace(/\s*(?:(?<![\p{L}])(?:na|nas|a|à|as|às|pra|pras|para\s+a|para|pro|no|da|de|do)\s+)?(?<![\p{L}])listas?(?![\p{L}])(?:\s+de\s+compras?)?(?:\s+(?:do|da|de|dos|das)\s+[\p{L}]+)?\s*[:,-]?\s*/giu, ' ').replace(/\s+/g, ' ').trim();
+}
+const PERGUNTA = /^(quanto|o que|qual|quais|quando|quantos|quantas|qual|quais|como|onde|quando|posso|consigo|tenho|devo|o que|me (diz|diga|fala|fale|mostra|mostre)|mostra|mostre|meu|minha|meus|minhas|estou|to |tô )/;
 
 /** "arroz, feijão e 2 leites" -> [{nome:'Arroz',qtd:1},{nome:'Feijão',qtd:1},{nome:'Leites',qtd:2}] */
 function itensDaFala(trecho) {
@@ -57,27 +63,35 @@ function entenderOracao(o, hoje, ultimaLista) {
   o = String(o).replace(/\bp[õo]e\b/gi, 'poe').replace(/\bp[õo]em\b/gi, 'poe');
   const t = sem(o);
   if (!t) return null;
-  // LISTA: tirar
-  if (new RegExp(`\\b${VERBO_TIRA}\\b`).test(t) && /\blista\b/.test(t)) {
-    const m = new RegExp(`\\b${VERBO_TIRA}\\b\\s+(.*?)\\s+(?:da|de|na)\\s+lista\\b`, 'i').exec(F.normalizar(o)) ;
-    const bruto = m ? o.slice(m.index + m[0].length - m[0].length).replace(new RegExp(`^.*?\\b${VERBO_TIRA}\\b\\s+`, 'i'), '').replace(/\s+(?:da|de|na)\s+lista\b.*$/i, '') : '';
+  // ----- LISTA DE COMPRAS (dono 03/12: "arroz à lista de compras" deu "não entendi" — não pode acontecer) -----
+  // Aceita do jeito que se fala: com ou sem verbo, com crase, "pra lista", lista no começo ou no fim, "compra arroz".
+  // Número de quantidade ("2 leites", "1 kg") não é dinheiro; dinheiro = R$/reais, verbo de gasto/entrada ou número solto.
+  const conv = F.extensoParaNumeros(o);
+  const temValor = /r\$|\breais?\b|\breal\b|\bcontos?\b/i.test(conv) || /\b(gastei|paguei|comprei|recebi|ganhei|entrou|caiu|vendi|custou|custa)\b/.test(t) || /\d(?![\d.,]*\s*[\p{L}])/u.test(conv);
+  const temLista = /\blistas?\b/.test(t);
+  const limpar = (x) => tirarLista(String(x)).replace(new RegExp(`^\\s*(?:${PREFIXO_POR})(?![\\p{L}])\\s*`, 'iu'), '').replace(new RegExp(`^\\s*(?:${PREFIXO_POR})(?![\\p{L}])\\s*`, 'iu'), '').replace(/^[\s,.:;-]+|[\s,.:;!?-]+$/g, '');
+  // tirar
+  if (new RegExp(`^(?:${VERBO_TIRA})\\b`).test(t) || (new RegExp(`\\b${VERBO_TIRA}\\b`).test(t) && temLista)) {
+    if (/\b(comprados?|marcados?|riscados?)\b/.test(t) && !/\b(o|a|os|as)\s+(?!comprados?|marcados?|riscados?)\w+/.test(t.replace(/^\S+\s*/, '').replace(/\b(da|na)\s+lista.*$/, ''))) return { tipo: 'lista', acao: 'limpar', lista: nomeDaLista(o) || ultimaLista || 'Mercado', itens: [] };
+    const bruto = tirarLista(o.replace(new RegExp(`^.*?\\b${VERBO_TIRA}\\b\\s*`, 'i'), ''));
     const itens = itensDaFala(bruto);
     if (itens.length) return { tipo: 'lista', acao: 'remover', lista: nomeDaLista(o) || ultimaLista || 'Mercado', itens };
   }
-  // LISTA: consultar
-  if (/\blista\b/.test(t) && /\b(o que|que que|quais|qual|mostra|mostre|le |leia|ler|falta|faltam|tem na)\b/.test(t) && !new RegExp(`\\b${VERBO_POR}\\b`).test(t)) {
+  if (/\b(limpa|limpar|limpe)\b.*\b(comprados?|marcados?)\b/.test(t)) return { tipo: 'lista', acao: 'limpar', lista: nomeDaLista(o) || ultimaLista || 'Mercado', itens: [] };
+  // ler
+  if ((temLista && /\b(o que|que que|quais|qual|mostra|mostre|mostrar|le|leia|ler|ver|veja|abre|abra|abrir|falta na|faltam|tem na|como esta|como ta)\b/.test(t) && !new RegExp(`\\b${VERBO_POR}\\b`).test(t)) || /^(minha|minhas|a|as)?\s*listas?( de compras?)?\s*\??$/.test(t)) {
     return { tipo: 'lista', acao: 'ler', lista: nomeDaLista(o) || ultimaLista || null, itens: [] };
   }
-  // LISTA: pôr ("coloca X na lista", "acabou o café", "preciso comprar pão")
-  let m = new RegExp(`\\b${VERBO_POR}\\b\\s+(.+?)\\s+(?:na|a|pra|para a|para|no)\\s+lista\\b`, 'i').exec(o.normalize('NFC'));
-  let bruto = null;
-  if (m && /\blista\b/.test(t)) bruto = m[1];
-  if (!bruto) { m = /\b(?:acabou|acabaram|terminou|terminaram)\s+(?:o|a|os|as)?\s*(.+)$/i.exec(o); if (m) bruto = m[1].replace(/\s+(?:da|na)\s+lista\b.*$/i, ''); }
-  if (!bruto) { m = /\b(?:preciso|tenho que|temos que|precisamos)\s+comprar\s+(.+)$/i.exec(o); if (m && !/\d+\s*(?:reais|real)|r\$/i.test(m[1])) bruto = m[1].replace(/\s+(?:da|na)\s+lista\b.*$/i, ''); }
-  if (!bruto && /\blista\b/.test(t) && new RegExp(`^${VERBO_POR}\\b`).test(t)) bruto = o.replace(new RegExp(`^\\s*${VERBO_POR}\\s+`, 'i'), '').replace(/\s+(?:na|a|pra|para)\s+lista\b.*$/i, '');
-  if (bruto) {
-    const itens = itensDaFala(bruto.replace(/\s+(?:na|da)\s+lista\b.*$/i, ''));
-    if (itens.length) return { tipo: 'lista', acao: 'adicionar', lista: nomeDaLista(o) || ultimaLista || 'Mercado', itens };
+  // pôr
+  if (!temValor && !/^(quero|posso|devo|consigo|da pra|dá pra)\b/.test(t)) {
+    const porVerbo = new RegExp(`^(?:${PREFIXO_POR})(?![\\p{L}])`, 'iu').test(o.trim()) || new RegExp(`^(?:${PREFIXO_POR})(?![\\p{L}])`, 'iu').test(t);
+    const meio = /\b(?:acabou|acabaram|terminou|terminaram|faltando|falta|faltou)\b/.test(t);
+    if (temLista || porVerbo || meio) {
+      let bruto = o;
+      if (meio && !porVerbo) bruto = o.replace(/^.*?\b(?:acabou|acabaram|terminou|terminaram|faltando|falta|faltou)\b\s*(?:(?:o|a|os|as)\s+)?/i, '');
+      const itens = itensDaFala(limpar(bruto));
+      if (itens.length) return { tipo: 'lista', acao: 'adicionar', lista: nomeDaLista(o) || ultimaLista || 'Mercado', itens };
+    }
   }
   // CONTA A PAGAR: "conta de luz de 180 vence dia 10", "boleto da escola 450 para dia 5"
   if (/\b(conta|boleto|fatura|parcela|mensalidade)\b/.test(t) && /\b(vence|vencimento|venc|pagar dia|pra dia|para dia|para o dia|pro dia|dia \d|amanha|\d{1,2}\/\d{1,2})\b/.test(sem(F.extensoParaNumeros(o))) && !/\b(paguei|gastei)\b/.test(t)) {
@@ -96,6 +110,11 @@ function entenderOracao(o, hoje, ultimaLista) {
   // GASTO / ENTRADA (uma ou várias)
   const r = F.interpretarFrases(o, hoje);
   if (r.ok) return { tipo: 'lancamentos', lancamentos: r.lancamentos };
+  // Sem valor e curto ("arroz", "leite e pão"): em vez de "não entendi", oferece pôr na lista (a pessoa escolhe).
+  if (!/\d/.test(F.extensoParaNumeros(o)) && t.split(' ').length <= 6) {
+    const itens = itensDaFala(limpar(o));
+    if (itens.length) return { tipo: 'duvida', texto: o.trim(), resumo_sugestao: true, sugestao: { tipo: 'lista', acao: 'adicionar', lista: ultimaLista || 'Mercado', itens } };
+  }
   return { tipo: 'pergunta', texto: o.trim() };
 }
 
@@ -129,10 +148,11 @@ function resumir(p) {
     const nomes = p.itens.map((i) => qtdTxt(i) + i.nome.toLowerCase()).join(', ');
     if (p.acao === 'adicionar') return `Vou pôr na lista ${p.lista}: ${nomes}.`;
     if (p.acao === 'remover') return `Vou tirar da lista ${p.lista}: ${nomes}.`;
+    if (p.acao === 'limpar') return `Vou tirar da lista ${p.lista} o que já foi comprado.`;
     return p.lista ? `Vou ler a lista ${p.lista}.` : 'Vou ler suas listas.';
   }
   if (p.tipo === 'conta') return `Vou anotar a conta a pagar "${p.conta.descricao}" de ${fmt(p.conta.valor)}, vence ${dm(p.conta.vencimento)}.`;
-  if (p.tipo === 'duvida') return p.resposta;
+  if (p.tipo === 'duvida') return p.sugestao ? `Você quer pôr na lista ${p.sugestao.lista}: ${p.sugestao.itens.map((i) => i.nome.toLowerCase()).join(', ')}?` : p.resposta;
   return `Pergunta: ${p.texto}`;
 }
 
@@ -152,9 +172,9 @@ async function agirFalar(acao, body, c) {
   if (acao === 'lista_itens') {
     const { base, listar, agoraIso } = c;
     const nome = String((body && body.lista) || '').trim().slice(0, 80) || 'Mercado';
-    const modo = body.acao_lista === 'remover' ? 'remover' : 'adicionar';
+    const modo = ['remover', 'limpar'].includes(body.acao_lista) ? body.acao_lista : 'adicionar';
     const novos = (Array.isArray(body.itens) ? body.itens : []).slice(0, 50).map((i) => ({ nome: String((i && i.nome) || '').trim().slice(0, 80), qtd: Number(i && i.qtd) > 0 && Number(i.qtd) < 10000 ? Number(i.qtd) : 1, unidade: String((i && i.unidade) || '').slice(0, 10) })).filter((i) => i.nome);
-    if (!novos.length) return [400, { error: 'Diga quais itens.' }];
+    if (!novos.length && modo !== 'limpar') return [400, { error: 'Diga quais itens.' }];
     const col = base.collection('listas');
     const listas = await listar(col);
     let l = listas.find((x) => sem(x.nome) === sem(nome)) || listas.find((x) => sem(x.nome).includes(sem(nome)) || sem(nome).includes(sem(x.nome)));
@@ -168,6 +188,10 @@ async function agirFalar(acao, body, c) {
         feitos.push(n.nome);
       }
       if (itens.length > 200) return [400, { error: 'A lista pode ter até 200 itens.' }];
+    } else if (modo === 'limpar') {
+      if (!l) return [404, { error: `Não achei a lista ${nome}.` }];
+      const antes = itens.length; for (let k = itens.length - 1; k >= 0; k--) if (itens[k].comprado) itens.splice(k, 1);
+      feitos.push(...Array(antes - itens.length).fill('item'));
     } else {
       if (!l) return [404, { error: `Não achei a lista ${nome}.` }];
       for (const n of novos) {
@@ -179,7 +203,7 @@ async function agirFalar(acao, body, c) {
     const doc = { nome: l ? l.nome : cap(nome), lembrete: (l && l.lembrete) || null, itens, atualizado_em: agoraIso };
     await col.doc(id).set(doc);
     const faltam = itens.filter((i) => !i.comprado).length;
-    const resposta = modo === 'adicionar' ? `Pronto: ${feitos.length} ${feitos.length === 1 ? 'item' : 'itens'} na lista ${doc.nome}. Faltam ${faltam}.`
+    const resposta = modo === 'limpar' ? `Tirei ${feitos.length} ${feitos.length === 1 ? 'item comprado' : 'itens comprados'} da lista ${doc.nome}. Faltam ${faltam}.` : modo === 'adicionar' ? `Pronto: ${feitos.length} ${feitos.length === 1 ? 'item' : 'itens'} na lista ${doc.nome}. Faltam ${faltam}.`
       : `${feitos.length ? `Tirei ${feitos.join(', ').toLowerCase()} da lista ${doc.nome}.` : ''}${naoAchei.length ? ` Não achei ${naoAchei.join(', ').toLowerCase()} na lista.` : ''}`.trim();
     return [200, { ok: true, id, criada: !l, lista: { id, ...doc, faltam }, resposta }];
   }
