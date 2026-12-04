@@ -46,6 +46,7 @@ exports.handler = async (event) => {
   } catch { /* banco fora do ar: não bloqueia */ }
 
   const TEMPO_TOTAL_MS = 22000;
+  exports.TEMPO_TOTAL_MS = TEMPO_TOTAL_MS;
   const INICIO = Date.now();
 
   const modelosConversa = (lista) => lista.filter((x) => 
@@ -54,6 +55,7 @@ exports.handler = async (event) => {
     !x.model.toLowerCase().includes('codestral') && 
     !x.model.toLowerCase().includes('coder')
   );
+  exports.modelosConversa = modelosConversa;
 
   let body;
   try { body = JSON.parse(event.body || '{}'); } catch { return resposta(event, 400, { error: 'Pedido inválido.' }); }
