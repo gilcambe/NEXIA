@@ -105,10 +105,8 @@ exports.handler = async (event) => {
   // Conversa livre: um pouco mais de variedade (tarefas de JSON e leitura de foto ficam no padrão do modelo).
   const conversa = !importar && !ficha && !cardio && !sincera && !produto && !receita && !images;
   const router = getRouter();
-  // Regra do dono: o Body Coach só usa IA grátis, mesmo que alguém configure a chave paga da Anthropic.
-  // Regra do dono: o Body Coach só usa IA grátis, mesmo que alguém configure a chave paga da Anthropic.
   const inicio = Date.now();
-  const lista = listFor('fast').filter((x) => x.provider !== 'anthropic');
+  const lista = conversa ? modelosConversa(listFor('fast')) : listFor('fast').filter((x) => x.provider !== 'anthropic');
 
   for (const d of lista) {
     // Nunca passa do tempo total: se já estourou, para e responde indisponível (o app já desistiu).
