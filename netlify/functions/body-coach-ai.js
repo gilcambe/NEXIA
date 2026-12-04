@@ -105,18 +105,19 @@ exports.handler = async (event) => {
   // Conversa livre: um pouco mais de variedade (tarefas de JSON e leitura de foto ficam no padrão do modelo).
   const conversa = !importar && !ficha && !cardio && !sincera && !produto && !receita && !images;
   const router = getRouter();
-  // Regra do dono: o Body Coach só usa IA grátis, mesmo que alguém configure a chave paga da Anthropic.
-  // Na conversa livre, pula os modelos de programação (codestral, "coder").
-  const lista = conversa ? modelosConversa(listFor('fast')) : listFor('fast').filter((x) => x.provider !== 'anthropic');
   const inicio = Date.now();
+  const lista = conversa ? modelosConversa(listFor('fast')) : listFor('fast').filter((x) => x.provider !== 'anthropic');
+
   for (const d of lista) {
     // Nunca passa do tempo total: se já estourou, para e responde indisponível (o app já desistiu).
-    const restante = TEMPO_TOTAL_MS - (Date.now() - inicio);
-    if (restante <= 0) break;
+    const decorrido = Date.now() - inicio;
+    if (decorrido >= TEMPO_TOTAL_MS) break;
+
     try {
       const cap = router.capabilities(d);
       if (!cap.available || (images && !cap.vision)) continue;
       // Cada modelo tem no máximo 12 s, e nunca mais do que o tempo que ainda falta.
+      const restante = TEMPO_TOTAL_MS - decorrido;
       const limite = Math.min(TEMPO_MODELO_MS, restante);
       const out = await Promise.race([router.chat(d, { system, messages: mensagens, maxTokens: dieta ? 3500 : importar || ficha ? 2500 : sincera || produto ? 1600 : images ? 1200 : receita ? 2000 : 700, ...(conversa ? { temperature: 0.85 } : {}), ...(images ? { images } : {}) }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), limite))]);
       if (out && out.text) return resposta(event, 200, { reply: out.text, role, model: d.model });
