@@ -19,7 +19,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0" id="sug">${SUG.map((s) => `<button class="btn sec mini" type="button">${esc(s)}</button>`).join('')}</div>
         <div style="display:flex;gap:8px">
           <input id="pergunta" placeholder="Pergunte ou peça algo…" maxlength="300" style="flex:1">
-          <button class="btn" id="falar" type="button" aria-label="Falar" style="display:none">🎤</button>
+          <button class="btn" id="falar" type="button" aria-label="Falar">🎤</button>
           <button class="btn" id="enviar" type="button" aria-label="Enviar">➤</button>
         </div>
         <div style="margin-top:8px"><label><input type="checkbox" id="fala-on" checked> Ler respostas em voz alta</label></div>
@@ -48,7 +48,7 @@
     el.querySelector('#enviar').onclick = () => perguntar(el.querySelector('#pergunta').value);
     el.querySelector('#pergunta').onkeydown = (e) => { if (e.key === 'Enter') perguntar(e.target.value); };
     if (MB.perguntaPendente) { const q = MB.perguntaPendente; MB.perguntaPendente = null; perguntar(q); } // veio do "Pergunte" do Início
-    el.querySelectorAll('#sug button').forEach((b) => { b.onclick = () => perguntar(b.textContent); });
+    el.querySelectorAll('#sug button').forEach((b) => { b.onclick = () => perguntar(b.textContent); });\n\n    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;\n    if (SpeechRecognition) {\n      const rec = new SpeechRecognition();\n      rec.lang = 'pt-BR';\n      rec.continuous = false;\n      rec.interimResults = false;\n      rec.onresult = (e) => {\n        const texto = e.results[0][0].transcript;\n        el.querySelector('#pergunta').value = texto;\n        perguntar(texto);\n      };\n      el.querySelector('#falar').onclick = () => rec.start();\n    } else {\n      el.querySelector('#falar').style.display = 'none';\n    }\n    const falaOn = el.querySelector('#fala-on');\n    const ler = (texto) => {\n      if (!falaOn.checked || !window.speechSynthesis) return;\n      window.speechSynthesis.cancel();\n      window.speechSynthesis.speak(new SpeechSynthesisUtterance(texto));\n    };\n    // Ajustar perguntar para ler\n    const originalPerguntar = perguntar;\n    perguntar = async (texto) => {\n      const chatLen = chat.children.length;\n      await originalPerguntar(texto);\n      if (chat.children.length > chatLen) {\n        const ultima = chat.children[chat.children.length - 1];\n        const textoFala = ultima.textContent.split('Fonte:')[0].trim();\n        ler(textoFala);\n      }\n    };
 
     el.querySelector('#pc-ir').onclick = async () => {
       const res = el.querySelector('#pc-res'); const valor = Number(el.querySelector('#pc-valor').value);
