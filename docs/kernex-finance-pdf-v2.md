@@ -29,6 +29,31 @@ Regra do dono: entra o que FALTA; o que já funciona não é refeito. Legenda: �
 - ⏳ Buscar notas automaticamente na SEFAZ/ADN: exige certificado digital A1/A3 e habilitação. Até lá, entram por XML.
 - SUPOSIÇÃO: o limite do MEI é R$ 81.000 por ano (R$ 6.750 por mês na abertura). O campo é editável. Validar se a lei mudar.
 
+## Conversa: "WhatsApp interno" com agente IA (🆕 04/12/2026)
+- Aba **Conversa** (`prumo/conversa.js`, servidor `prumo-lib/agente.js`, teste `tests/contrato/finance-conversa.test.js`):
+  - funciona como o Meu Assessor no WhatsApp, só que dentro do app;
+  - recebe texto, **áudio** (gravar e enviar), foto, print, PDF e XML de nota;
+  - pelo botão **Compartilhar** do celular, texto e XML vão direto para a Conversa.
+- Áudio vira texto de graça: Whisper da Cloudflare primeiro, Gemini de reserva. O áudio não é guardado, só a transcrição.
+- O agente identifica, por regras fixas primeiro e IA grátis só como reserva:
+  - gasto e receita;
+  - perguntas (quanto gastei hoje, ontem, na semana ou no mês; quais contas vencem; comparar com o mês passado);
+  - DAS pago, nota emitida e faturamento do MEI;
+  - busca de notas;
+  - comprovante, fatura ou PDF (pelo leitor de documentos);
+  - XML de nota;
+  - pedido de relatório em PDF.
+- Toda gravação aparece como prévia com **Confirmar/Cancelar**. A confirmação só executa ações de uma lista fechada.
+- A IA só classifica e nunca grava; um valor absurdo é recusado.
+- Há um botão para ler as respostas em voz alta (voz do próprio celular, grátis).
+
+## Captura automática sem nada pago (🆕 04/12/2026)
+- Saiu o MacroDroid: a versão grátis dele limita o uso. Entraram:
+  - **Android**: Automate (LlamaLab), grátis até 30 blocos ativos; o fluxo usa 3;
+  - **iPhone**: app Atalhos (automação "Mensagem" com o SMS do banco → POST no link pessoal);
+  - **qualquer celular**: Compartilhar → Conversa.
+- O link de captura e a regra "entra marcado para conferir" não mudaram.
+
 ## Módulos do PDF (seção 1 e 9)
 | Módulo | Estado |
 |---|---|
@@ -37,13 +62,13 @@ Regra do dono: entra o que FALTA; o que já funciona não é refeito. Legenda: �
 | Cartões e faturas (sem dupla contagem) | ✅ cartões, faturas (`faturas.js`) |
 | Fiscal | 🆕 notas MEI/PJ por XML; ✅ pasta anual para o contador (Impostos) |
 | Obrigações / calendário | ✅ calendário, A pagar, alertas de vencimento |
-| Conciliação | 🆕 nota ↔ lançamento; ⏳ comprovante ↔ obrigação |
-| Relatórios | ✅ relatório anual CSV/PDF; 🆕 relatório mensal MEI; ⏳ DRE gerencial e centro de custo |
-| Alexa Finance (texto e voz) | ✅ Assistente com voz (`assistente.js`, `frase.js`, ditado em `lancar.js`); ⏳ trocar o nome para "Alexa Finance" (decisão do dono: o nome lembra a Amazon) |
-| Administração / auditoria | ✅ cadastros, privacidade, backup (`prumo-backup.js`); ⏳ log de auditoria append-only por pessoa |
+| Conciliação | 🆕 nota ↔ lançamento; comprovante entra pela Conversa/Documentos e vira lançamento; ⏳ comprovante ↔ conta prevista |
+| Relatórios | ✅ relatório anual CSV/PDF (também pela Conversa); 🆕 relatório mensal MEI; 🆕 DRE gerencial (caixa) com centro de custo e CSV (`prumo-lib/dre.js`) |
+| Alexa Finance (texto e voz) | 🆕 Conversa com áudio, transcrição grátis, resposta falada e confirmação; ✅ Assistente antigo continua; ⏳ nome "Alexa Finance" precisa de decisão do dono (é marca da Amazon) |
+| Administração / auditoria | ✅ cadastros, privacidade, backup; 🆕 auditoria: toda gravação registra ação, hora, resultado e origem, sem valores, visível em Perfil → Histórico de alterações |
 
 ## Integrações (seção 5)
-- ✅ Extrato OFX/CSV com deduplicação; ⏳ QIF/CAMT (o teste de contrato já existe e o código falta); ⏳ XLSX.
+- ✅ Extrato OFX/CSV com deduplicação; 🆕 QIF, CAMT.053 (XML) e XLSX (zip lido sem biblioteca). XML de nota mandado como extrato recebe um aviso para ir à aba MEI.
 - ✅ Open Finance pelo Meu Pluggy (grátis, `pluggy.js`). 🚫 Scraping ou senha de banco: nunca.
 - ✅ Print, PDF e imagem lidos pela IA grátis, com prévia e confirmação.
 
@@ -56,10 +81,7 @@ O PDF sugere Next.js, FastAPI, PostgreSQL, Docker, Ollama e Whisper. **Não foi 
 - dados demo marcados;
 - segredos fora do Git.
 
-## Próximos itens (ordem sugerida)
-1. QIF/CAMT no extrato (contrato pronto).
-2. DRE gerencial e centro de custo para PJ/MEI.
-3. Log de auditoria por pessoa.
-4. Importar XLSX.
-5. Alertas de MEI (DAS e limite) também na aba Alertas e por e-mail.
-6. Nome "Alexa Finance": precisa de decisão do dono.
+## Próximos itens
+1. Nome "Alexa Finance": "Alexa" é marca da Amazon. Precisa de decisão do dono (sugestão: "Kexa" ou "Assistente Kernex").
+2. Conciliação de comprovante com a conta prevista (marcar a conta como paga sozinha).
+3. Buscar notas direto na SEFAZ/ADN: exige certificado digital e habilitação. Por enquanto entram por XML.

@@ -131,13 +131,15 @@ function validarNota(o, cnpjMei) {
     atividade: ATIVIDADES.includes(o.atividade) ? o.atividade : (tipo === 'nfse' ? 'servicos' : 'comercio'),
     origem: o.origem === 'xml' ? 'xml' : 'mao',
   };
-  if (!item.numero && !item.chave) return { ok: false, erro: 'Informe o número da nota.' };
+  if (!item.numero && !item.chave) { if (item.origem === 'xml') return { ok: false, erro: 'Nota sem número.' }; item.numero = 'S/N'; } // à mão ou pela Conversa: pode vir sem número
   return { ok: true, item };
 }
 
-/** Chave de deduplicação: chave fiscal; sem ela, tipo + emitente + série + número. Mesmo arquivo 2x = mesma nota. */
+/** Chave de deduplicação: chave fiscal; sem ela, tipo + emitente + série + número. Mesmo arquivo 2x = mesma nota.
+ *  Sem número (S/N): data + valor + cliente, para duas notas S/N diferentes não virarem uma só. */
 function idDaNota(n) {
-  const k = n.chave ? `chave:${n.chave}` : `${n.tipo}:${n.emitente_doc || '-'}:${n.serie || '-'}:${n.numero}`;
+  const k = n.chave ? `chave:${n.chave}` : n.numero === 'S/N' ? `${n.tipo}:${n.emitente_doc || '-'}:sn:${n.data}:${n.valor}:${n.destinatario_nome || n.emitente_nome || ''}`
+    : `${n.tipo}:${n.emitente_doc || '-'}:${n.serie || '-'}:${n.numero}`;
   return 'n' + crypto.createHash('sha1').update(k).digest('hex').slice(0, 20);
 }
 

@@ -121,3 +121,14 @@ test('vários DAS atrasados viram um alerta só, e dá para marcar todos de uma 
   assert.equal(p.das.filter((d) => d.status === 'atrasado').length, 0);
   assert.equal((await P.agir('u', { acao: 'mei_das_marcar', competencias: ['2026-13x'] }))[0], 400);
 });
+
+test('alertas da MEI aparecem na aba Alertas e podem ser desligados', async () => {
+  preparar();
+  await P.agir('u', { acao: 'mei_config_salvar', cnpj: CNPJ_MEI });
+  let a = (await P.agir('u', { acao: 'alertas_listar' }))[1];
+  assert.ok(a.alertas.some((x) => x.tipo === 'mei' && /DAS/.test(x.texto)), JSON.stringify(a));
+  const cfg = (await P.agir('u', { acao: 'alertas_config' }))[1].config;
+  await P.agir('u', { acao: 'alertas_salvar', tipos: { ...cfg.tipos, mei: false } });
+  a = (await P.agir('u', { acao: 'alertas_listar' }))[1];
+  assert.ok(!a.alertas.some((x) => x.tipo === 'mei'));
+});

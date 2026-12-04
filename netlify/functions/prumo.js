@@ -507,7 +507,22 @@ async function gravarHistorico(base) {
   await base.collection('historico').doc(data).set({ data, ...fotoDoDia(itens) });
 }
 
+// PDF v2.0 (seção 10, auditoria): toda ação que GRAVA deixa uma linha em prumo_users/{uid}/auditoria com o nome da ação,
+// a hora, o resultado e o id mexido. Nunca guarda valores, textos ou arquivos da pessoa. Ninguém edita essas linhas pelo app.
+const ACAO_GRAVA = /(_salvar|_apagar|_confirmar|_cancelar|_editar|_marcar|_importar|_vincular|_lancar|_gravar|_limpar|_centro|_enviar|_adicionar|_remover|_criar|_desfazer|_excluir|_ligar|_desligar|_link)$|^(doc_confirmar|captura_notificacao|rotina_automatica|dados_apagar|dados_apagar_tudo)$/;
 async function agir(uid, body, quem = {}) {
+  const r = await agirSemAuditoria(uid, body, quem);
+  const acao = String((body && body.acao) || '');
+  if (ACAO_GRAVA.test(acao) && acao !== 'meus_dados_apagar' && Array.isArray(r) && r[0] < 500) {
+    try {
+      const db = deps.db(); const em = deps.agora().toISOString();
+      const alvo = body && (body.id || body.nota_id || body.competencia || body.mes) ? String(body.id || body.nota_id || body.competencia || body.mes).slice(0, 60) : null;
+      if (db) await db.collection('prumo_users').doc(uid).collection('auditoria').doc(em.replace(/D/g, '').slice(0, 17) + Math.random().toString(36).slice(2, 6)).set({ acao: acao.slice(0, 60), em, status: r[0], alvo, origem: quem && quem.origem ? String(quem.origem).slice(0, 20) : 'app' });
+    } catch { /* auditoria nunca derruba a ação */ }
+  }
+  return r;
+}
+async function agirSemAuditoria(uid, body, quem = {}) {
   const db = deps.db();
   if (!db) return [503, { error: 'Banco fora do ar agora. Tente de novo em alguns minutos.' }];
   const base = db.collection('prumo_users').doc(uid);
@@ -621,7 +636,7 @@ exports.handler = async (event) => {
     return responder(event, ok ? 200 : 503, { ok, ticker: 'MXRF11', preco: c.preco, fonte: c.fonte, data_hora: c.data_hora, erro: c.erro || null, cdi_dia_pct: ind.cdi_dia_pct || null, selic_ano_pct: ind.selic_ano_pct || null });
   }
   if (method !== 'POST') return responder(event, 405, { error: 'Use POST.' });
-  // Dono 03/12: notificação do banco entra sozinha. MacroDroid (Android) manda o texto para /api/prumo?captura=<código>.
+  // Dono 03/12: notificação do banco entra sozinha. Automate (Android, grátis) / Atalhos (iPhone) mandam o texto para /api/prumo?captura=<código>.
   // Sem login: o código secreto é a chave (só o hash fica no banco); só grava lançamento desta pessoa, marcado "conferir".
   const qs = event.queryStringParameters || {};
   if (qs.captura) {

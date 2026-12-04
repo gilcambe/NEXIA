@@ -41,7 +41,7 @@
         <div class="card"><h3 style="margin:0 0 6px">📈 Faturamento ${esc(ano)}</h3>
           <label>Ano</label><select id="mei-ano">${[0, 1, 2, 3].map((i) => `<option value="${anoAtual - i}"${String(anoAtual - i) === ano ? ' selected' : ''}>${anoAtual - i}</option>`).join('')}</select>
           <div style="font-size:1.6rem;font-weight:700;margin-top:8px">${brl(p.faturamento.total)}</div>
-          <div class="fraco">de ${brl(p.limite.valor)}${p.limite.proporcional ? ` (proporcional: ${p.limite.meses} meses)` : ''} · ${p.usado_pct}% usado · disponível ${brl(p.disponivel)}</div>
+          <div class="fraco">de ${brl(p.limite.valor)}${p.limite.proporcional ? ` (proporcional: ${p.limite.meses} meses)` : ''} · ${String(p.usado_pct).replace('.', ',')}% usado · disponível ${brl(p.disponivel)}</div>
           <div class="barra" style="height:10px;margin:8px 0" role="progressbar" aria-valuenow="${p.usado_pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Limite do MEI usado"><i style="width:${barra}%;background:${cor}"></i></div>
           <div class="fraco">Com nota ${brl(p.faturamento.com_nota)} · sem nota ${brl(p.faturamento.sem_nota)} · ${p.notas_emitidas} emitida(s), ${p.notas_recebidas} recebida(s)${p.sem_conciliar ? ` · ${p.sem_conciliar} emitida(s) sem lançamento ligado` : ''}</div>
           <button class="btn" id="mei-rel" type="button" style="margin-top:8px">⬇️ Relatório mensal das receitas (CSV)</button></div>
@@ -81,10 +81,33 @@
           <div class="item"><div class="n">Comércio e indústria</div><div class="v">${brl(p.dasn.receita_comercio_industria)}</div></div>
           <div class="item"><div class="n">Serviços</div><div class="v">${brl(p.dasn.receita_servicos)}</div></div>
           <div class="fraco">Teve empregado: ${p.dasn.tem_empregado ? 'sim' : 'não'}. Confira os números antes de declarar.</div>
-          <button class="btn" id="mei-dasn" type="button" style="margin-top:8px">${p.dasn.entregue ? 'Desmarcar entrega' : 'Já entreguei'}</button></div>` : ''}` : ''}
+          <button class="btn" id="mei-dasn" type="button" style="margin-top:8px">${p.dasn.entregue ? 'Desmarcar entrega' : 'Já entreguei'}</button></div>` : ''}
+        <div class="card"><h3 style="margin:0 0 6px">📊 DRE da empresa ${esc(ano)}</h3><div id="mei-dre" class="fraco">Calculando…</div></div>
+        <details class="card"><summary><b>🏷️ Centros de custo</b> <span class="fraco">(separe por projeto, loja ou cliente)</span></summary><div id="mei-cc" class="fraco" style="margin-top:8px">Carregando…</div></details>` : ''}
         ${formConfig(cfg || {})}
         <div class="fraco" style="margin:8px 0">${esc(p.aviso)} Fonte: ${esc(p.fonte)}. Atualizado ${esc(new Date(p.atualizado_em).toLocaleString('pt-BR'))}.</div>`;
       ligar(p);
+      if (cfg) desenharDre();
+    };
+
+    // DRE gerencial (regime de caixa) e centros de custo, com os lançamentos da empresa (perfil PJ).
+    const desenharDre = async () => {
+      const alvo = el.querySelector('#mei-dre'); const cc = el.querySelector('#mei-cc');
+      if (!alvo) return;
+      const [d, c] = await Promise.all([chamar('dre_ver', { ano }), chamar('centros_listar')]);
+      const linha = (n, v, forte) => `<div class="item"><div class="n"${forte ? '' : ' style="font-weight:400"'}>${esc(n)}</div><div class="v">${brl(v)}</div></div>`;
+      alvo.innerHTML = d.lancamentos ? `${linha('Receita bruta', d.receita_bruta, true)}${linha('(−) Impostos (DAS e outros)', d.impostos)}${linha('= Receita líquida', d.receita_liquida, true)}
+        ${d.despesas_por_categoria.map((x) => linha('(−) ' + x.categoria, x.valor)).join('')}${linha('= Resultado', d.resultado, true)}
+        <div class="fraco">Margem: ${d.margem_pct == null ? '—' : String(d.margem_pct).replace('.', ',') + '%'}</div>
+        ${d.por_centro.length > 1 ? '<div style="margin-top:8px"><b>Por centro de custo</b></div>' + d.por_centro.map((x) => linha(x.centro, x.resultado)).join('') : ''}
+        <button class="btn sec" id="mei-dre-csv" type="button">⬇️ Baixar DRE (CSV)</button><div class="fraco" style="margin-top:6px">${esc(d.aviso)}</div>`
+        : 'Sem lançamentos da empresa neste ano. Notas viram lançamentos em "Criar lançamento da empresa", e no + Lançar você pode marcar "empresa".';
+      const b = el.querySelector('#mei-dre-csv'); if (b) b.onclick = async () => { const r = await chamar('dre_csv', { ano }); baixar(r.csv, r.nome_arquivo); };
+      if (!cc) return;
+      cc.innerHTML = c.recentes.length ? `<datalist id="mei-cc-lista">${c.centros.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`
+        + c.recentes.map((l) => `<div class="item"><div><div class="n">${esc(l.descricao)}</div><div class="fraco">${esc(l.data)} · ${l.tipo === 'receita' ? '+' : '−'}${brl(l.valor)}</div></div><input list="mei-cc-lista" data-cc="${esc(l.id)}" value="${esc(l.centro_custo)}" placeholder="centro" style="max-width:140px" aria-label="Centro de custo de ${esc(l.descricao)}"></div>`).join('')
+        : 'Sem lançamentos da empresa ainda.';
+      cc.querySelectorAll('[data-cc]').forEach((i) => { i.onchange = async () => { await chamar('lanc_centro', { id: i.dataset.cc, centro_custo: i.value }); msg('Centro de custo salvo.'); desenharDre(); }; });
     };
 
     const num = (id) => (el.querySelector(id) || {}).value || '';
