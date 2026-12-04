@@ -108,7 +108,7 @@ exports.handler = async (event) => {
   // Regra do dono: o Body Coach só usa IA grátis, mesmo que alguém configure a chave paga da Anthropic.
   // Regra do dono: o Body Coach só usa IA grátis, mesmo que alguém configure a chave paga da Anthropic.
   const inicio = Date.now();
-  const lista = modelosConversa(listFor('fast').filter((x) => x.provider !== 'anthropic'));
+  const lista = listFor('fast').filter((x) => x.provider !== 'anthropic');
 
   for (const d of lista) {
     // Nunca passa do tempo total: se já estourou, para e responde indisponível (o app já desistiu).
