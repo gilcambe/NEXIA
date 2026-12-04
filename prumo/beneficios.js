@@ -29,6 +29,7 @@
         ['viagens', '🧳', 'Viagens', 'Planejar com milhas'],
         ['economizar', '💡', 'Economizar', 'Onde dá para gastar menos'],
         ['impostos', '🧾', 'Impostos', 'IR, IPVA, IPTU'],
+        ['mei', '🏢', 'MEI e notas', 'Notas, limite, DAS e declaração'],
       ])}
       <p class="sub kh-larga" style="text-align:center">${H.esc(r.aviso)}</p>
     </div>`;

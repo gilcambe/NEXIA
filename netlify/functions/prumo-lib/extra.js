@@ -237,6 +237,8 @@ async function agirExtra(acao, body, c) {
   if (fam) return fam;
   const imp = await require('./impostos').agirImpostos(acao, body, c);
   if (imp) return imp;
+  const mei = await require('./mei').agirMei(acao, body, c); // dono 04/12/2026: MEI e notas fiscais
+  if (mei) return mei;
   const ale = await require('./alertas').agirAlertas(acao, body, c);
   if (ale) return ale;
   const aju = await require('./ajuda').agirAjuda(acao, body, c);
