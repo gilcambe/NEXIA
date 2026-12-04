@@ -115,7 +115,7 @@ function analisarConsumo(execucoes) {
       p95,
       max,
     },
-    desperdicío: {
+    desperdicio: {
       tokensEmFalhas,
       execucoesFalhas: lista.filter(e => {
         const s = e && e.status ? String(e.status).toLowerCase() : '';
