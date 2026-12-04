@@ -110,7 +110,8 @@ exports.handler = async (event) => {
 
   for (const d of lista) {
     // Nunca passa do tempo total: se já estourou, para e responde indisponível (o app já desistiu).
-    if (Date.now() - inicio >= TEMPO_TOTAL_MS) break;
+    const decorrido = Date.now() - inicio;
+    if (decorrido >= TEMPO_TOTAL_MS) break;
 
     try {
       const cap = router.capabilities(d);
