@@ -17,7 +17,13 @@
         <div class="fraco">Respondo só com os seus números e digo de onde vieram. Se não souber, eu falo. Nunca pago, transfiro nem invisto.</div>
         <div id="chat" aria-live="polite"></div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0" id="sug">${SUG.map((s) => `<button class="btn sec mini" type="button">${esc(s)}</button>`).join('')}</div>
-        <div style="display:flex;gap:8px"><input id="pergunta" placeholder="Pergunte ou peça algo…" maxlength="300" style="flex:1"><button class="btn" id="enviar" type="button" aria-label="Enviar">➤</button></div></div>
+        <div style="display:flex;gap:8px">
+          <input id="pergunta" placeholder="Pergunte ou peça algo…" maxlength="300" style="flex:1">
+          <button class="btn" id="falar" type="button" aria-label="Falar" style="display:none">🎤</button>
+          <button class="btn" id="enviar" type="button" aria-label="Enviar">➤</button>
+        </div>
+        <div style="margin-top:8px"><label><input type="checkbox" id="fala-on" checked> Ler respostas em voz alta</label></div>
+      </div>
       <div class="card"><h3 style="margin:0 0 6px">🛒 Posso comprar isso?</h3>
         <label>Valor (R$)</label><input id="pc-valor" type="number" step="0.01" inputmode="decimal">
         <label>Parcelas</label><input id="pc-parc" type="number" value="1" min="1" max="48">
