@@ -1,5 +1,5 @@
 {
-  "rodizio": 97,
+  "rodizio": 98,
   "feitos": [
     "body-coach-01",
     "body-coach-02",
@@ -9,25 +9,6 @@
     "body-coach-06"
   ],
   "historico": [
-    {
-      "quando": "2026-10-30T16:43:30.176Z",
-      "id": null,
-      "cliente": "body-coach",
-      "resultados": [
-        {
-          "canal": "facebook",
-          "ok": true,
-          "ref": "1380111745183159_122107015407518156"
-        },
-        {
-          "canal": "instagram",
-          "ok": true,
-          "ref": "18111513074184168"
-        }
-      ],
-      "formato": "foto",
-      "serie": "mito-verdade"
-    },
     {
       "quando": "2026-10-31T01:37:55.330Z",
       "id": null,
@@ -1148,6 +1129,25 @@
       ],
       "formato": "carrossel",
       "serie": "antes-depois"
+    },
+    {
+      "quando": "2026-12-04T08:47:46.810Z",
+      "id": null,
+      "cliente": "body-coach",
+      "resultados": [
+        {
+          "canal": "facebook",
+          "ok": true,
+          "ref": "1380111745183159_122116690251518156"
+        },
+        {
+          "canal": "instagram",
+          "ok": true,
+          "ref": "18187943251423729"
+        }
+      ],
+      "formato": "carrossel",
+      "serie": "mito-verdade"
     }
   ],
   "seguidores": [
@@ -1317,6 +1317,10 @@
     },
     {
       "dia": "2026-12-03",
+      "total": 3
+    },
+    {
+      "dia": "2026-12-04",
       "total": 3
     }
   ]
