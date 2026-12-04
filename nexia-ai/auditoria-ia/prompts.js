@@ -22,31 +22,34 @@ function acharPrompts(arquivos, opcoes = {}) {
   for (const { caminho, texto } of arquivos) {
     if (typeof texto !== 'string') continue;
     
-    // Captura prompts em literais de linha simples e crases multilinha
-    // Busca regex para aspas/crases, considerando potenciais quebras de linha nas crases
-    const promptRegex = /(system|prompt|instructions|role:|content:).*?(['"`])([\s\S]*?)\2/gi;
-    let match;
-    
-    // Para localizar o número da linha, iteramos pelo texto ou usamos regex simples
     const linhas = texto.split('\n');
-    
-    while ((match = promptRegex.exec(texto)) !== null) {
-      const conteudo = match[3];
-      if (conteudo.length >= minChars) {
-        // Calcula linha aproximada
-        const inicioIndex = match.index;
-        const linha = texto.substring(0, inicioIndex).split('\n').length;
-        
-        const hash = gerarHash(conteudo);
-        todosPrompts.push({
-          arquivo: caminho,
-          linha,
-          tamanho: conteudo.length,
-          tokensEstimados: Math.ceil(conteudo.length / 4),
-          hash,
-          _conteudo: conteudo // Interno, não exposto
-        });
+    const contexto = /\b(system|prompt|instructions|role:|content:)/i;
+    // Literais de texto: aspas simples, duplas ou crase (crase pode ter várias linhas).
+    const literalRegex = /(['"`])((?:\\.|(?!\1)[\s\S])*)\1/g;
+    let match;
+
+    while ((match = literalRegex.exec(texto)) !== null) {
+      const conteudo = match[2];
+      if (conteudo.length < minChars) continue;
+
+      // A linha do literal e as 3 linhas anteriores precisam de uma palavra de contexto.
+      const inicioLiteral = match.index + match[0].indexOf(conteudo);
+      const linhaLiteral = texto.substring(0, inicioLiteral).split('\n').length;
+      let temContexto = false;
+      for (let l = Math.max(1, linhaLiteral - 3); l <= linhaLiteral; l++) {
+        if (contexto.test(linhas[l - 1] || '')) { temContexto = true; break; }
       }
+      if (!temContexto) continue;
+
+      const hash = gerarHash(conteudo);
+      todosPrompts.push({
+        arquivo: caminho,
+        linha: linhaLiteral,
+        tamanho: conteudo.length,
+        tokensEstimados: Math.ceil(conteudo.length / 4),
+        hash,
+        _conteudo: conteudo // Interno, não exposto
+      });
     }
   }
 
@@ -81,7 +84,7 @@ function agruparRepetidos(prompts) {
 
 function calcularParecidos(prompts) {
   const shingles = prompts.map(p => {
-    const tokens = p.conteudo.toLowerCase().split(/\s+/);
+    const tokens = p._conteudo.toLowerCase().split(/\s+/);
     const set = new Set();
     for (let i = 0; i < tokens.length - 4; i++) {
       set.add(tokens.slice(i, i + 5).join(' '));
@@ -105,6 +108,8 @@ function calcularParecidos(prompts) {
       }
     }
   }
+  // No máximo os 50 pares mais parecidos (maior similaridade primeiro).
+  parecidos.sort((x, y) => y.similaridade - x.similaridade);
   return parecidos.slice(0, 50);
 }
 
