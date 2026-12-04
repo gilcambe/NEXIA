@@ -45,6 +45,16 @@ exports.handler = async (event) => {
     }
   } catch { /* banco fora do ar: não bloqueia */ }
 
+  const TEMPO_TOTAL_MS = 22000;
+  const INICIO = Date.now();
+
+  const modelosConversa = (lista) => lista.filter((x) => 
+    x.provider !== 'anthropic' && 
+    x.provider !== 'codestral' && 
+    !x.model.toLowerCase().includes('codestral') && 
+    !x.model.toLowerCase().includes('coder')
+  );
+
   let body;
   try { body = JSON.parse(event.body || '{}'); } catch { return resposta(event, 400, { error: 'Pedido inválido.' }); }
   const message = typeof body.message === 'string' ? body.message.trim() : '';
@@ -80,13 +90,24 @@ exports.handler = async (event) => {
   // Conversa livre: um pouco mais de variedade (tarefas de JSON e leitura de foto ficam no padrão do modelo).
   const conversa = !importar && !cardio && !sincera && !produto && !receita && !images;
   const router = getRouter();
-  // Regra do dono: o Body Coach só usa IA grátis, mesmo que alguém configure a chave paga da Anthropic.
-  for (const d of listFor('fast').filter((x) => x.provider !== 'anthropic')) {
+  
+  const listaModelos = conversa ? modelosConversa(listFor('fast')) : listFor('fast').filter((x) => x.provider !== 'anthropic');
+
+  for (const d of listaModelos) {
+    const agora = Date.now();
+    if (agora - INICIO > TEMPO_TOTAL_MS) break;
+
     try {
       const cap = router.capabilities(d);
       if (!cap.available || (images && !cap.vision)) continue;
-      // Cada modelo tem 12 s; se demorar, passa logo para o próximo (nunca deixa o aluno esperando no vazio).
-      const out = await Promise.race([router.chat(d, { system, messages: mensagens, maxTokens: importar ? 2500 : sincera || produto ? 1600 : images ? 1200 : receita ? 2000 : 700, ...(conversa ? { temperature: 0.85 } : {}), ...(images ? { images } : {}) }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 12000))]);
+      
+      const tempoRestante = Math.min(12000, TEMPO_TOTAL_MS - (agora - INICIO));
+      if (tempoRestante < 500) break;
+
+      const out = await Promise.race([
+        router.chat(d, { system, messages: mensagens, maxTokens: importar ? 2500 : sincera || produto ? 1600 : images ? 1200 : receita ? 2000 : 700, ...(conversa ? { temperature: 0.85 } : {}), ...(images ? { images } : {}) }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), tempoRestante))
+      ]);
       if (out && out.text) return resposta(event, 200, { reply: out.text, role, model: d.model });
     } catch { /* tenta o próximo modelo */ }
   }
