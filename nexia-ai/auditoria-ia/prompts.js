@@ -3,58 +3,60 @@ const crypto = require('crypto');
 /**
  * KERNEX AI Auditor: Identificação de prompts repetidos e excesso de contexto.
  */
+/**
+ * Analisa arquivos em busca de prompts (literais de string com contexto).
+ * @param {Array<{caminho: string, texto: string}>} arquivos 
+ * @param {Object} opcoes 
+ * @returns {Object} { prompts, repetidos, parecidos, grandes }
+ * 
+ * NOTA: `tokensEstimados` é uma aproximação: Math.ceil(tamanho / 4).
+ */
 function acharPrompts(arquivos, opcoes = {}) {
+  if (!Array.isArray(arquivos)) throw new Error('Entrada "arquivos" inválida.');
+  
   const minChars = opcoes.minChars || 200;
   const limiteTokens = opcoes.limiteTokens || 3000;
 
   const todosPrompts = [];
 
   for (const { caminho, texto } of arquivos) {
+    if (typeof texto !== 'string') continue;
+    
+    // Captura prompts em literais de linha simples e crases multilinha
+    // Busca regex para aspas/crases, considerando potenciais quebras de linha nas crases
+    const promptRegex = /(system|prompt|instructions|role:|content:).*?(['"`])([\s\S]*?)\2/gi;
+    let match;
+    
+    // Para localizar o número da linha, iteramos pelo texto ou usamos regex simples
     const linhas = texto.split('\n');
     
-    // Expressão para identificar o início ou contexto de um prompt
-    const promptContextRegex = /(system|prompt|instructions|role:|content:)/i;
-
-    linhas.forEach((linha, i) => {
-      // Verifica se a linha atual ou as 3 anteriores contêm palavras-chave de prompt
-      let temContexto = false;
-      for (let j = Math.max(0, i - 3); j <= i; j++) {
-        if (promptContextRegex.test(linhas[j])) {
-          temContexto = true;
-          break;
-        }
+    while ((match = promptRegex.exec(texto)) !== null) {
+      const conteudo = match[3];
+      if (conteudo.length >= minChars) {
+        // Calcula linha aproximada
+        const inicioIndex = match.index;
+        const linha = texto.substring(0, inicioIndex).split('\n').length;
+        
+        const hash = gerarHash(conteudo);
+        todosPrompts.push({
+          arquivo: caminho,
+          linha,
+          tamanho: conteudo.length,
+          tokensEstimados: Math.ceil(conteudo.length / 4),
+          hash,
+          _conteudo: conteudo // Interno, não exposto
+        });
       }
-
-      if (temContexto) {
-        // Busca literais de string (aspas simples, duplas ou crases)
-        const match = linha.match(/(['"`])(.*?)\1/);
-        if (match && match[2].length >= minChars) {
-          const conteudo = match[2];
-          const hash = gerarHash(conteudo);
-          const tokensEstimados = Math.ceil(conteudo.length / 4);
-          
-          todosPrompts.push({
-            arquivo: caminho,
-            linha: i + 1,
-            tamanho: conteudo.length,
-            tokensEstimados,
-            hash,
-            conteudo // Mantido para análise interna
-          });
-        }
-      }
-    });
+    }
   }
 
-  const repetidos = agruparRepetidos(todosPrompts);
-  const parecidos = calcularParecidos(todosPrompts);
-  const grandes = todosPrompts.filter(p => p.tokensEstimados > limiteTokens);
-
   return {
-    prompts: todosPrompts.map(({ conteudo, ...p }) => p),
-    repetidos,
-    parecidos,
-    grandes: grandes.map(({ conteudo, ...p }) => p)
+    prompts: todosPrompts.map(({ _conteudo, ...p }) => p),
+    repetidos: agruparRepetidos(todosPrompts),
+    parecidos: calcularParecidos(todosPrompts),
+    grandes: todosPrompts
+      .filter(p => p.tokensEstimados > limiteTokens)
+      .map(({ _conteudo, ...p }) => p)
   };
 }
 
