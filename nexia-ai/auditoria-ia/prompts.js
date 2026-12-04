@@ -180,6 +180,7 @@ export function acharPrompts(arquivos = [], opcoes = {}) {
         hash: entry.hash,
         ocorrencias: entry.ocorrencias,
         tokensEstimados: entry.tokensEstimados,
+        nota: 'tokensEstimados é uma estimativa',
       });
     }
   }
