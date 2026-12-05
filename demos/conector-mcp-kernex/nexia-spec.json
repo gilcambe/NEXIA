@@ -3,7 +3,7 @@
     "kind": "system",
     "name": "Conector MCP Kernex",
     "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
-    "photo_theme": "",
+    "photo_theme": "finance bodycoach",
     "description": "Integração única para assistentes de IA acessarem Finance e Body Coach",
     "folder": "demos/conector-mcp-kernex",
     "fonts": {
