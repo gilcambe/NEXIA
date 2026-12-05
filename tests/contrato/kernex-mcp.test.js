@@ -179,3 +179,20 @@ test('notificação JSON-RPC não tem resposta (202) e ferramenta desconhecida d
   const d = JSON.parse((await rpc(A.access_token, 'tools/call', { name: 'apagar_tudo', arguments: {} })).body);
   assert.equal(d.error.code, -32602);
 });
+
+test('Meta Muse: ID do cliente fixo "kernex-muse" funciona com PKCE e só volta para domínio da Meta', async () => {
+  const verifier = b64url(crypto.randomBytes(40));
+  const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
+  const redirect_uri = 'https://www.muse.ai/oauth/callback';
+  const base = { client_id: 'kernex-muse', redirect_uri, code_challenge: challenge, code_challenge_method: 'S256' };
+  const pag = await chamar('GET', '/mcp/authorize', { qs: { ...base, response_type: 'code', state: 'm' } });
+  assert.equal(pag.statusCode, 200);
+  assert.match(pag.body, /Meta Muse/);
+  const fora = await chamar('GET', '/mcp/authorize', { qs: { ...base, redirect_uri: 'https://muse.ai.site-mau.com/cb', response_type: 'code' } });
+  assert.equal(fora.statusCode, 400);
+  const ok = JSON.parse((await chamar('POST', '/mcp/authorize', { body: { ...base, permitir: true, id_token: 'firebase-A', state: 'm' } })).body);
+  const code = new URL(ok.redirect).searchParams.get('code');
+  const t = await chamar('POST', '/mcp/token', { body: { grant_type: 'authorization_code', code, redirect_uri, client_id: 'kernex-muse', code_verifier: verifier } });
+  assert.equal(t.statusCode, 200, t.body);
+  assert.equal((await rpc(JSON.parse(t.body).access_token, 'tools/list')).statusCode, 200);
+});
