@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Conector MCP Kernex — Integração única para assistentes de IA acessarem Finance e Body Coach</title>
-  <meta name="description" content="Sistema de gestão integrado para permitir que a Meta Muse, Claude e ChatGPT acessem o Finance (Prumo) e Body Coach da KERNEX com segurança viaOAuth 2.1.">
-  <meta name="theme-color" content="#312e81">
+  <title>Conector MCP Kernex — Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex</title>
+  <meta name="description" content="Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex">
+  <meta name="theme-color" content="#0d6efd">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>try{if(localStorage.getItem('nexia-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
@@ -22,7 +22,7 @@
       </div>
       <nav class="sidebar__nav" aria-label="Seções">
         <a href="#/painel" data-route="painel"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Painel</span></a>
-        <a href="#/finance" data-route="finance"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Financeiro</span></a>
+        <a href="#/finance" data-route="finance"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Finance</span></a>
         <a href="#/bodycoach" data-route="bodycoach"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Body Coach</span></a>
       </nav>
       <div class="sidebar__foot">
@@ -36,7 +36,7 @@
         <button class="icon-btn menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
         <div class="topbar__title">
           <h1 id="view-title">Painel</h1>
-          <p id="view-sub">Integração única para assistentes de IA acessarem Finance e Body Coach</p>
+          <p id="view-sub">Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex</p>
         </div>
         <label class="search">
           <span class="sr-only">Buscar</span>
@@ -100,7 +100,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script type="application/json" id="app-config">{"key":"nexia-app:sites/kernex-mcp","name":"Conector MCP Kernex","entities":[{"key":"finance","label":"Financeiro","singular":"Lançamento Financeiro","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"descricao","label":"Descrição","type":"text","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"select","options":["Alimentação","Transporte","Saúde","Entretenimento","Renda"],"required":true},{"key":"valor","label":"Valor","type":"money","options":[],"required":true},{"key":"tipo","label":"Tipo","type":"select","options":["Despesa","Receita"],"required":true}],"sample":[{"data":"2024-11-01","descricao":"Supermercado","categoria":"Alimentação","valor":"-150.00","tipo":"Despesa"},{"data":"2024-11-03","descricao":"Salário Mensal","categoria":"Renda","valor":"3500.00","tipo":"Receita"},{"data":"2024-11-05","descricao":"Gasolina","categoria":"Transporte","valor":"-80.00","tipo":"Despesa"},{"data":"2024-11-07","descricao":"Academia","categoria":"Saúde","valor":"-120.00","tipo":"Despesa"}]},{"key":"bodycoach","label":"Body Coach","singular":"Treino","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"atividade","label":"Atividade","type":"text","options":[],"required":true},{"key":"duracao","label":"Duração (min)","type":"number","options":[],"required":true},{"key":"calorias","label":"Calorias Queimadas","type":"number","options":[],"required":true},{"key":"nota","label":"Nota de Satisfação","type":"select","options":["1","2","3","4","5"],"required":true}],"sample":[{"data":"2024-11-02","atividade":"Corrida ao ar livre","duracao":"30","calorias":"300","nota":"5"},{"data":"2024-11-04","atividade":"Treino de força - peito e tríceps","duracao":"45","calorias":"400","nota":"4"},{"data":"2024-11-06","atividade":"Yoga relaxante","duracao":"60","calorias":"200","nota":"5"},{"data":"2024-11-08","atividade":"Ciclismo indoor","duracao":"40","calorias":"350","nota":"4"}]}]}</script>
+  <script type="application/json" id="app-config">{"key":"nexia-app:sites/kernex-mcp","name":"Conector MCP Kernex","entities":[{"key":"finance","label":"Finance","singular":"Financeiro","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"descricao","label":"Descrição","type":"text","options":[],"required":true},{"key":"categoria","label":"Categoria","type":"select","options":["Alimentação","Transporte","Saúde","Lazer","Renda"],"required":true},{"key":"valor","label":"Valor","type":"money","options":[],"required":true},{"key":"tipo","label":"Tipo","type":"select","options":["Despesa","Receita"],"required":true}],"sample":[{"data":"2026-09-01","descricao":"Supermercado","categoria":"Alimentação","valor":"-150.00","tipo":"Despesa"},{"data":"2026-09-03","descricao":"Salário Mensal","categoria":"Renda","valor":"3500.00","tipo":"Receita"},{"data":"2026-09-07","descricao":"Abastecimento","categoria":"Transporte","valor":"-80.50","tipo":"Despesa"},{"data":"2026-09-12","descricao":"Academia","categoria":"Saúde","valor":"-120.00","tipo":"Despesa"}]},{"key":"bodycoach","label":"Body Coach","singular":"Treino","fields":[{"key":"data","label":"Data","type":"date","options":[],"required":true},{"key":"atividade","label":"Atividade","type":"text","options":[],"required":true},{"key":"duracao","label":"Duração (min)","type":"number","options":[],"required":true},{"key":"calorias","label":"Calorias Queimadas","type":"number","options":[],"required":true},{"key":"observacoes","label":"Observações","type":"textarea","options":[],"required":false}],"sample":[{"data":"2026-09-02","atividade":"Corrida ao ar livre","duracao":"45","calorias":"420","observacoes":"Ritmo moderado, sem lesões"},{"data":"2026-09-04","atividade":"Treino de força - membros superiores","duracao":"60","calorias":"350","observacoes":"Uso de halteres 8kg"},{"data":"2026-09-06","atividade":"Yoga","duracao":"30","calorias":"120","observacoes":"Foco em flexibilidade e respiração"},{"data":"2026-09-08","atividade":"Ciclismo indoor","duracao":"50","calorias":"500","observacoes":"Intensidade alta, intervalo de 5 min"}]}]}</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" defer></script>
   <script src="app.js" defer></script>
 </body>
