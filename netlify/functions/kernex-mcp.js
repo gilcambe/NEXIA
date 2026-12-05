@@ -71,7 +71,7 @@ function metadadosServidor(origem) {
     response_types_supported: ['code'],
     grant_types_supported: ['authorization_code', 'refresh_token'],
     code_challenge_methods_supported: ['S256'],
-    token_endpoint_auth_methods_supported: ['none'],
+    token_endpoint_auth_methods_supported: ['none', 'client_secret_basic', 'client_secret_post'],
     scopes_supported: ['kernex'],
   };
 }
@@ -394,6 +394,8 @@ function dentroDoLimite(uid, agora) {
 async function mcp(db, event, agora, origem) {
   const uid = await uidDoAcesso(db, event, agora);
   if (!uid) {
+    const h = String((event.headers || {}).authorization || '');
+    console.warn('[kernex-mcp] /mcp sem acesso válido |', h ? h.split(' ')[0] + ' ' + (h.split(' ')[1] || '').slice(0, 4) : 'sem Authorization');
     return json(401, { error: 'invalid_token', error_description: 'Conecte sua conta KERNEX.' }, { 'WWW-Authenticate': `Bearer resource_metadata="${origem}/.well-known/oauth-protected-resource", scope="kernex"` });
   }
   if (!dentroDoLimite(uid, agora)) return json(429, { jsonrpc: '2.0', id: null, error: { code: -32000, message: 'Muitos pedidos seguidos. Aguarde um instante.' } });
@@ -421,7 +423,18 @@ exports.handler = async (event) => {
     if (caminho === '/mcp/register' && metodo === 'POST') return registrar(db, lerCorpo(event) || {}, agora);
     if (caminho === '/mcp/authorize' && metodo === 'GET') return autorizarGet(db, event);
     if (caminho === '/mcp/authorize' && metodo === 'POST') return autorizarPost(db, lerCorpo(event) || {}, agora, origem);
-    if (caminho === '/mcp/token' && metodo === 'POST') return token(db, lerCorpo(event), agora);
+    if (caminho === '/mcp/token' && metodo === 'POST') {
+      // Alguns clientes (o Meta Muse, 05/12/2026) mandam o ID do cliente no cabeçalho Basic, não no corpo.
+      const corpo = lerCorpo(event);
+      const basic = String((event.headers || {}).authorization || '').match(/^Basic\s+([A-Za-z0-9+/=]+)$/);
+      if (corpo && basic && !corpo.client_id) {
+        try { corpo.client_id = decodeURIComponent(Buffer.from(basic[1], 'base64').toString('utf8').split(':')[0]); } catch { /* ignora */ }
+      }
+      const r = await token(db, corpo, agora);
+      const motivo = r.statusCode === 200 ? 'ok' : (JSON.parse(r.body).error_description || '');
+      console.log('[kernex-mcp] token', corpo && String(corpo.grant_type || '').slice(0, 30), r.statusCode, motivo, '| campos:', corpo ? Object.keys(corpo).join(',').slice(0, 120) : '-', '| basic:', !!basic, '| cliente:', corpo ? String(corpo.client_id || '').slice(0, 20) : '');
+      return r;
+    }
     if (caminho === '/mcp/revoke' && metodo === 'POST') return revogar(db, lerCorpo(event));
     if (caminho === '/mcp/desligar' && metodo === 'POST') {
       const a = await deps.verificar(String((event.headers || {}).authorization || '').replace(/^Bearer\s+/, ''));
