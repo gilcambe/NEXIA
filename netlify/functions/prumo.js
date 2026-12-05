@@ -620,6 +620,8 @@ async function agirSemAuditoria(uid, body, quem = {}) {
       return [200, { ok: true }];
     }
     case 'historico_listar': return [200, { meses: resumoHistorico(await listar(base.collection('historico'))) }];
+    // #4430: Perfil › "Desligar assistentes" tira o acesso de todos os assistentes de IA (conector MCP).
+    case 'mcp_desligar': return [200, { ok: true, desligados: await require('./kernex-mcp').desligarTudo(db, uid) }];
     default: return (await extra.agirExtra(body.acao, body, ctx)) || [400, { error: 'Ação desconhecida.' }];
   }
 }

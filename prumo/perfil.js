@@ -28,6 +28,7 @@
       ])}
       <section class="card"><b>Como usar</b><div class="sub" style="margin-top:4px">Um passo a passo de 1 minuto, com exemplo.</div><button class="btn sec" id="kp-tut" type="button">Ver o passo a passo</button></section>
       <section class="card"><b>🕘 Histórico de alterações</b><div class="sub" style="margin-top:4px">O que foi gravado, apagado ou confirmado e quando (sem valores).</div><button class="btn sec" id="kp-aud" type="button">Ver histórico</button><div id="kp-aud-lista"></div></section>
+      <section class="card"><b>🤖 Assistentes de IA (Muse, Claude, ChatGPT)</b><div class="sub" style="margin-top:4px">No assistente, adicione o conector com o endereço <b>https://cortex.kernex.com.br/mcp</b> e aperte Permitir. Para tirar o acesso de todos:</div><button class="btn sec" id="kp-mcp" type="button">Desligar assistentes</button></section>
       <section class="card"><b>🔒 Privacidade</b><div class="sub" style="margin-top:4px">Seus dados são só seus. O app nunca pede senha de banco nem de programa de pontos. O 👁 lá em cima esconde todos os valores.</div></section>
       <button class="btn sec kh-larga" id="kp-sair" type="button" style="color:#FF5A5F;border-color:#5a2730">Sair da conta</button>
     </div>`;
@@ -37,6 +38,7 @@
       const NOMES = { conversa: 'pela Conversa', app: 'no app' };
       el.querySelector('#kp-aud-lista').innerHTML = r.linhas.length ? r.linhas.slice(0, 100).map((x) => `<div class="item"><span>${H.esc(String(x.acao).replace(/_/g, ' '))}${x.status >= 400 ? ' <span class="fraco">(recusado)</span>' : ''} <span class="fraco">${H.esc(NOMES[x.origem] || x.origem || '')}</span></span><span class="fraco">${H.esc(new Date(x.em).toLocaleString('pt-BR'))}</span></div>`).join('') : '<p class="fraco">Nada gravado ainda.</p>';
     };
+    el.querySelector('#kp-mcp').onclick = async () => { if (!confirm('Tirar o acesso de todos os assistentes de IA? Para usar de novo, é só conectar outra vez.')) return; try { const r = await MB.api('mcp_desligar'); alert(r.desligados ? '✅ Assistentes desligados.' : 'Nenhum assistente estava conectado.'); } catch { /* erro já mostrado */ } };
     el.querySelector('#kp-sair').onclick = () => { if (confirm('Sair da sua conta neste aparelho?')) MB.sair(); };
     el.querySelector('#kp-tut').onclick = () => { const s = document.createElement('script'); s.src = '/prumo/tutorial.js'; s.onload = () => MB.tutorial && MB.tutorial.abrir(); if (MB.tutorial) MB.tutorial.abrir(); else document.body.appendChild(s); };
     const cad = el.querySelector('#kp-cad');

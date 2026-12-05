@@ -297,6 +297,11 @@ async function atender(request, env, { getFunction }, reqId) {
     return new Response(null, { status: 303, headers: { Location: '/prumo/?compartilhado=0' } });
   }
 
+  // #4430: conector MCP da KERNEX (Muse, Claude, ChatGPT) e o login OAuth dele. Responde também o OPTIONS (CORS próprio).
+  if (pathname === '/mcp' || pathname.startsWith('/mcp/') || pathname.startsWith('/.well-known/oauth-') || pathname === '/.well-known/openid-configuration') {
+    return runFunction('kernex-mcp', request, url, env, getFunction, reqId);
+  }
+
   if (request.method === 'OPTIONS') {
     // APIs dos sites de clientes (…pages.dev): quem chama é uma página em OUTRO endereço e a autenticação vai no
     // corpo do pedido (nunca em cookie), então a pergunta prévia (CORS) precisa liberar qualquer origem, igual
