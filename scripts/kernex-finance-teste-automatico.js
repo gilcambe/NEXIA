@@ -57,7 +57,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   const link = await p.inputValue('#au-link');
   ok(/\/api\/prumo\?captura=[a-f0-9]{48}$/.test(link), 'gera o link secreto de captura');
   await foto('automatico-link-captura');
-  // O celular (MacroDroid) manda a notificação do banco para o link: entra sozinho.
+  // O celular (Automate no Android / Atalhos no iPhone) manda a notificação do banco para o link: entra sozinho.
   const token = new URL(link).searchParams.get('captura');
   const resp = await api.handler({ httpMethod: 'POST', headers: {}, queryStringParameters: { captura: token }, body: JSON.stringify({ titulo: 'Nubank', texto: 'Compra de R$ 54,90 APROVADA em IFOOD' }) });
   ok(resp.statusCode === 200, 'notificação aceita pelo link');

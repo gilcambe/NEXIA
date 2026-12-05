@@ -3,7 +3,7 @@
 // vem do banco entra sem digitar. Tudo grátis e sem senha de banco.
 // 1) rotina_automatica (1x por dia, ao abrir o app e pelo GitHub Actions às 6h): contas fixas/assinaturas do mês viram
 //    "previsto" na data de sempre; bancos (Meu Pluggy, se ligado) sincronizam; investimentos andam pela cotação/CDI.
-// 2) Captura das notificações do banco (MacroDroid no Android manda o texto para o link pessoal): gasto e Pix entram
+// 2) Captura das notificações do banco (Automate grátis no Android / Atalhos no iPhone mandam o texto para o link pessoal): gasto e Pix entram
 //    sozinhos, marcados "conferir". O link usa um código secreto só da pessoa (guardado só o hash).
 const crypto = require('crypto');
 const prv = require('./previsto');

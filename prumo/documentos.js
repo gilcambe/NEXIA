@@ -85,12 +85,12 @@
     const itensPrev = futuros.map((l) => ({ tipo: l.tipo === 'receita' ? 'receber' : 'pagar', nome: l.descricao, data: l.data, valor: l.valor, colecao: 'lancamentos', id: l.id }));
     el.innerHTML = `
       <div class="card"><h3 style="margin:0 0 6px">📄 Enviar documento</h3>
-        <div class="fraco">Fatura, extrato, comprovante Pix, nota, boleto ou recibo: foto, print ou PDF (até 5 páginas por vez). Extrato do banco também em arquivo .ofx ou .csv (sem senha de banco).</div>
+        <div class="fraco">Fatura, extrato, comprovante Pix, nota, boleto ou recibo: foto, print ou PDF (até 5 páginas por vez). Extrato do banco também em arquivo OFX, CSV, QIF, CAMT (XML) ou XLSX (sem senha de banco).</div>
         <input type="file" id="kf-arq" accept="image/*" multiple hidden>
         <button class="btn" id="kf-foto" type="button" style="margin-top:10px">📷 Print ou foto</button>
         <button class="btn sec" id="kf-pdf" type="button" style="margin-top:6px">📄 PDF</button>
-        <button class="btn sec" id="kf-ext-btn" type="button" style="margin-top:6px">🏦 Extrato do banco em arquivo (.ofx/.csv)</button>
-        <input type="file" id="kf-ext" accept=".ofx,.csv" multiple hidden>
+        <button class="btn sec" id="kf-ext-btn" type="button" style="margin-top:6px">🏦 Extrato do banco em arquivo (OFX, CSV, QIF, CAMT ou XLSX)</button>
+        <input type="file" id="kf-ext" accept=".ofx,.csv,.qif,.xml,.xlsx" multiple hidden>
         <div class="fraco" style="margin-top:6px">Escolheu o arquivo, eu já começo a ler. Depois você confere e grava.</div>
         <button class="btn sec mini" id="kf-ler" type="button" style="margin-top:6px" hidden>Ler de novo</button></div>
       <div id="kf-res"></div>
@@ -136,13 +136,13 @@
       res.innerHTML = '<div class="aviso-c">⏳ Lendo seu documento… pode levar até 2 minutos. Não feche a tela.</div>';
       try {
         // Fase 4 (#4013 / #3953): extrato .ofx/.csv vai como texto, sem passar pelo leitor de PDF/imagem.
-        const ehExtrato = (a) => /.(ofx|csv)$/i.test(String(a.name || ''));
+        const ehExtrato = (a) => /.(ofx|csv|qif|xml|xlsx)$/i.test(String(a.name || ''));
         const extratos = arqs.filter(ehExtrato);
         if (extratos.length) {
           if (extratos.length !== arqs.length) throw new Error('Mande o extrato (.ofx/.csv) separado das fotos e PDFs.');
           const junto = { documento: 'extrato', imagens_lidas: 0, imagens_total: extratos.length, prontos: [], conferir: [], ja_lancados: 0, receitas: 0, despesas: 0 };
           for (const a of extratos) {
-            const r = await MB.api('extrato_ler', { nome: a.name, conteudo: await a.text() });
+            const r = await MB.api('extrato_ler', { nome: a.name, conteudo: /.xlsx$/i.test(a.name) ? await new Promise((ok, falha) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result)); fr.onerror = falha; fr.readAsDataURL(a); }) : await a.text() });
             junto.imagens_lidas += 1; junto.prontos.push(...(r.prontos || [])); junto.conferir.push(...(r.conferir || []));
             junto.ja_lancados += r.ja_lancados || 0; junto.receitas += r.receitas || 0; junto.despesas += r.despesas || 0;
           }

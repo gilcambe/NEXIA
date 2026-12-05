@@ -51,6 +51,7 @@
       ${H.lista([
         ['investimentos', '📈', 'Investimentos', 'Quanto tem e quanto rende'],
         ['carteira', '👛', 'Carteira', 'Ações, FIIs, renda fixa, cripto'],
+        ['saldos', '🏛️', 'Previdência, FGTS e saldos', 'Atualizar o que não tem cotação'],
         ['objetivos', '🎯', 'Objetivos', 'Carro, casa, viagem'],
         ['metas', '🏁', 'Metas do mês', 'Quanto guardar'],
         ['mercado', '📰', 'Mercado', 'Cotações do dia'],

@@ -25,7 +25,7 @@
       ${linha('🏦', 'Bancos (Open Finance grátis)', st.bancos_conectados
         ? (u.bancos ? (u.bancos.ok ? `Sincronizado: ${u.bancos.novos} movimento(s) novo(s).` : 'Não sincronizou hoje: ' + esc(u.bancos.erro || '') + '. Tento de novo amanhã.') : 'Conectado. Sincroniza 1 vez por dia.')
         : 'Não conectado. Ligando, gastos e saldos dos bancos entram sozinhos 1 vez por dia.', st.bancos_conectados ? '' : '<button class="btn sec" type="button" id="au-bancos" style="margin-top:8px">Ligar bancos</button>')}
-      ${linha('🔔', 'Notificações do banco (Android)', st.captura_ligada
+      ${linha('🔔', 'Notificações do banco (Android e iPhone)', st.captura_ligada
         ? `Ligado. ${st.captura_ultima ? 'Última notificação recebida: ' + esc(hora(st.captura_ultima)) + '.' : 'Nenhuma notificação chegou ainda.'} Cada compra ou Pix entra na hora, marcado para conferir.`
         : 'Cada compra ou Pix que o banco avisar no celular entra sozinho na hora.', `<div id="au-cap"></div><button class="btn sec" type="button" id="au-ligar" style="margin-top:8px">${st.captura_ligada ? 'Gerar link novo' : 'Ligar'}</button>${st.captura_ligada ? '<button class="btn sec" type="button" id="au-desligar" style="margin:8px 0 0 8px">Desligar</button>' : ''}`)}
       ${linha('📈', 'Investimentos e patrimônio', inv && inv.automatica
@@ -38,7 +38,7 @@
       <div class="card"><b>✋ Ainda precisa de você</b><div class="sub" style="margin-top:4px">
         • Dinheiro em espécie e vale-refeição sem notificação: fale ou digite (🎤).<br>
         • Previdência, FGTS e fundos sem código na bolsa: 1 print por mês em "Atualizar saldos" (não existe cotação pública grátis; eu lembro quando passar de 30 dias).<br>
-        • iPhone: o iOS não deixa apps lerem notificações. Use os bancos (Open Finance) ou fale o gasto.<br>
+        • iPhone: o iOS não deixa apps lerem notificações. Use o Atalhos com o SMS do banco (passo a passo em "Ligar"), os bancos (Open Finance) ou mande na Conversa.<br>
         • Holerite, fatura em PDF e FGTS: mande o arquivo uma vez por mês (o banco não envia isso por Open Finance grátis).
       </div></div>`;
     el.querySelector('#au-agora').onclick = async (e) => { e.target.disabled = true; e.target.textContent = 'Atualizando…'; try { await MB.api('rotina_automatica', { forcar: true }); } catch { /* erro já mostrado */ } MB.abrirAba('automatico'); };
@@ -49,11 +49,18 @@
     el.querySelector('#au-ligar').onclick = async () => {
       const r = await MB.api('captura_link');
       const link = location.origin + '/api/prumo?captura=' + r.token;
-      el.querySelector('#au-cap').innerHTML = `<ol class="sub" style="padding-left:18px;margin:8px 0">
-        <li>Instale o <b>MacroDroid</b> (grátis, Play Store) e permita "acesso às notificações".</li>
-        <li>Nova macro. Gatilho: <b>Notificação recebida</b>, escolha os apps dos seus bancos.</li>
-        <li>Ação: <b>Requisição HTTP</b>, método <b>POST</b>, cole o link abaixo e, no corpo, ponha <b>[notification_title] [notification]</b>.</li>
-        <li>Salve. Pronto: cada compra ou Pix entra sozinho aqui.</li></ol>
+      el.querySelector('#au-cap').innerHTML = `<p class="sub" style="margin:8px 0 4px">Tudo grátis (dono 04/12/2026: nada pago; o MacroDroid limita a versão grátis). Escolha o seu celular:</p>
+        <details open><summary><b>Android: app Automate (grátis)</b></summary><ol class="sub" style="padding-left:18px;margin:8px 0">
+        <li>Instale o <b>Automate</b> (LlamaLab, grátis na Play Store) e permita "acesso às notificações".</li>
+        <li>Novo fluxo. Bloco <b>Notification posted?</b>: escolha os apps dos seus bancos; em "Title" e "Message" crie as variáveis <b>titulo</b> e <b>texto</b>.</li>
+        <li>Ligue a saída "Yes" ao bloco <b>HTTP request</b>: método <b>POST</b>, cole o link abaixo, corpo <b>{titulo} {texto}</b>. Ligue o fim de volta ao primeiro bloco.</li>
+        <li>Toque em Start. Pronto: cada compra ou Pix entra sozinho, marcado para conferir.</li></ol></details>
+        <details><summary><b>iPhone: app Atalhos (já vem no iPhone)</b></summary><ol class="sub" style="padding-left:18px;margin:8px 0">
+        <li>Atalhos → Automação → Nova → <b>Mensagem</b>: remetente = número/nome do SMS do banco (ou "a mensagem contém" Compra, Pix).</li>
+        <li>Marque <b>Executar imediatamente</b>.</li>
+        <li>Ação <b>Obter conteúdo de URL</b>: cole o link abaixo, método <b>POST</b>, corpo <b>JSON</b> com o campo <b>texto</b> = Mensagem.</li>
+        <li>Pronto. (Só funciona para bancos que mandam SMS; os outros, ligue em "Bancos".)</li></ol></details>
+        <details><summary><b>Qualquer celular: Compartilhar</b></summary><p class="sub" style="margin:8px 0">Instale o Kernex Finance na tela inicial. Em qualquer mensagem, print, PDF ou XML de nota, toque em <b>Compartilhar → Kernex Fin</b>: vai para a <b>Conversa</b>, que identifica e pede para confirmar.</p></details>
         <input id="au-link" readonly value="${esc(link)}" style="width:100%;min-width:0"><button class="btn" type="button" id="au-copiar" style="margin-top:8px;width:100%">Copiar link</button>
         <p class="sub">Este link é só seu: não mande para ninguém. Se vazar, toque em "Gerar link novo".</p>`;
       el.querySelector('#au-copiar').onclick = async () => { try { await navigator.clipboard.writeText(link); MB.ui.ok('Link copiado.'); } catch { el.querySelector('#au-link').select(); } };

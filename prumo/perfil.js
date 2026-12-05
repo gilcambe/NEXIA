@@ -21,13 +21,22 @@
         ['conexoes', '🔗', 'Bancos', 'Importar extrato sem senha'],
         ['familia', '👨‍👩‍👧', 'Família', 'Dividir com quem mora com você'],
         ['alertas', '🔔', 'Alertas', 'O que avisar e quando'],
+        ['conversa', '💬', 'Conversa', 'Texto, áudio, foto ou nota: o agente identifica'],
+        ['painel', '📊', 'Painel executivo', 'Visão geral com gráficos'],
+        ['automatico', '⚡', 'Automático', 'O que entra sozinho: bancos e notificações'],
         ['ajuda', '❓', 'Ajuda', 'Perguntas comuns'],
       ])}
       <section class="card"><b>Como usar</b><div class="sub" style="margin-top:4px">Um passo a passo de 1 minuto, com exemplo.</div><button class="btn sec" id="kp-tut" type="button">Ver o passo a passo</button></section>
+      <section class="card"><b>🕘 Histórico de alterações</b><div class="sub" style="margin-top:4px">O que foi gravado, apagado ou confirmado e quando (sem valores).</div><button class="btn sec" id="kp-aud" type="button">Ver histórico</button><div id="kp-aud-lista"></div></section>
       <section class="card"><b>🔒 Privacidade</b><div class="sub" style="margin-top:4px">Seus dados são só seus. O app nunca pede senha de banco nem de programa de pontos. O 👁 lá em cima esconde todos os valores.</div></section>
       <button class="btn sec kh-larga" id="kp-sair" type="button" style="color:#FF5A5F;border-color:#5a2730">Sair da conta</button>
     </div>`;
     H.ligar(el);
+    el.querySelector('#kp-aud').onclick = async () => {
+      const r = await MB.api('auditoria_listar');
+      const NOMES = { conversa: 'pela Conversa', app: 'no app' };
+      el.querySelector('#kp-aud-lista').innerHTML = r.linhas.length ? r.linhas.slice(0, 100).map((x) => `<div class="item"><span>${H.esc(String(x.acao).replace(/_/g, ' '))}${x.status >= 400 ? ' <span class="fraco">(recusado)</span>' : ''} <span class="fraco">${H.esc(NOMES[x.origem] || x.origem || '')}</span></span><span class="fraco">${H.esc(new Date(x.em).toLocaleString('pt-BR'))}</span></div>`).join('') : '<p class="fraco">Nada gravado ainda.</p>';
+    };
     el.querySelector('#kp-sair').onclick = () => { if (confirm('Sair da sua conta neste aparelho?')) MB.sair(); };
     el.querySelector('#kp-tut').onclick = () => { const s = document.createElement('script'); s.src = '/prumo/tutorial.js'; s.onload = () => MB.tutorial && MB.tutorial.abrir(); if (MB.tutorial) MB.tutorial.abrir(); else document.body.appendChild(s); };
     const cad = el.querySelector('#kp-cad');

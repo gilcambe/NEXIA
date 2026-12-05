@@ -80,7 +80,7 @@ test('score_salvar / score_listar: grava na coleção do usuário, histórico po
   assert.equal(l[1].por_biro.serasa.score, 645);
   assert.equal(l[1].por_biro.serasa.variacao, 45);
   assert.equal(l[1].por_biro.serasa.historico.length, 2);
-  assert.ok([...banco.dados.keys()].every((k) => /\/scores\//.test(k)), 'só a coleção scores foi usada');
+  assert.ok([...banco.dados.keys()].filter((k) => !/\/auditoria\//.test(k)) /* auditoria (PDF v2.0) registra toda gravação */.every((k) => /\/scores\//.test(k)), 'só a coleção scores foi usada');
   const outro = await p.agir('u2', { acao: 'score_listar' });
   assert.deepEqual(outro[1].por_biro, {}, 'outro usuário não vê');
 });

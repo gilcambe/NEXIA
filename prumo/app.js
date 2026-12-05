@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const ABAS = ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil', 'painel', 'automatico', 'saldos'];
+  const ABAS = ['inicio', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'mei', 'conversa', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil', 'painel', 'automatico', 'saldos'];
   // Redesign fase 2: cada tela antiga "mora" numa das 5 abas de baixo (a aba fica acesa) ou no Perfil.
   const CASA = { inicio: 'inicio', painel: 'inicio', automatico: 'inicio', mes: 'mes', orcamento: 'mes', contas: 'mes', cartoes: 'mes', gastos: 'mes', compras: 'mes', fluxo: 'mes', documentos: 'mes', carreira: 'mes', conexoes: 'mes',
     patrimonio: 'patrimonio', investimentos: 'patrimonio', carteira: 'patrimonio', saldos: 'patrimonio', mercado: 'patrimonio', robos: 'patrimonio', dividas: 'patrimonio', aposentadoria: 'patrimonio', objetivos: 'patrimonio', metas: 'patrimonio',
@@ -482,11 +482,14 @@
         if (qtdComp !== null) {
           try { history.replaceState(null, '', '/prumo/'); } catch { /* segue */ }
           (async () => {
-            const arqs = [];
+            const arqs = []; let textoComp = '';
             try {
               const c = await caches.open('kf-compartilhado');
-              for (const k of await c.keys()) { const r = await c.match(k); const b = await r.blob(); if (b.size) arqs.push(new File([b], decodeURIComponent(r.headers.get('X-Nome') || 'arquivo'), { type: b.type || r.headers.get('Content-Type') || '' })); await c.delete(k); }
+              for (const k of await c.keys()) { const r = await c.match(k); if (r.headers.get('X-Texto')) { textoComp = await r.text(); await c.delete(k); continue; } const b = await r.blob(); if (b.size) arqs.push(new File([b], decodeURIComponent(r.headers.get('X-Nome') || 'arquivo'), { type: b.type || r.headers.get('Content-Type') || '' })); await c.delete(k); }
             } catch { /* sem arquivos */ }
+            // Dono 04/12/2026: texto compartilhado (notificação do banco, mensagem) e XML de nota vão para a Conversa (o agente identifica).
+            const xmls = arqs.filter((f) => /.xml$/i.test(f.name) || /xml/.test(f.type));
+            if (textoComp || (xmls.length && xmls.length === arqs.length)) { window.MB.conversaPendente = { texto: textoComp, arquivos: xmls }; return abrirAba('conversa'); }
             if (!arqs.length) { mostrarErro('O arquivo compartilhado chegou vazio. Tente de novo ou mande um print.'); return abrirAba(ultima); }
             // Pergunta o que é e leva o arquivo à tela certa (a tela lê com o mesmo caminho do botão dela).
             const DEST = [

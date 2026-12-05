@@ -13,6 +13,7 @@ const TIPOS = {
   orcamento_80: 'Orçamento (limite de categoria) em 80% ou mais',
   cobranca_suspeita: 'Cobrança repetida para você conferir',
   milhas_vencer: 'Pontos ou milhas vencendo em até 30 dias',
+  mei: 'MEI: DAS vencendo ou atrasado, limite do ano e declaração anual',
 };
 const NUMERO_PROIBIDO = '5511999994185';
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -118,6 +119,10 @@ async function agirAlertas(acao, body, c) {
       const cfg = mesclar(await ler());
       const [cart, dividas, lancs, limites, pontos] = await Promise.all(['cartoes', 'dividas', 'lancamentos', 'limites', 'pontos'].map((k) => listar(base.collection(k))));
       const alertas = cfg.canais.app || acao === 'alertas_enviar_email' ? gerar(cfg, { cartoes: cart, dividas, lancs, limites, pontos }, agoraIso) : [];
+      // Dono 04/12/2026: alertas da MEI (só quem cadastrou a MEI; o tipo pode ser desligado como os outros).
+      if ((cfg.canais.app || acao === 'alertas_enviar_email') && cfg.tipos.mei) {
+        try { const [st, p] = await require('./mei').agirMei('mei_painel', {}, c); if (st === 200 && p.config) for (const a of p.alertas) alertas.push({ tipo: 'mei', texto: a.texto }); } catch { /* sem MEI agora */ }
+      }
       if (acao === 'alertas_listar') return [200, { alertas, canais: cfg.canais }];
       if (!cfg.canais.email || !cfg.email_para) return [400, { error: 'O e-mail está desligado. Ligue e informe seu endereço primeiro.' }];
       if (!alertas.length) return [200, { ok: true, enviados: 0, mensagem: 'Nenhum alerta ligado precisa de atenção agora; não mandei e-mail.' }];
