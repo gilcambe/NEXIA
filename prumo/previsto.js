@@ -47,9 +47,9 @@
         b.onclick = () => ui.formulario({
           titulo: 'Editar item',
           campos: [
-            { nome: 'nome', label: 'Novo nome', valor: '' },
-            { nome: 'valor', label: 'Novo valor', tipo: 'number', valor: '' },
-            { nome: 'data', label: 'Nova data', tipo: 'date', valor: '' }
+            { nome: 'nome', label: 'Nome', valor: '' },
+            { nome: 'valor', label: 'Valor', tipo: 'number', valor: '' },
+            { nome: 'data', label: 'Data', tipo: 'date', valor: '' }
           ],
           ok: (d) => {
             if (!confirm('Confirmar as alterações neste item?')) return;
