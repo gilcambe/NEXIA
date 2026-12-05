@@ -2,41 +2,41 @@
   "spec": {
     "kind": "system",
     "name": "Conector MCP Kernex",
-    "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
-    "photo_theme": "fintech dashboard finance",
-    "description": "Sistema de gestão integrado para permitir que a Meta Muse, Claude e ChatGPT acessem o Finance (Prumo) e Body Coach da KERNEX com segurança viaOAuth 2.1.",
+    "tagline": "Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex",
+    "photo_theme": "",
+    "description": "Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex",
     "folder": "sites/kernex-mcp",
     "fonts": {
-      "heading": "Space Grotesk",
+      "heading": "Montserrat",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#312e81",
-      "accent": "#06b6d4",
-      "bg": "#f4f4f5",
+      "primary": "#0d6efd",
+      "accent": "#20c997",
+      "bg": "#fbfaf7",
       "surface": "#ffffff",
-      "text": "#0f172a",
-      "muted": "#475569",
-      "dark": "#18181b"
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#212529"
     },
     "style": "modern",
     "contact": {
-      "whatsapp": "11912345678",
-      "phone": "(11) 91234-5678",
+      "whatsapp": "",
+      "phone": "(11) 90000-0000",
       "email": "suporte@kernex.com.br",
-      "address": "Av. Paulista, 1000 - 12º andar",
-      "city": "São Paulo - SP",
-      "hours": "Seg a Sex, 9h às 18h",
-      "instagram": "https://instagram.com/kernex",
-      "facebook": "https://facebook.com/kernex",
-      "youtube": "https://youtube.com/kernex",
-      "tiktok": "https://tiktok.com/kernex",
-      "linkedin": "https://linkedin.com/company/kernex"
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
     },
     "logo": "",
     "logo_scrolled": "",
     "favicon": "",
-    "brand_text": true,
+    "brand_text": false,
     "selo": {
       "label": "Feito com Kernex",
       "url": "https://kernex.com.br/?utm_source=kernex-mcp&utm_medium=selo&utm_campaign=clientes"
@@ -45,8 +45,8 @@
     "entities": [
       {
         "key": "finance",
-        "label": "Financeiro",
-        "singular": "Lançamento Financeiro",
+        "label": "Finance",
+        "singular": "Financeiro",
         "fields": [
           {
             "key": "data",
@@ -70,7 +70,7 @@
               "Alimentação",
               "Transporte",
               "Saúde",
-              "Entretenimento",
+              "Lazer",
               "Renda"
             ],
             "required": true
@@ -95,28 +95,28 @@
         ],
         "sample": [
           {
-            "data": "2024-11-01",
+            "data": "2026-09-01",
             "descricao": "Supermercado",
             "categoria": "Alimentação",
             "valor": "-150.00",
             "tipo": "Despesa"
           },
           {
-            "data": "2024-11-03",
+            "data": "2026-09-03",
             "descricao": "Salário Mensal",
             "categoria": "Renda",
             "valor": "3500.00",
             "tipo": "Receita"
           },
           {
-            "data": "2024-11-05",
-            "descricao": "Gasolina",
+            "data": "2026-09-07",
+            "descricao": "Abastecimento",
             "categoria": "Transporte",
-            "valor": "-80.00",
+            "valor": "-80.50",
             "tipo": "Despesa"
           },
           {
-            "data": "2024-11-07",
+            "data": "2026-09-12",
             "descricao": "Academia",
             "categoria": "Saúde",
             "valor": "-120.00",
@@ -158,56 +158,48 @@
             "required": true
           },
           {
-            "key": "nota",
-            "label": "Nota de Satisfação",
-            "type": "select",
-            "options": [
-              "1",
-              "2",
-              "3",
-              "4",
-              "5"
-            ],
-            "required": true
+            "key": "observacoes",
+            "label": "Observações",
+            "type": "textarea",
+            "options": [],
+            "required": false
           }
         ],
         "sample": [
           {
-            "data": "2024-11-02",
+            "data": "2026-09-02",
             "atividade": "Corrida ao ar livre",
-            "duracao": "30",
-            "calorias": "300",
-            "nota": "5"
-          },
-          {
-            "data": "2024-11-04",
-            "atividade": "Treino de força - peito e tríceps",
             "duracao": "45",
-            "calorias": "400",
-            "nota": "4"
+            "calorias": "420",
+            "observacoes": "Ritmo moderado, sem lesões"
           },
           {
-            "data": "2024-11-06",
-            "atividade": "Yoga relaxante",
+            "data": "2026-09-04",
+            "atividade": "Treino de força - membros superiores",
             "duracao": "60",
-            "calorias": "200",
-            "nota": "5"
+            "calorias": "350",
+            "observacoes": "Uso de halteres 8kg"
           },
           {
-            "data": "2024-11-08",
+            "data": "2026-09-06",
+            "atividade": "Yoga",
+            "duracao": "30",
+            "calorias": "120",
+            "observacoes": "Foco em flexibilidade e respiração"
+          },
+          {
+            "data": "2026-09-08",
             "atividade": "Ciclismo indoor",
-            "duracao": "40",
-            "calorias": "350",
-            "nota": "4"
+            "duracao": "50",
+            "calorias": "500",
+            "observacoes": "Intensidade alta, intervalo de 5 min"
           }
         ]
       }
     ],
     "modules": [
-      "Financeiro",
-      "Body Coach",
-      "OAuth",
-      "MCP API"
+      "Finance",
+      "Body Coach"
     ]
   },
   "media": {}
