@@ -43,16 +43,17 @@
         const acao = { lancamentos: 'lanc_apagar', pagamentos: 'pagamento_apagar' }[b.dataset.colecao];
         b.onclick = () => { if (!acao || !confirm('Tem certeza que quer apagar este item?')) return; MB.api(acao, { id: b.dataset.id }).then(() => { if (ui.ok) ui.ok('🗑️ Apagado.'); if (ui.recarregar) ui.recarregar(); }); };
       } else if (b.dataset.prv === 'editar') {
+        const c = () => corpo();
         b.onclick = () => ui.formulario({
           titulo: 'Editar item',
           campos: [
-            { nome: 'nome', label: 'Novo nome', valor: x.nome },
-            { nome: 'valor', label: 'Novo valor', tipo: 'number', valor: x.valor },
-            { nome: 'data', label: 'Nova data', tipo: 'date', valor: x.data }
+            { nome: 'nome', label: 'Novo nome', valor: '' },
+            { nome: 'valor', label: 'Novo valor', tipo: 'number', valor: '' },
+            { nome: 'data', label: 'Nova data', tipo: 'date', valor: '' }
           ],
           ok: (d) => {
             if (!confirm('Confirmar as alterações neste item?')) return;
-            return MB.api('previsto_editar', { ...corpo(), ...d }).then(() => { if (ui.ok) ui.ok('✏️ Editado.'); if (ui.recarregar) ui.recarregar(); });
+            return MB.api('previsto_editar', { ...c(), ...d }).then(() => { if (ui.ok) ui.ok('✏️ Editado.'); if (ui.recarregar) ui.recarregar(); });
           }
         });
       } else if (b.dataset.prv === 'adiar') {
