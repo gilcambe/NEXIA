@@ -1,10 +1,11 @@
-# Kernex Finance (dono 03/12: "Tudooo deve ser automaticamente"): rotina do dia às 06:10 de Brasília.
+# Kernex Finance (dono 03/12: "Tudooo deve ser automaticamente"): rotina às 06:10, 12:10, 18:10 e 22:10 de Brasília.
+# Dono 04/12 ("atualização automática"): bancos 4x por dia; contas fixas e lançamentos do banco não duplicam.
 # Contas fixas do mês, bancos (Meu Pluggy, se ligado) e investimentos pela cotação, para cada pessoa.
 name: Finance - rotina automática
 
 on:
   schedule:
-    - cron: '10 9 * * *'
+    - cron: '10 1,9,15,21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,5 +32,8 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           PLUGGY_CLIENT_ID: ${{ secrets.PLUGGY_CLIENT_ID }}
+          # o segredo foi gravado com este nome (CLIEND); sem ele a rotina não entrava no banco
+          PLUGGY_CLIEND_ID: ${{ secrets.PLUGGY_CLIEND_ID }}
+          KF_FORCAR: '1'
           PLUGGY_CLIENT_SECRET: ${{ secrets.PLUGGY_CLIENT_SECRET }}
         run: node scripts/kernex-finance-rotina-diaria.js
