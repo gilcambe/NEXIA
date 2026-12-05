@@ -420,6 +420,7 @@ const SCHEMAS = {
       fix_rounds: t.int({ min: 0, max: 5 }),
       fix_feedback: t.text({ max: 4000 }),
       question: t.text({ max: 2000 }),
+      modo_plano: t.bool(),
       result_summary: t.text({ max: 4000 }),
       error_code: t.string({ max: 64, pattern: /^[A-Z0-9_]+$/, patternName: 'error_code' }),
       started_at: t.timestamp({ required: true, immutable: true }),
