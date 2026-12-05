@@ -196,3 +196,14 @@ test('Meta Muse: ID do cliente fixo "kernex-muse" funciona com PKCE e só volta 
   assert.equal(t.statusCode, 200, t.body);
   assert.equal((await rpc(JSON.parse(t.body).access_token, 'tools/list')).statusCode, 200);
 });
+
+test('token: ID do cliente no cabeçalho Basic (jeito do Muse) também vale', async () => {
+  const verifier = b64url(crypto.randomBytes(40));
+  const challenge = b64url(crypto.createHash('sha256').update(verifier).digest());
+  const redirect_uri = 'https://agent.meta.ai/oauth/callback';
+  const ok = JSON.parse((await chamar('POST', '/mcp/authorize', { body: { client_id: 'kernex-muse', redirect_uri, code_challenge: challenge, code_challenge_method: 'S256', permitir: true, id_token: 'firebase-A' } })).body);
+  const code = new URL(ok.redirect).searchParams.get('code');
+  const form = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri, code_verifier: verifier }).toString();
+  const t = await chamar('POST', '/mcp/token', { body: form, headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: 'Basic ' + Buffer.from('kernex-muse:').toString('base64') } });
+  assert.equal(t.statusCode, 200, t.body);
+});
