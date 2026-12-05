@@ -61,7 +61,7 @@ function lerNotificacao(texto, hoje) {
   const lugar = (/\b(?:em|no|na|para|pra|de)\s+([^.,;|]{2,60})/i.exec(sobra) || /\b(?:em|no|na|para|pra|de)\s+([^.,;|]{2,60}?)\s+(?:no valor|de R\$|R\$)/i.exec(t) || [])[1];
   const b0 = (/^([A-Za-zÀ-ú ]{2,25}):/.exec(t) || [])[1];
   const banco = b0 && !/pix|compra|transfer|pagamento|d[eé]bito/i.test(b0) ? b0 : null;
-  const descricao = (lugar ? lugar.replace(/\b(cart[aã]o|final \d+|aprovad[ao]|realizad[ao])\b.*$/i, '').trim() : '') || (tipo === 'receita' ? 'Dinheiro recebido' : 'Gasto no cartão/conta');
+  const descricao = (lugar ? lugar.replace(/\b(foi|cart[aã]o|final \d+|aprovad[ao]|realizad[ao])\b.*$/i, '').trim() : '') || (tipo === 'receita' ? 'Dinheiro recebido' : 'Gasto no cartão/conta');
   const nome = /\bpix\b/i.test(t) && lugar ? `Pix ${tipo === 'receita' ? 'de' : 'para'} ${descricao}` : descricao;
   const categoria = tipo === 'receita' ? 'renda' : ((CAT_NOTIF.find(([re]) => re.test(t)) || [])[1] || 'outros');
   return { data: hoje, descricao: nome.slice(0, 120), estabelecimento: descricao.slice(0, 120), valor: r2(valor), tipo, categoria, instituicao: banco ? banco.trim() : null };
