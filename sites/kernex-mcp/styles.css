@@ -1,17 +1,17 @@
 /* Conector MCP Kernex — gerado pelo NEXIA Site Kit (ADR-Q-04) */
 :root {
-  --primary: #2c3e50;
-  --accent: #e67e22;
+  --primary: #312e81;
+  --accent: #06b6d4;
   --bg: #f4f6f8;
   --surface: #ffffff;
   --surface-2: #f8fafb;
   --text: #17202a;
   --muted: #64707d;
   --line: #e3e8ee;
-  --sidebar: #1a1a1a;
+  --sidebar: #18181b;
   --danger: #d64545;
   --ok: #1f9d67;
-  --font-head: "Playfair Display", system-ui, sans-serif;
+  --font-head: "Space Grotesk", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius: 14px;
   --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px -12px rgba(16,24,40,.14);
