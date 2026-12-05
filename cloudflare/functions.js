@@ -55,6 +55,7 @@ const LOADERS = {
   'viagem': () => require('../netlify/functions/viagem.js'),
   'viajante-pro': () => require('../netlify/functions/viajante-pro.js'),
   'prumo': () => require('../netlify/functions/prumo.js'),
+  'kernex-mcp': () => require('../netlify/functions/kernex-mcp.js'),
   'prumo-admin': () => require('../netlify/functions/prumo-admin.js'),
   'prumo-backup': () => require('../netlify/functions/prumo-backup.js'),
   'whatsapp-business': () => require('../netlify/functions/whatsapp-business.js'),
