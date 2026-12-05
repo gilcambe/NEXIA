@@ -62,7 +62,7 @@
         { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: g.valor },
         { nome: 'descricao', rotulo: 'O que foi', valor: g.descricao || '' },
         { nome: 'data', rotulo: 'Data', tipo: 'date', valor: g.data || U.hoje() },
-      ],         (d) => MB.api('vale_gasto', { vale_id: g.vale_id || g.id_vale || '', id: g.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }),
+      ], (d) => MB.api('vale_gasto', { vale_id: g.vale_id || g.id_vale || '', id: g.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }),
         null);
     }; });
     el.querySelectorAll('[data-vgd]').forEach((b) => { b.onclick = () => {
