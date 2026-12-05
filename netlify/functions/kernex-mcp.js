@@ -86,7 +86,26 @@ async function registrar(db, corpo, agora) {
   return json(201, { client_id, client_name: nome, redirect_uris: uris, token_endpoint_auth_method: 'none', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], client_id_issued_at: Math.floor(agora / 1000) });
 }
 
+// Clientes fixos: assistentes que não fazem registro dinâmico e pedem um "ID do cliente" (o Meta Muse, 05/12/2026).
+// Cliente público (sem segredo) e com PKCE obrigatório; só volta para endereços https dos domínios da própria empresa.
+const CLIENTES_FIXOS = {
+  'kernex-muse': { nome: 'Meta Muse', dominios: ['muse.ai', 'meta.ai', 'meta.com', 'facebook.com', 'instagram.com', 'whatsapp.com'] },
+};
+function hostDoDominio(u, dominios) {
+  try {
+    const x = new URL(u);
+    return x.protocol === 'https:' && !x.hash && dominios.some((d) => x.hostname === d || x.hostname.endsWith('.' + d));
+  } catch { return false; }
+}
+
 async function clienteDe(db, clientId, redirectUri) {
+  const fixo = CLIENTES_FIXOS[String(clientId || '')];
+  if (fixo) {
+    if (hostDoDominio(redirectUri, fixo.dominios)) return { nome: fixo.nome };
+    let host = ''; try { host = new URL(redirectUri).hostname; } catch { /* inválido */ }
+    console.warn('[kernex-mcp] redirect recusado para', clientId, host.slice(0, 80));
+    return null;
+  }
   if (!/^kx-[a-f0-9]{32}$/.test(String(clientId || ''))) return null;
   const s = await db.collection('mcp_clientes').doc(clientId).get().catch(() => null);
   const c = s && s.exists ? s.data() : null;
@@ -156,7 +175,7 @@ async function autorizarGet(db, event) {
   if (q.response_type !== 'code') return json(400, { error: 'unsupported_response_type' });
   const c = await clienteDe(db, q.client_id, q.redirect_uri);
   if (!c) return json(400, { error: 'invalid_client', error_description: 'Cliente ou endereço de retorno desconhecido.' });
-  if (q.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(String(q.code_challenge || ''))) return json(400, { error: 'invalid_request', error_description: 'PKCE S256 é obrigatório.' });
+  if (q.code_challenge_method !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(String(q.code_challenge || ''))) { console.warn('[kernex-mcp] sem PKCE S256:', String(q.client_id || '').slice(0, 40)); return json(400, { error: 'invalid_request', error_description: 'PKCE S256 é obrigatório.' }); }
   return { statusCode: 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer' }, body: paginaAutorizar(c.nome) };
 }
 
