@@ -1,0 +1,214 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Conector MCP Kernex",
+    "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "photo_theme": "",
+    "description": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "folder": "sites/kernex-mcp",
+    "fonts": {
+      "heading": "Playfair Display",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2c3e50",
+      "accent": "#e67e22",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#1a1a1a"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 91234-5678",
+      "email": "suporte@kernex.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=kernex-mcp&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "finance",
+        "label": "Financeiro",
+        "singular": "Lançamento Financeiro",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "descricao",
+            "label": "Descrição",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Transporte",
+              "Saúde",
+              "Entretenimento",
+              "Renda"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "Despesa",
+              "Receita"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2024-11-01",
+            "descricao": "Supermercado",
+            "categoria": "Alimentação",
+            "valor": "-150.00",
+            "tipo": "Despesa"
+          },
+          {
+            "data": "2024-11-03",
+            "descricao": "Salário Mensal",
+            "categoria": "Renda",
+            "valor": "3500.00",
+            "tipo": "Receita"
+          },
+          {
+            "data": "2024-11-05",
+            "descricao": "Gasolina",
+            "categoria": "Transporte",
+            "valor": "-80.00",
+            "tipo": "Despesa"
+          },
+          {
+            "data": "2024-11-07",
+            "descricao": "Academia",
+            "categoria": "Saúde",
+            "valor": "-120.00",
+            "tipo": "Despesa"
+          }
+        ]
+      },
+      {
+        "key": "bodycoach",
+        "label": "Body Coach",
+        "singular": "Treino",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "atividade",
+            "label": "Atividade",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "duracao",
+            "label": "Duração (min)",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "calorias",
+            "label": "Calorias Queimadas",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "nota",
+            "label": "Nota de Satisfação",
+            "type": "select",
+            "options": [
+              "1",
+              "2",
+              "3",
+              "4",
+              "5"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2024-11-02",
+            "atividade": "Corrida ao ar livre",
+            "duracao": "30",
+            "calorias": "300",
+            "nota": "5"
+          },
+          {
+            "data": "2024-11-04",
+            "atividade": "Treino de força - peito e tríceps",
+            "duracao": "45",
+            "calorias": "400",
+            "nota": "4"
+          },
+          {
+            "data": "2024-11-06",
+            "atividade": "Yoga relaxante",
+            "duracao": "60",
+            "calorias": "200",
+            "nota": "5"
+          },
+          {
+            "data": "2024-11-08",
+            "atividade": "Ciclismo indoor",
+            "duracao": "40",
+            "calorias": "350",
+            "nota": "4"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Financeiro",
+      "Body Coach",
+      "OAuth",
+      "MCP API"
+    ]
+  },
+  "media": {}
+}
