@@ -79,6 +79,3 @@
     }; });
   };
 
-  // Aplica handlers de editar/apagar em vales e gastos.
-  reattachHandlers();
-  };
