@@ -57,18 +57,8 @@
     el.querySelector('#kb-vale-novo').onclick = () => formVale(null);
     el.querySelectorAll('[data-ve]').forEach((b) => { b.onclick = () => { const v = vl.vales.find((x) => x.id === b.dataset.ve); if (v) { U.formulario('Editar ' + v.nome, [{ nome: 'nome', rotulo: 'Nome (ex.: Ticket Restaurante)', valor: v.nome }, { nome: 'tipo', rotulo: 'Tipo', opcoes: U.opcoes(vl.tipos || { refeicao: 'Vale refeição', alimentacao: 'Vale alimentação', outro: 'Outro benefício' }, v ? v.tipo : 'refeicao') }, { nome: 'saldo', rotulo: 'Saldo de hoje (R$)', tipo: 'number', valor: v.saldo }, { nome: 'recarga', rotulo: 'Quanto cai por mês (R$)', tipo: 'number', valor: v.recarga }, { nome: 'dia_recarga', rotulo: 'Dia que cai (1 a 31)', tipo: 'number', valor: v.dia_recarga || '' }], (d) => MB.api('vale_salvar', { ...d, id: v.id }), v ? () => MB.api('vale_apagar', { id: v.id }) : null); } }; });
 
-  // Botões de editar e apagar em vales e gastos
-  el.querySelectorAll('[data-ve]').forEach((b) => {
-  b.onclick = () => formVale(vl.vales.find((x) => x.id === b.dataset.ve));
-  });
-  el.querySelectorAll('[data-vg]').forEach((b) => {
-  b.onclick = () => {
-  const v = vl.vales.find((x) => x.id === b.dataset.vg);
-  if (confirm('Deseja apagar o gasto "' + v.nome + '"?')) {
-  MB.api('vale_apagar', { id: v.id });
-  }
-  };
-  });
+      // Handlers de Vales
+    el.querySelectorAll('[data-ve]').forEach((b) => { b.onclick = () => formVale(vl.vales.find((x) => x.id === b.dataset.ve)); });
     el.querySelectorAll('[data-vd]').forEach((b) => { b.onclick = () => { if (confirm('Tem certeza que deseja apagar este vale?')) MB.api('vale_apagar', { id: b.dataset.vd }).then(() => MB.telas.beneficios(el)); }; });
     el.querySelectorAll('[data-vg]').forEach((b) => { b.onclick = () => { const v = vl.vales.find((x) => x.id === b.dataset.vg);
       U.formulario('Gasto no ' + v.nome, [{ nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: '' }, { nome: 'descricao', rotulo: 'O que foi', valor: 'Almoço' }, { nome: 'data', rotulo: 'Data', tipo: 'date', valor: U.hoje() }],
