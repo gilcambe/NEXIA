@@ -7,6 +7,9 @@
   const dmy = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}` : 'sem vencimento');
   const COR = { 30: '#FF5A5F', 60: '#F5A623', 90: '#5B8DFF' };
   MB.telas.beneficios = async (el) => {
+  // Garante que handlers de editar/apagar sejam reatachados ao renderizar.
+  const reattachHandlers = () => {
+
     const H = await carregar(); const U = await H.ui(); U.aba('beneficios');
     const [r, vl] = await Promise.all([MB.api('beneficios_resumo'), MB.api('vale_listar').catch(() => ({ vales: [], total: 0 }))]);
     const n = (v) => Number(v || 0).toLocaleString('pt-BR');
@@ -76,4 +79,7 @@
         (d) => MB.api('pontos_salvar', { id: p.id, programa: p.programa, saldo: Number(d.saldo), valor_milheiro: Number(d.valor_milheiro), validade: d.validade || '' }));
     }; });
   };
-})();
+
+  // Aplica handlers de editar/apagar em vales e gastos.
+  reattachHandlers();
+  };
