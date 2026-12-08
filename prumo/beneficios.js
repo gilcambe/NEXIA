@@ -7,6 +7,12 @@
   const COR = { 30: '#FF5A5F', 60: '#F5A623', 90: '#5B8DFF' };
   const dmy = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}` : 'sem vencimento');
     MB.telas.beneficios = async function (el) {
+
+  // --- Render principal ---
+  const render = async () => {
+
+  // --- Render principal (continuação) ---
+  const render = async () => {
   // Garante que handlers de editar/apagar sejam reatachados ao renderizar.
   const reattachHandlers = async () => {
     const H = await carregar(); const U = await H.ui(); U.aba('beneficios');
