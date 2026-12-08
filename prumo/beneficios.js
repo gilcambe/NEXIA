@@ -7,6 +7,7 @@
   const COR = { 30: '#FF5A5F', 60: '#F5A623', 90: '#5B8DFF' };
   const dmy = (d) => (d ? `${String(d).slice(8, 10)}/${String(d).slice(5, 7)}/${String(d).slice(0, 4)}` : 'sem vencimento');
   const U = MB.ui || {};
+  const H = MB.hub || {};
     MB.telas.beneficios = async function (el) {
 
   // --- Render principal ---
