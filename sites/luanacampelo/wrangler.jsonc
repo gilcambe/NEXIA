@@ -1,0 +1,6 @@
+// Site da Luana Campelo (cliente KERNEX). Publicar: nesta pasta, `npx wrangler@4 deploy`.
+{
+  "name": "luanacampelo",
+  "compatibility_date": "2026-12-07",
+  "assets": { "directory": "." }
+}
