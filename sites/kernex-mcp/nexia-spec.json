@@ -2,27 +2,27 @@
   "spec": {
     "kind": "system",
     "name": "Conector MCP Kernex",
-    "tagline": "Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex",
+    "tagline": "Integração simplificada entre assistentes de IA e apps Kernex",
     "photo_theme": "",
-    "description": "Porta única para assistentes de IA acessarem Finance e Body Coach da Kernex",
+    "description": "Integração simplificada entre assistentes de IA e apps Kernex",
     "folder": "sites/kernex-mcp",
     "fonts": {
       "heading": "Montserrat",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#0d6efd",
-      "accent": "#20c997",
+      "primary": "#29799a",
+      "accent": "#e2c044",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
       "muted": "#5d6b6e",
-      "dark": "#212529"
+      "dark": "#0d1117"
     },
     "style": "modern",
     "contact": {
       "whatsapp": "",
-      "phone": "(11) 90000-0000",
+      "phone": "(11) 3000-4000",
       "email": "suporte@kernex.com.br",
       "address": "",
       "city": "",
@@ -44,41 +44,14 @@
     "leads_origem": "",
     "entities": [
       {
-        "key": "finance",
-        "label": "Finance",
-        "singular": "Financeiro",
+        "key": "apps_kernex",
+        "label": "Apps Kernex",
+        "singular": "App Kernex",
         "fields": [
           {
-            "key": "data",
-            "label": "Data",
-            "type": "date",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "descricao",
-            "label": "Descrição",
+            "key": "nome",
+            "label": "Nome",
             "type": "text",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "categoria",
-            "label": "Categoria",
-            "type": "select",
-            "options": [
-              "Alimentação",
-              "Transporte",
-              "Saúde",
-              "Lazer",
-              "Renda"
-            ],
-            "required": true
-          },
-          {
-            "key": "valor",
-            "label": "Valor",
-            "type": "money",
             "options": [],
             "required": true
           },
@@ -87,119 +60,61 @@
             "label": "Tipo",
             "type": "select",
             "options": [
-              "Despesa",
-              "Receita"
+              "Finance",
+              "Body Coach"
+            ],
+            "required": true
+          },
+          {
+            "key": "descricao",
+            "label": "Descrição",
+            "type": "textarea",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "Ativo",
+              "Inativo"
             ],
             "required": true
           }
         ],
         "sample": [
           {
-            "data": "2026-09-01",
-            "descricao": "Supermercado",
-            "categoria": "Alimentação",
-            "valor": "-150.00",
-            "tipo": "Despesa"
+            "nome": "Finance",
+            "tipo": "Finance",
+            "descricao": "Controle de gastos e investimentos",
+            "status": "Ativo"
           },
           {
-            "data": "2026-09-03",
-            "descricao": "Salário Mensal",
-            "categoria": "Renda",
-            "valor": "3500.00",
-            "tipo": "Receita"
+            "nome": "Body Coach",
+            "tipo": "Body Coach",
+            "descricao": "Acompanhamento de treinos e evolução",
+            "status": "Ativo"
           },
           {
-            "data": "2026-09-07",
-            "descricao": "Abastecimento",
-            "categoria": "Transporte",
-            "valor": "-80.50",
-            "tipo": "Despesa"
+            "nome": "Health Tracker",
+            "tipo": "Finance",
+            "descricao": "Monitoramento de saúde financeira",
+            "status": "Inativo"
           },
           {
-            "data": "2026-09-12",
-            "descricao": "Academia",
-            "categoria": "Saúde",
-            "valor": "-120.00",
-            "tipo": "Despesa"
-          }
-        ]
-      },
-      {
-        "key": "bodycoach",
-        "label": "Body Coach",
-        "singular": "Treino",
-        "fields": [
-          {
-            "key": "data",
-            "label": "Data",
-            "type": "date",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "atividade",
-            "label": "Atividade",
-            "type": "text",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "duracao",
-            "label": "Duração (min)",
-            "type": "number",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "calorias",
-            "label": "Calorias Queimadas",
-            "type": "number",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "observacoes",
-            "label": "Observações",
-            "type": "textarea",
-            "options": [],
-            "required": false
-          }
-        ],
-        "sample": [
-          {
-            "data": "2026-09-02",
-            "atividade": "Corrida ao ar livre",
-            "duracao": "45",
-            "calorias": "420",
-            "observacoes": "Ritmo moderado, sem lesões"
-          },
-          {
-            "data": "2026-09-04",
-            "atividade": "Treino de força - membros superiores",
-            "duracao": "60",
-            "calorias": "350",
-            "observacoes": "Uso de halteres 8kg"
-          },
-          {
-            "data": "2026-09-06",
-            "atividade": "Yoga",
-            "duracao": "30",
-            "calorias": "120",
-            "observacoes": "Foco em flexibilidade e respiração"
-          },
-          {
-            "data": "2026-09-08",
-            "atividade": "Ciclismo indoor",
-            "duracao": "50",
-            "calorias": "500",
-            "observacoes": "Intensidade alta, intervalo de 5 min"
+            "nome": "Fit Pro",
+            "tipo": "Body Coach",
+            "descricao": "Programa avançado de fitness",
+            "status": "Ativo"
           }
         ]
       }
     ],
     "modules": [
       "Finance",
-      "Body Coach"
+      "Body Coach",
+      "Integracao"
     ]
   },
   "media": {}
