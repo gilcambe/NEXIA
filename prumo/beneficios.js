@@ -55,7 +55,7 @@
       { nome: 'dia_recarga', rotulo: 'Dia que cai (1 a 31)', tipo: 'number', valor: v ? v.dia_recarga : '' },
     ], (d) => MB.api('vale_salvar', { ...d, id: v ? v.id : undefined }), v ? () => MB.api('vale_apagar', { id: v.id }) : null);
     el.querySelector('#kb-vale-novo').onclick = () => formVale(null);
-    el.querySelectorAll('[data-ve]').forEach((b) => { b.onclick = () => formVale(vl.vales.find((x) => x.id === b.dataset.ve)); });
+    el.querySelectorAll('[data-ve]').forEach((b) => { b.onclick = () => { const v = vl.vales.find((x) => x.id === b.dataset.ve); if (v) { U.formulario('Editar ' + v.nome, [{ nome: 'nome', rotulo: 'Nome (ex.: Ticket Restaurante)', valor: v.nome }, { nome: 'tipo', rotulo: 'Tipo', opcoes: U.opcoes(vl.tipos || { refeicao: 'Vale refeição', alimentacao: 'Vale alimentação', outro: 'Outro benefício' }, v ? v.tipo : 'refeicao') }, { nome: 'saldo', rotulo: 'Saldo de hoje (R$)', tipo: 'number', valor: v.saldo }, { nome: 'recarga', rotulo: 'Quanto cai por mês (R$)', tipo: 'number', valor: v.recarga }, { nome: 'dia_recarga', rotulo: 'Dia que cai (1 a 31)', tipo: 'number', valor: v.dia_recarga || '' }], (d) => MB.api('vale_salvar', { ...d, id: v.id }), v ? () => MB.api('vale_apagar', { id: v.id }) : null); } }; });
 
   // Botões de editar e apagar em vales e gastos
   el.querySelectorAll('[data-ve]').forEach((b) => {
