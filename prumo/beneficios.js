@@ -9,8 +9,6 @@
   MB.telas.beneficios = async (el) => {
   // Garante que handlers de editar/apagar sejam reatachados ao renderizar.
   const reattachHandlers = async () => {
-
-
     const H = await carregar(); const U = await H.ui(); U.aba('beneficios');
     const [r, vl] = await Promise.all([MB.api('beneficios_resumo'), MB.api('vale_listar').catch(() => ({ vales: [], total: 0 }))]);
     const n = (v) => Number(v || 0).toLocaleString('pt-BR');
