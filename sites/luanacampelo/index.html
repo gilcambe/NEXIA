@@ -272,7 +272,7 @@ footer nav a:hover{color:var(--txt)}
 .cmp:focus-within{outline:3px solid var(--a2);outline-offset:4px}
 .cmp .dica{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);font-size:.8rem;font-weight:700;white-space:nowrap;transition:opacity .4s;pointer-events:none}
 .cmp.mexeu .dica{opacity:0}
-.casos{display:grid;gap:12px;margin:26px 0 28px}
+.casos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:26px 0 28px}
 .caso-b{display:flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border-radius:18px;border:1px solid var(--line);background:var(--bg2);color:var(--txt);cursor:pointer;text-align:left;font:inherit;transition:.25s}
 .caso-b img{width:54px;height:54px;border-radius:12px;object-fit:cover;object-position:top;flex:none}
 .caso-b b{display:block;font-size:.95rem}
@@ -282,7 +282,7 @@ footer nav a:hover{color:var(--txt)}
   .res{grid-template-columns:1fr;gap:26px}
   .cmp{border-radius:22px}
   #resultados .wrap.res{width:calc(100% - 24px)}
-  .casos{grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 22px}
+  .casos{grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 22px}
   .caso-b{flex-direction:column;padding:8px;gap:6px;text-align:center}
   .caso-b img{width:100%;height:auto;aspect-ratio:1}
   .caso-b b{font-size:.72rem}.caso-b span{display:none}
@@ -311,6 +311,16 @@ footer nav a:hover{color:var(--txt)}
 .creditos{color:#6f6878;font-size:.72rem;margin-top:14px}
 @media(max-width:980px){.bento{grid-template-columns:1fr 1fr;grid-auto-rows:200px}.tile.g{grid-column:span 2;grid-row:span 2}.tile.l{grid-column:span 2}}
 @media(max-width:560px){.bento{gap:10px;grid-auto-rows:170px}.tile .info{left:14px;right:14px;bottom:12px}.tile h3{font-size:1rem}.tile p{display:none}.tile.g p{display:block}.banda{height:72vh}}
+
+/* depoimento e galeria */
+.dep{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:56px;align-items:center}
+.dep-img{margin:0;border-radius:26px;overflow:hidden;border:1px solid var(--line);box-shadow:0 40px 80px -40px #000;transform:rotate(-2deg)}
+.dep-img img{width:100%;height:auto}
+.dep h2{font-size:clamp(1.8rem,4vw,2.8rem)}
+.galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 28px}
+.galeria img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:14px;border:1px solid var(--line);transition:transform .3s}
+.galeria img:hover{transform:scale(1.03)}
+@media(max-width:900px){.dep{grid-template-columns:1fr;gap:34px}.dep-img{max-width:380px;margin-inline:auto}}
 
 /* calculadora de zonas */
 .calc{display:grid;grid-template-columns:.8fr 1.2fr;gap:36px;margin-top:40px;background:var(--card);border:1px solid var(--line);border-radius:30px;padding:clamp(24px,4vw,44px)}
@@ -372,9 +382,9 @@ footer nav a:hover{color:var(--txt)}
       <span><b>LUANA CAMPELO</b><small>Personal 30/40+</small></span>
     </a>
     <nav class="nav" aria-label="Seções">
+      <a href="#treinos">Treinos</a>
       <a href="#resultados">Resultados</a>
       <a href="#metodo">Método</a>
-      <a href="#treinos">Treinos</a>
       <a href="#formatos">Formatos</a>
       <a href="#sobre">Sobre</a>
       <a href="#duvidas">Dúvidas</a>
@@ -418,13 +428,39 @@ footer nav a:hover{color:var(--txt)}
   <span>FOCO</span><span>FORÇA</span><span>CONSTÂNCIA</span><span>ESTRATÉGIA</span><span>30/40+</span><span>FISIOLOGIA</span>
 </div></div>
 
+<!-- TREINOS -->
+<section class="banda" id="treinos" style="padding:0">
+  <video autoplay muted loop playsinline preload="metadata" poster="https://assets.mixkit.co/videos/52106/52106-thumb-360-0.jpg" data-hd="https://assets.mixkit.co/videos/52106/52106-720.mp4" data-sd="https://assets.mixkit.co/videos/52106/52106-360.mp4" aria-hidden="true"></video>
+  <div class="txt">
+    <span class="eyebrow">Como são os treinos</span>
+    <h2>Treino que <span class="grad">tira você do lugar.</span></h2>
+    <p class="lead" style="margin:0 auto;color:#ddd6e4">Cada modalidade entra no seu plano com um objetivo claro, no nível certo para você.</p>
+    <div class="mods"><span>Musculação</span><span>Cardio</span><span>HYROX</span><span>Funcional</span><span>HIIT</span></div>
+  </div>
+</section>
+<section style="padding-top:clamp(56px,8vw,90px)">
+  <div class="wrap">
+    <span class="eyebrow rv">Modalidades</span>
+    <h2 class="rv">Força, fôlego e <span class="grad">condicionamento</span></h2>
+    <div class="bento">
+      <div class="tile g rv" style="background-image:url(https://assets.mixkit.co/videos/52108/52108-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/52108/52108-360.mp4" poster="https://assets.mixkit.co/videos/52108/52108-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Base de tudo</small><h3>Musculação</h3><p>Força e hipertrofia com progressão de carga planejada. É o que mantém o metabolismo ativo depois dos 30.</p></div></div>
+      <div class="tile  rv" style="background-image:url(https://assets.mixkit.co/active_storage/video_items/100528/1725383607/100528-video-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/active_storage/video_items/100528/1725383607/100528-video-360.mp4" poster="https://assets.mixkit.co/active_storage/video_items/100528/1725383607/100528-video-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Fôlego</small><h3>Cardio</h3><p>Esteira e bike nas zonas certas de batimento.</p></div></div>
+      <div class="tile  rv" style="background-image:url(https://assets.mixkit.co/videos/16300/16300-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/16300/16300-360.mp4" poster="https://assets.mixkit.co/videos/16300/16300-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Híbrido</small><h3>HYROX</h3><p>Corrida, remo e estações funcionais.</p></div></div>
+      <div class="tile  rv" style="background-image:url(https://assets.mixkit.co/videos/40246/40246-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/40246/40246-360.mp4" poster="https://assets.mixkit.co/videos/40246/40246-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Potência</small><h3>Funcional</h3><p>Saltos, agilidade e coordenação.</p></div></div>
+      <div class="tile  rv" style="background-image:url(https://assets.mixkit.co/videos/44436/44436-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/44436/44436-360.mp4" poster="https://assets.mixkit.co/videos/44436/44436-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Core</small><h3>Kettlebell</h3><p>Força do corpo todo e abdômen firme.</p></div></div>
+      <div class="tile l rv" style="background-image:url(https://assets.mixkit.co/videos/50962/50962-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/50962/50962-360.mp4" poster="https://assets.mixkit.co/videos/50962/50962-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Queima</small><h3>HIIT</h3><p>Treinos curtos e intensos para quem tem pouco tempo, sempre com a intensidade controlada.</p></div></div>
+    </div>
+    <p class="creditos">Vídeos ilustrativos (Mixkit). Fotos reais da Luana e dos alunos nas outras seções.</p>
+  </div>
+</section>
+
 <!-- RESULTADOS -->
 <section id="resultados">
   <div class="wrap res">
     <div class="cmp rv" id="cmp" aria-label="Comparador de antes e depois">
-      <img class="a" id="cmp-a" src="img/c1-antes.jpg" alt="Antes" width="488" height="1200">
-      <img class="d" id="cmp-d" src="img/c1-depois.jpg" alt="Depois" width="488" height="1200">
-      <span class="et a" id="et-a">2019</span><span class="et b" id="et-b">2024</span>
+      <img class="a" id="cmp-a" src="img/c5-antes.jpg" alt="Antes" width="625" height="918">
+      <img class="d" id="cmp-d" src="img/c5-depois.jpg" alt="Depois" width="625" height="918">
+      <span class="et a" id="et-a">Antes</span><span class="et b" id="et-b">Depois</span>
       <div class="linha"><span class="puxa">⇆</span></div>
       <span class="dica">← Arraste para comparar →</span>
       <input type="range" min="0" max="100" value="50" id="cmp-r" aria-label="Arraste para comparar o antes e o depois">
@@ -436,6 +472,19 @@ footer nav a:hover{color:var(--txt)}
       <div class="casos rv" id="casos" role="group" aria-label="Escolha um resultado"></div>
       <div class="ctas rv" style="margin:0"><a class="btn btn-wa js-wa" href="#" data-origem="resultados"><svg><use href="#i-wa"/></svg>Quero o meu antes e depois</a></div>
       <p class="aviso">Os resultados variam de pessoa para pessoa e dependem de constância, alimentação e rotina.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DEPOIMENTO -->
+<section style="padding-top:0">
+  <div class="wrap dep">
+    <figure class="dep-img rv"><img src="img/depoimento.jpg" alt="Mensagem de aluna para a Luana: Seus treinos, Luana! Ganhando bem. Abaixo, fotos da aluna no Glúteo day" loading="lazy" width="900" height="1319"></figure>
+    <div>
+      <span class="eyebrow rv">Palavra de aluna</span>
+      <h2 class="rv"><span class="grad">"Seus treinos, Luana!</span> Ganhando bem."</h2>
+      <p class="lead rv">Mensagem real que a Luana recebeu de uma aluna no Instagram, junto com as fotos do Glúteo day. É esse tipo de resultado que o treino com estratégia constrói, semana após semana.</p>
+      <div class="ctas rv" style="margin-top:28px"><a class="btn btn-wa js-wa" href="#" data-origem="depoimento"><svg><use href="#i-wa"/></svg>Quero treinar com a Luana</a><a class="btn btn-ghost js-ig" href="#" target="_blank" rel="noopener"><svg><use href="#i-ig"/></svg>Ver mais no Instagram</a></div>
     </div>
   </div>
 </section>
@@ -507,32 +556,6 @@ footer nav a:hover{color:var(--txt)}
   </div>
 </section>
 
-<!-- TREINOS -->
-<section class="banda" id="treinos" style="padding:0">
-  <video autoplay muted loop playsinline preload="metadata" poster="https://assets.mixkit.co/videos/52106/52106-thumb-360-0.jpg" data-hd="https://assets.mixkit.co/videos/52106/52106-720.mp4" data-sd="https://assets.mixkit.co/videos/52106/52106-360.mp4" aria-hidden="true"></video>
-  <div class="txt">
-    <span class="eyebrow">Como são os treinos</span>
-    <h2>Treino que <span class="grad">tira você do lugar.</span></h2>
-    <p class="lead" style="margin:0 auto;color:#ddd6e4">Cada modalidade entra no seu plano com um objetivo claro, no nível certo para você.</p>
-    <div class="mods"><span>Musculação</span><span>Cardio</span><span>HYROX</span><span>Funcional</span><span>HIIT</span></div>
-  </div>
-</section>
-<section style="padding-top:clamp(56px,8vw,90px)">
-  <div class="wrap">
-    <span class="eyebrow rv">Modalidades</span>
-    <h2 class="rv">Força, fôlego e <span class="grad">condicionamento</span></h2>
-    <div class="bento">
-      <div class="tile g rv" style="background-image:url(https://assets.mixkit.co/videos/52108/52108-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/52108/52108-360.mp4" poster="https://assets.mixkit.co/videos/52108/52108-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Base de tudo</small><h3>Musculação</h3><p>Força e hipertrofia com progressão de carga planejada. É o que mantém o metabolismo ativo depois dos 30.</p></div></div>
-      <div class="tile  rv" style="background-image:url(https://assets.mixkit.co/active_storage/video_items/100528/1725383607/100528-video-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/active_storage/video_items/100528/1725383607/100528-video-360.mp4" poster="https://assets.mixkit.co/active_storage/video_items/100528/1725383607/100528-video-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Fôlego</small><h3>Cardio</h3><p>Esteira e bike nas zonas certas de batimento.</p></div></div>
-      <div class="tile  rv" style="background-image:url(https://assets.mixkit.co/videos/16300/16300-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/16300/16300-360.mp4" poster="https://assets.mixkit.co/videos/16300/16300-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Híbrido</small><h3>HYROX</h3><p>Corrida, remo e estações funcionais.</p></div></div>
-      <div class="tile  rv" style="background-image:url(https://assets.mixkit.co/videos/40246/40246-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/40246/40246-360.mp4" poster="https://assets.mixkit.co/videos/40246/40246-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Potência</small><h3>Funcional</h3><p>Saltos, agilidade e coordenação.</p></div></div>
-      <div class="tile  rv" style="background-image:url(https://assets.mixkit.co/videos/44436/44436-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/44436/44436-360.mp4" poster="https://assets.mixkit.co/videos/44436/44436-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Core</small><h3>Kettlebell</h3><p>Força do corpo todo e abdômen firme.</p></div></div>
-      <div class="tile l rv" style="background-image:url(https://assets.mixkit.co/videos/50962/50962-thumb-360-0.jpg)"><video muted loop playsinline preload="none" data-src="https://assets.mixkit.co/videos/50962/50962-360.mp4" poster="https://assets.mixkit.co/videos/50962/50962-thumb-360-0.jpg" aria-hidden="true"></video><div class="info"><small>Queima</small><h3>HIIT</h3><p>Treinos curtos e intensos para quem tem pouco tempo, sempre com a intensidade controlada.</p></div></div>
-    </div>
-    <p class="creditos">Vídeos ilustrativos (Mixkit). Fotos reais da Luana e dos alunos nas outras seções.</p>
-  </div>
-</section>
-
 <!-- FORMATOS -->
 <section id="formatos">
   <div class="wrap">
@@ -570,7 +593,7 @@ footer nav a:hover{color:var(--txt)}
 <section id="sobre" class="sobre ciencia">
   <div class="wrap">
     <div class="sobre-foto rv">
-      <img src="img/luana-academia.jpg" alt="Luana Campelo na academia" loading="lazy" width="660" height="1254">
+      <img src="img/luana-verde.jpg" alt="Luana Campelo na academia" loading="lazy" width="1000" height="1388">
       <a class="av js-ig" href="#" target="_blank" rel="noopener"><img src="img/luana-perfil.jpg" alt="" width="46" height="46"><span>@personalluanacampelo<small>Siga no Instagram</small></span></a>
     </div>
     <div>
@@ -581,6 +604,11 @@ footer nav a:hover{color:var(--txt)}
         <div class="cred rv"><span class="ic">🎓</span><div><b>Especialista em Fisiologia do Exercício</b><span>Treino baseado em como o seu corpo realmente responde.</span></div></div>
         <div class="cred rv"><span class="ic">🎯</span><div><b>Foco 30/40+</b><span>Metabolismo, massa muscular, hormônios e rotina real entram no planejamento.</span></div></div>
         <div class="cred rv"><span class="ic">📍</span><div><b>Presencial e consultoria</b><span>Particular, Smart Fit, Wellhub e TotalPass.</span></div></div>
+      </div>
+      <div class="galeria rv">
+        <img src="img/luana-espelho.jpg" alt="Luana Campelo no vestiário da academia" loading="lazy" width="1000" height="1413">
+        <img src="img/luana-forca.jpg" alt="Luana Campelo mostrando a definição muscular" loading="lazy" width="466" height="578">
+        <img src="img/luana-academia.jpg" alt="Luana Campelo na Smart Fit" loading="lazy" width="660" height="1254">
       </div>
       <div class="ctas rv" style="margin:0">
         <a class="btn btn-wa js-wa" href="#" data-origem="sobre"><svg><use href="#i-wa"/></svg>Falar com a Luana</a>
@@ -730,6 +758,8 @@ links.forEach(a => { const sec = document.querySelector(a.getAttribute('href'));
 
 /* comparador antes/depois */
 const CASOS = [
+  { a: 'c5', w: 625, h: 918, f: 'center 30%', ea: 'Antes', eb: 'Depois', t: 'Barriga que sumiu', d: 'Menos gordura abdominal e mais firmeza, com musculação e constância.' },
+  { a: 'c6', w: 630, h: 1115, f: 'center 40%', ea: 'Antes', eb: 'Depois', t: 'Outra pessoa', d: 'Emagrecimento com treino de força e muita disposição no dia a dia.' },
   { a: 'c1', w: 488, h: 1200, ea: '2019', eb: '2024', f: 'center 45%', t: '5 anos de constância', d: '"Zero filtro": musculação com os treinos da Luana, somada à dança.' },
   { a: 'c2', w: 470, h: 890, f: 'center 45%', ea: 'Antes', eb: 'Depois', t: 'Mais músculo e definição', d: 'Ganho de massa muscular com treino de força planejado por fases.' },
   { a: 'c3', w: 572, h: 1231, f: 'center 55%', ea: 'Antes', eb: 'Depois', t: 'Postura e glúteos', d: 'Abdômen mais firme e pernas mais fortes, vistos de perfil.' },
