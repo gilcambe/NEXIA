@@ -10,9 +10,6 @@
 
   // --- Render principal ---
   const render = async () => {
-
-  // --- Render principal (continuação) ---
-  const render = async () => {
   // Garante que handlers de editar/apagar sejam reatachados ao renderizar.
   const reattachHandlers = async () => {
     const H = await carregar(); const U = await H.ui(); U.aba('beneficios');
