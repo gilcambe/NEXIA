@@ -194,3 +194,15 @@ test('acesso: dono_papel põe uma conta na equipe de um coach pelo e-mail (#4449
   assert.equal((await executar({ acao: 'contatos' }, 'lu', db))[1].contatos.length, 1);
   assert.ok(c.perfil.codigo);
 });
+
+test('acesso: dono_papel "sozinho" tira da equipe; coach com alunos não muda', async () => {
+  const db = fakeDb();
+  const [, c] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Lu' }, 'lu', db);
+  await executar({ acao: 'perfil', papel: 'aluno', nome: 'Gil2' }, 'gil2', db);
+  await executar({ acao: 'vincular', codigo: c.perfil.codigo }, 'gil2', db);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'lu', papel: 'sozinho' }, 'adm', db, { master: true }))[0], 409);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'gil2', papel: 'sozinho' }, 'adm', db, { master: true }))[0], 200);
+  assert.equal((await executar({ acao: 'contatos' }, 'lu', db))[1].contatos.length, 0);
+  assert.equal((await executar({ acao: 'contatos' }, 'gil2', db))[1].contatos.length, 0);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'gil2', papel: 'x' }, 'adm', db, { master: true }))[0], 400);
+});
