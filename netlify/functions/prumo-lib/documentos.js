@@ -255,11 +255,15 @@ async function agirDoc(acao, body, c) {
     case 'doc_confirmar': {
       const lista = Array.isArray(body.lancamentos) ? body.lancamentos.slice(0, MAX_LANC) : [];
       if (!lista.length) return [400, { error: 'Nenhum lançamento para gravar.' }];
-      const existentes = new Set((await listar(col)).map((x) => x.id));
+      const jaGravados = await listar(col);
+      const existentes = new Set(jaGravados.map((x) => x.id));
+      const { repeteFaturaGravada } = require('./duplicidade');
       const rejeitados = []; const normais = []; const forcados = [];
       for (const b of lista) {
         const v = normalizarLancamento(b, null);
         if (!v.ok) { rejeitados.push({ descricao: texto(b && b.descricao, 60), motivo: v.motivo }); continue; }
+        // Plano 09/12 (T1.3): o total de uma fatura já gravada não entra de novo como lançamento comum.
+        if (repeteFaturaGravada(v.item, jaGravados)) { rejeitados.push({ descricao: texto(v.item.descricao, 60), motivo: 'fatura já gravada (mesmo valor)' }); continue; }
         (v.item.forcar ? forcados : normais).push(v.item);
       }
       const r = conciliar(normais);
