@@ -45,7 +45,7 @@ export default function Home() {
           <h1 className="truncate font-heading text-xl font-bold leading-tight text-foreground-950">
             {saudacao}, <span className="capitalize">{firstName}</span>
           </h1>
-          <p className="text-xs font-medium capitalize text-foreground-500">{dateStr}</p>
+          <p className="text-xs font-medium text-foreground-500">{dateStr.charAt(0).toUpperCase() + dateStr.slice(1)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <BaixarApp />

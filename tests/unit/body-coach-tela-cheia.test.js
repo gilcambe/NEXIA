@@ -31,7 +31,8 @@ test('Treino em andamento: Registrar e Próximo numa barra fixa acima do menu', 
 });
 
 test('Telas com pouco conteúdo mostram aviso grande no meio, não cartão vazio', () => {
-  assert.match(ler('pages/evolution/ResumoEvolucao.tsx'), /testId="resumo-vazio"/);
+  // Redesign A7: o resumo sem avaliação vira uma linha compacta com a ação (não mais um vazio grande).
+  assert.match(ler('pages/evolution/ResumoEvolucao.tsx'), /data-testid="resumo-vazio"/);
   assert.match(ler('pages/evolution/avaliacao/AbaAvaliacoes.tsx'), /testId="avaliacoes-vazio"/);
   assert.match(ler('pages/evolution/avaliacao/GraficosEvolucao.tsx'), /testId="graficos-vazio"/);
   assert.match(ler('pages/evolution/fotos/AbaFotos.tsx'), /testId="antes-depois-vazio"/);

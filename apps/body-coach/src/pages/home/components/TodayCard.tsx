@@ -59,7 +59,7 @@ export default function TodayCard() {
   const subtitle = andamento
     ? `Em andamento · ${seriesFeitas(andamento)} séries feitas`
     : sessaoCoach && fc
-      ? `Ficha do coach${fc.coach ? ` ${fc.coach}` : ''} · ${sessaoCoach.exercises.length} exercícios · ~${sessaoCoach.estimatedMinutes} min`
+      ? `${sessaoCoach.exercises.length} exercícios · ~${sessaoCoach.estimatedMinutes} min`
       : treino && ficha
         ? `Ficha ${DIVISOES[ficha.divisao].nome} · ${treino.sessao.estimatedMinutes} min · ${treino.sessao.exercises.length} exercícios`
         : 'Responda o questionário e o treino do seu plano aparece aqui.';
@@ -79,7 +79,7 @@ export default function TodayCard() {
       {nomesExercicios.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5" data-testid="exercicios-hoje">
           {nomesExercicios.slice(0, 2).map((n) => (
-            <li key={n} className="max-w-[45%] truncate rounded-full bg-background-50/10 px-2.5 py-1 text-xs" title={n}>{n}</li>
+            <li key={n} className="max-w-full truncate rounded-full bg-background-50/10 px-2.5 py-1 text-xs" title={n}>{n}</li>
           ))}
           {nomesExercicios.length > 2 && <li className="rounded-full bg-background-50/10 px-2.5 py-1 text-xs">+{nomesExercicios.length - 2}</li>}
         </ul>
