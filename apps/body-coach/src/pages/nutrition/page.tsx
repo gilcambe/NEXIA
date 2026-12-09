@@ -79,7 +79,7 @@ export default function Nutrition() {
   return (
     <div className="flex flex-1 flex-col gap-2 pb-16 alto:gap-2.5 lg:pb-0">
       {/* Registrar refeição fixo na zona do polegar (blueprint A5) */}
-      <button onClick={() => setShowAdd(true)} data-testid="registrar-refeicao" className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex items-center justify-center gap-2 rounded-xl bg-primary-600 py-3.5 text-base font-semibold text-background-50 shadow-lg lg:static lg:shadow-none">
+      <button onClick={() => setShowAdd(true)} data-testid="registrar-refeicao" className="fixed inset-x-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex items-center justify-center gap-2 rounded-xl bg-primary-600 py-3.5 text-base font-semibold text-background-50 shadow-lg lg:static lg:shadow-none">
         <i className="ri-add-line text-lg"></i>Registrar refeição
       </button>
       <h1 className="font-heading text-xl font-bold text-foreground-950">Nutrição</h1>

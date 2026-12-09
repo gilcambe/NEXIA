@@ -70,24 +70,25 @@ export default function TodayCard() {
   const semFichaDoCoach = papel === 'aluno' && !fc && !andamento;
 
   return (
-    <section className="rounded-2xl bg-foreground-950 p-4 text-background-50" data-testid="heroi-treino">
+    <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[oklch(0.24_0.03_260)] to-[oklch(0.15_0.02_260)] p-4 text-white shadow-lg shadow-black/10" data-testid="heroi-treino">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary-500/25 blur-2xl"></div>
       <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-300">{rotulo}</p>
       <h2 className="mt-1 font-heading text-2xl font-bold leading-tight">{title}</h2>
-      <p className="mt-0.5 text-xs text-background-300">{subtitle}</p>
+      <p className="mt-0.5 text-xs text-white/70">{subtitle}</p>
       {semFichaDoCoach && <p className="mt-1 text-xs text-primary-200" data-testid="sem-ficha-coach">Seu coach ainda não enviou a ficha. Até lá, use o plano do app.</p>}
 
       {nomesExercicios.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-1.5" data-testid="exercicios-hoje">
           {nomesExercicios.slice(0, 2).map((n) => (
-            <li key={n} className="max-w-full truncate rounded-full bg-background-50/10 px-2.5 py-1 text-xs" title={n}>{n}</li>
+            <li key={n} className="max-w-full truncate rounded-full bg-white/10 px-2.5 py-1 text-xs" title={n}>{n}</li>
           ))}
-          {nomesExercicios.length > 2 && <li className="rounded-full bg-background-50/10 px-2.5 py-1 text-xs">+{nomesExercicios.length - 2}</li>}
+          {nomesExercicios.length > 2 && <li className="rounded-full bg-white/10 px-2.5 py-1 text-xs">+{nomesExercicios.length - 2}</li>}
         </ul>
       )}
 
       <button
         onClick={() => navigate('/workout')}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-primary-600 py-3.5 text-base font-semibold text-background-50 transition hover:bg-primary-700"
+        className="relative mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary-500 py-3.5 text-base font-semibold text-background-50 transition hover:bg-primary-700"
       >
         <i className="ri-play-fill text-lg"></i>
         {andamento ? 'Continuar treino' : 'Iniciar treino'}

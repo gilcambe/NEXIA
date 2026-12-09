@@ -16,11 +16,11 @@ export function useAba<T extends string>(ids: readonly T[], padrao: T): [T, (id:
 
 export default function Abas<T extends string>({ abas, atual, onMudar, rotulo }: { abas: readonly { id: T; label: string; icone?: string }[]; atual: T; onMudar: (id: T) => void; rotulo: string }) {
   return (
-    <div className="grid gap-1 rounded-xl bg-background-100 p-1" style={{ gridTemplateColumns: `repeat(${abas.length}, minmax(0, 1fr))` }} role="tablist" aria-label={rotulo}>
+    <div className="grid gap-1 rounded-2xl bg-background-200/70 p-1" style={{ gridTemplateColumns: `repeat(${abas.length}, minmax(0, 1fr))` }} role="tablist" aria-label={rotulo}>
       {abas.map((a) => (
         <button key={a.id} type="button" role="tab" aria-selected={atual === a.id} onClick={() => onMudar(a.id)}
-          className={`truncate rounded-lg px-1 py-1.5 text-xs font-semibold ${atual === a.id ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-500'}`}>
-          {a.icone && <i className={`${a.icone} mr-1`}></i>}{a.label}
+          className={`truncate rounded-xl px-1 py-2 text-[13px] font-bold transition ${atual === a.id ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-500'}`}>
+          {a.label}
         </button>
       ))}
     </div>

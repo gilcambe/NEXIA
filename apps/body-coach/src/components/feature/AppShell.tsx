@@ -164,10 +164,10 @@ function BottomTabs() {
   const papel = usePapel(false);
   const [criando, setCriando] = useState(false);
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium transition active:scale-95 ${isActive ? 'text-primary-700' : 'text-foreground-500'}`;
-  const centro = 'flex flex-1 flex-col items-center gap-0.5 text-xs font-semibold text-primary-700 active:scale-95';
-  const bola = 'flex h-14 w-14 -mt-5 items-center justify-center rounded-full bg-primary-500 text-background-50 shadow-lg ring-4 ring-background-50';
-  const barra = 'fixed inset-x-0 bottom-0 z-40 border-t border-background-200 bg-background-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden';
+    `flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition active:scale-95 ${isActive ? 'text-white' : 'text-white/55'}`;
+  const centro = 'flex flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold text-white active:scale-95';
+  const bola = 'flex h-14 w-14 -mt-7 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg shadow-primary-500/40 ring-4 ring-[oklch(var(--page))]';
+  const barra = 'fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-40 rounded-[26px] bg-[oklch(0.17_0.02_260)] shadow-2xl shadow-black/25 lg:hidden';
   if (papel === 'coach') {
     return (
       <>
@@ -214,7 +214,7 @@ function BottomTabs() {
           <span className={bola}><i className="ri-play-fill text-2xl"></i></span>Treino
         </button>
         <NavLink to="/evolution" className={tab}><i className="ri-line-chart-line text-xl"></i>Progresso</NavLink>
-        <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium text-foreground-500 active:scale-95" aria-label="Abrir coach">
+        <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-white/55 active:scale-95" aria-label="Abrir coach">
           <span className="relative"><i className="ri-robot-2-line text-xl"></i>{unread > 0 && <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-accent-500"></span>}</span>
           Coach
         </button>
@@ -329,10 +329,11 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 // Perfil substitui o menu lateral (blueprint A10): tudo o que ficava no "Mais" vira uma lista aqui, sem repetir a barra de baixo.
 export function MenuDoPerfil() {
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const papel = usePapel(!!user);
   const ehCoach = papel === 'coach';
   const ehAdmin = useEhDono(!!user);
+  const nome = profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Você';
   const naBarra = ehCoach ? ['/coach/alunos', '/coach/evolucao', '/chat', '/coach/financeiro', '/profile'] : ['/', '/nutrition', '/evolution', '/profile'];
   const base = ehCoach
     ? coachItems
@@ -344,12 +345,21 @@ export function MenuDoPerfil() {
     ...(ehAdmin ? [{ to: '/admin/painel', label: 'Painel do dono', icon: 'ri-dashboard-line' }, { to: '/admin/acessos', label: 'Acessos (admin)', icon: 'ri-shield-user-line' }] : []),
   ];
   return (
-    <div className="rounded-2xl border border-background-200 bg-background-50" data-testid="menu-perfil">
+    <div className="space-y-3">
+    <div className="flex items-center gap-3 rounded-[20px] border border-background-200/70 bg-background-50 p-3" data-testid="cartao-conta">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-100 font-heading text-xl font-bold text-primary-700">{profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : nome.charAt(0).toUpperCase()}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-heading text-lg font-bold text-foreground-950">{nome}</span>
+        <span className="block truncate text-xs text-foreground-500">{user?.email}</span>
+        <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>{ehCoach ? 'Coach' : papel === 'aluno' ? 'Aluno' : 'Conectado'}</span>
+      </span>
+    </div>
+    <div className="rounded-[20px] border border-background-200/70 bg-background-50" data-testid="menu-perfil">
       <ul className="divide-y divide-background-200">
         {itens.map((i) => (
           <li key={i.to}>
             <Link to={i.to} className="flex items-center gap-3 px-3 py-3 active:opacity-70">
-              <i className={`${i.icon} w-6 text-center text-lg text-foreground-600`}></i>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background-100 text-lg text-foreground-700"><i className={i.icon}></i></span>
               <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground-900">{i.label}</span>
               <i className="ri-arrow-right-s-line text-lg text-foreground-400"></i>
             </Link>
@@ -361,6 +371,7 @@ export function MenuDoPerfil() {
           </button>
         </li>
       </ul>
+    </div>
     </div>
   );
 }
@@ -417,7 +428,7 @@ function Shell() {
   }, [location.pathname, navigate]);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background-50">
+    <div className="min-h-screen overflow-x-hidden bg-[oklch(var(--page))]">
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 overflow-y-auto border-r border-background-200 bg-background-50 lg:block">
         <SidebarContent />
@@ -425,7 +436,7 @@ function Shell() {
 
       {/* barra de cima do celular (redesign): sem logo repetido; voltar nas subtelas e avatar que abre o Perfil. Some na Hoje. */}
       {location.pathname !== '/' && (
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-background-200 bg-background-50/90 px-3 py-1.5 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between bg-[oklch(var(--page)/0.9)] px-3 py-1.5 backdrop-blur lg:hidden">
           <div className="flex items-center gap-2">
             {!RAIZES.includes(location.pathname) && (
               <button onClick={() => navigate(-1)} className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground-600 hover:bg-background-100" aria-label="Voltar">
@@ -443,7 +454,7 @@ function Shell() {
       {/* main */}
       <main className="min-w-0 break-words lg:min-h-screen lg:pl-60">
         {/* Coluna da altura da tela (menos o cabeçalho): cada página pode crescer até o menu de baixo, sem sobrar vazio. */}
-        <div className="mx-auto flex min-h-[calc(100dvh-52px)] max-w-6xl flex-col px-3 [&>*]:w-full pb-[calc(5rem+env(safe-area-inset-bottom))] pt-2 sm:px-4 md:px-6 md:py-8 lg:min-h-screen lg:pb-8">
+        <div className="mx-auto flex min-h-[calc(100dvh-52px)] max-w-6xl flex-col px-3 [&>*]:w-full pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2 sm:px-4 md:px-6 md:py-8 lg:min-h-screen lg:pb-8">
           <PortaoAcesso><Outlet /></PortaoAcesso>
         </div>
       </main>
