@@ -181,3 +181,16 @@ test('acesso: dono_papel torna coach um aluno de outra equipe (#4449); só o adm
   assert.equal(contatos.papel, 'coach');
   assert.equal((await executar({ acao: 'contatos' }, 'gil', db))[1].contatos.length, 0);
 });
+
+test('acesso: dono_papel põe uma conta na equipe de um coach pelo e-mail (#4449)', async () => {
+  const db = fakeDb();
+  const [, c] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Lu' }, 'lu', db);
+  await db.collection('bc_acesso').doc('lu').set({ email: 'lu@exemplo.com' });
+  await executar({ acao: 'perfil', papel: 'aluno', nome: 'Gil2' }, 'gil2', db);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'gil2', papel: 'aluno', coachEmail: 'x@exemplo.com' }, 'adm', db, { master: true }))[0], 404);
+  const [st] = await acoesAcesso({ acao: 'dono_papel', uid: 'gil2', papel: 'aluno', coachEmail: 'LU@exemplo.com' }, 'adm', db, { master: true });
+  assert.equal(st, 200);
+  assert.deepEqual((await executar({ acao: 'contatos' }, 'gil2', db))[1].contatos.map((x) => x.uid), ['lu']);
+  assert.equal((await executar({ acao: 'contatos' }, 'lu', db))[1].contatos.length, 1);
+  assert.ok(c.perfil.codigo);
+});
