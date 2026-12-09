@@ -2,33 +2,25 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import { useReadiness } from '@/components/feature/ReadinessContext';
+import { useNutrition } from '@/components/feature/NutritionContext';
 import DailyCheckIn from './components/DailyCheckIn';
 import TodayCard from './components/TodayCard';
-import RecuperacaoCard from './components/RecuperacaoCard';
-import NutritionCard from './components/NutritionCard';
-import NuncaFalhe from './components/NuncaFalhe';
 import AvisoAnamnese from './components/AvisoAnamnese';
-import BaixarApp from '@/components/feature/BaixarApp';
 import AvisoFotos from './components/AvisoFotos';
-import LigarAvisos from './components/LigarAvisos';
-import ConvidarAmigo from './components/ConvidarAmigo';
-import ConviteTestador from './components/ConviteTestador';
-import PedirAvaliacao from '@/components/feature/PedirAvaliacao';
-import { guardarVerTudo, proximaAcao, verTudoGuardado } from '@/lib/modoSimples';
+import BaixarApp from '@/components/feature/BaixarApp';
 
-// Tela Hoje. Modo simples (padrão, pedido do dono em 24/11/2026: "poluída"): só treino, comida (calorias, proteína, água) e próxima ação.
-// Coach fica no menu de baixo; Convidar e Recuperação ficam em "Ver tudo".
-// "Ver tudo" mostra a tela completa (treino, dieta, água, check-in, avisos e "Mais"). O resto fica em Ferramentas.
+// Tela Hoje (redesign, blueprint A1 de 09/12/2026): responde "o que eu faço agora?".
+// Um herói (o treino do dia, com a ficha do coach quando houver), 3 atalhos (Nutrição, Água, Check-in)
+// e no máximo um aviso. O resto mudou de endereço: recuperação, convites, avisos no celular e
+// avaliar o app ficam em Ferramentas; o Perfil abre pelo avatar.
 export default function Home() {
   const { profile, user, loading } = useAuth();
-  const { result, hasCheckedToday, loading: carregandoCheckin } = useReadiness();
+  const { hasCheckedToday, result } = useReadiness();
+  const { totals, targets, water, waterGoal, addWater } = useNutrition();
   const navigate = useNavigate();
-  const [convidando, setConvidando] = useState(false);
-  const [verTudo, setVerTudo] = useState(verTudoGuardado);
   const [fazendoCheckin, setFazendoCheckin] = useState(false);
-  const mudarVerTudo = (v: boolean) => { guardarVerTudo(v); setVerTudo(v); };
 
-  // Aluno que ainda não montou o plano: vai uma vez para o passo a passo de 1 minuto.
+  // Quem ainda não montou o plano vai uma vez para o passo a passo de 1 minuto.
   useEffect(() => {
     if (loading || !user || !profile || profile.onboarding) return;
     const chave = `bc_ob_oferecido_${user.id}`;
@@ -44,102 +36,63 @@ export default function Home() {
   const firstName = profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'Atleta';
   const hora = now.getHours();
   const saudacao = hora < 5 ? 'Boa noite' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+  const tile = 'flex min-w-0 flex-col justify-between gap-1 rounded-2xl border border-background-200 bg-background-50 p-3';
 
   return (
-    <div className={verTudo ? 'space-y-2.5' : 'flex flex-1 flex-col gap-2.5'}>
+    <div className="flex flex-1 flex-col gap-3" data-testid="hoje">
       <header className="flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <h1 className="truncate font-heading text-lg font-bold leading-tight text-foreground-950">
+          <h1 className="truncate font-heading text-xl font-bold leading-tight text-foreground-950">
             {saudacao}, <span className="capitalize">{firstName}</span>
           </h1>
           <p className="text-xs font-medium capitalize text-foreground-500">{dateStr}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-        <BaixarApp />
-        {!verTudo && (
-          <button type="button" onClick={() => mudarVerTudo(true)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-background-200 text-foreground-700" aria-label="Ver tudo" data-testid="ver-tudo">
-            <i className="ri-layout-grid-line"></i>
-          </button>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          <BaixarApp />
+          <Link to="/profile" aria-label="Abrir perfil" data-testid="avatar" className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary-100 font-semibold text-primary-700">
+            {profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : firstName.slice(0, 1).toUpperCase()}
+          </Link>
         </div>
       </header>
 
-      {!verTudo ? (
-        <>
-          <AvisoAnamnese />
-          <TodayCard />
-          <NutritionCard simples />
-          {(() => {
-            const a = proximaAcao({ onboarding: !!profile?.onboarding, checkinHoje: hasCheckedToday || carregandoCheckin, hora: now.getHours() });
-            const corpo = (
-              <>
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-500 text-lg text-background-50"><i className={a.icone}></i></span>
-                <span className="min-w-0 flex-1 text-left leading-tight">
-                  <span className="block text-[11px] font-semibold uppercase tracking-wide text-primary-700">Próxima ação</span>
-                  <span className="block truncate text-sm font-semibold text-foreground-950">{a.titulo}</span>
-                </span>
-                <i className="ri-arrow-right-s-line text-xl text-primary-700"></i>
-              </>
-            );
-            const cls = 'flex w-full items-center gap-2.5 rounded-2xl border border-primary-300 bg-primary-100 px-3 py-2';
-            return a.rota
-              ? <Link to={a.rota} className={cls} data-testid="proxima-acao">{corpo}</Link>
-              : <button type="button" onClick={() => setFazendoCheckin((v) => !v)} className={cls} data-testid="proxima-acao">{corpo}</button>;
-          })()}
-          {fazendoCheckin && !hasCheckedToday && <DailyCheckIn />}
-        </>
-      ) : (
-      <>
-      {profile && !profile.onboarding && (
-        <Link to="/onboarding" className="flex items-center gap-3 rounded-2xl border border-primary-300 bg-primary-100 p-4">
-          <i className="ri-magic-line text-2xl text-primary-600"></i>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-foreground-950">Monte seu plano em 1 minuto</span>
-            <span className="block text-xs text-foreground-600">Responda 4 perguntas e saia com treino e dieta prontos.</span>
-          </span>
+      <TodayCard />
+
+      <div className="grid grid-cols-3 gap-2" data-testid="atalhos-hoje">
+        <Link to="/nutrition" className={tile}>
+          <span className="text-xs font-semibold text-foreground-600">Nutrição</span>
+          <span className="font-heading text-lg font-bold leading-none text-foreground-950">{Math.round(totals.calories).toLocaleString('pt-BR')}</span>
+          <span className="truncate text-[11px] text-foreground-500">de {targets.calories.toLocaleString('pt-BR')} kcal</span>
+        </Link>
+        <div className={tile}>
+          <span className="text-xs font-semibold text-foreground-600">Água</span>
+          <span className="font-heading text-lg font-bold leading-none text-foreground-950">{water.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}<span className="text-xs font-medium text-foreground-500"> / {waterGoal} L</span></span>
+          <button type="button" onClick={() => addWater(0.25)} aria-label="Bebi um copo de água (250 ml)" className="rounded-lg bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800">+ copo</button>
+        </div>
+        <button type="button" onClick={() => setFazendoCheckin((v) => !v)} aria-expanded={fazendoCheckin} className={`${tile} text-left`} data-testid="tile-checkin">
+          <span className="text-xs font-semibold text-foreground-600">Check-in</span>
+          <span className="text-[11px] text-foreground-500">{hasCheckedToday ? `Prontidão ${result?.score ?? '—'}` : 'Leva 1 min'}</span>
+          <span className={`rounded-lg px-2 py-1 text-center text-xs font-semibold ${hasCheckedToday ? 'bg-emerald-100 text-emerald-800' : 'bg-primary-100 text-primary-700'}`}>{hasCheckedToday ? 'Feito ✓' : 'Fazer agora'}</span>
+        </button>
+      </div>
+      {fazendoCheckin && !hasCheckedToday && <DailyCheckIn />}
+
+      {/* Um aviso por vez: primeiro o plano; depois anamnese ou fotos (cada um só aparece quando falta). */}
+      {profile && !profile.onboarding ? (
+        <Link to="/onboarding" className="flex items-center gap-3 rounded-2xl border border-primary-300 bg-primary-100 p-3">
+          <i className="ri-magic-line text-xl text-primary-600"></i>
+          <span className="min-w-0 flex-1 text-sm font-semibold text-foreground-950">Monte seu plano em 1 minuto</span>
           <i className="ri-arrow-right-s-line text-xl text-primary-700"></i>
         </Link>
+      ) : (
+        <>
+          <AvisoAnamnese />
+          <AvisoFotos />
+        </>
       )}
 
-      <AvisoAnamnese />
-      <AvisoFotos />
-      <NuncaFalhe />
-      <TodayCard />
-      <RecuperacaoCard />
-      <NutritionCard />
-      <DailyCheckIn />
-
-      <details className="group rounded-2xl border border-background-200 bg-background-50">
-        <summary className="flex cursor-pointer list-none items-center justify-between p-4 text-sm font-semibold text-foreground-800">
-          <span><i className="ri-more-2-line mr-2"></i>Mais</span>
-          <i className="ri-arrow-down-s-line text-xl text-foreground-400 transition group-open:rotate-180"></i>
-        </summary>
-        <div className="space-y-5 px-4 pb-4">
-          <button type="button" onClick={() => setConvidando((v) => !v)} className="inline-flex items-center gap-1 rounded-full border border-primary-300 px-3 py-2 text-sm font-semibold text-primary-700">
-            <i className="ri-user-add-line"></i>Convidar
-          </button>
-          {convidando && <ConvidarAmigo onFechar={() => setConvidando(false)} />}
-          <PedirAvaliacao />
-          <LigarAvisos />
-          <ConviteTestador />
-        </div>
-      </details>
-
-      <Link to="/ferramentas" className="flex items-center gap-3 rounded-2xl border border-background-200 bg-background-50 p-4 transition hover:border-primary-300">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-xl text-primary-700"><i className="ri-apps-2-line"></i></span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-foreground-950">Ferramentas</span>
-          <span className="block text-xs text-foreground-500">
-            Resumo da semana{result ? ` (prontidão ${result.score})` : ''}, treinos prontos, corrida, conquistas e mais
-          </span>
-        </span>
-        <i className="ri-arrow-right-s-line text-xl text-foreground-400"></i>
+      <Link to="/ferramentas" className="mt-auto py-1 text-center text-xs font-medium text-foreground-500 underline" data-testid="ir-ferramentas">
+        Ferramentas, convites e mais
       </Link>
-      <button type="button" onClick={() => mudarVerTudo(false)} className="w-full py-2 text-center text-sm font-medium text-foreground-500 underline">
-        Voltar ao modo simples
-      </button>
-      </>
-      )}
     </div>
   );
 }

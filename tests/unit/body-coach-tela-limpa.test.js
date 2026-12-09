@@ -23,10 +23,8 @@ test('treino: música/voz/bloqueio fechados em "Música e mais", sem caixa de su
 
 test('Hoje: sem Convidar/robô no topo, sem "Falar com o Coach", nutrição só calorias, proteína e água', () => {
   const h = ler('pages/home/page.tsx');
-  const simples = h.slice(h.indexOf('{!verTudo ? ('), h.indexOf(') : ('));
-  assert.doesNotMatch(simples, /RecuperacaoCard|Convidar/);
-  assert.match(simples, /<NutritionCard simples \/>/);
-  assert.doesNotMatch(h.slice(h.indexOf('<header'), h.indexOf('{!verTudo ? (')), /Convidar|ri-robot/);
+  assert.doesNotMatch(h, /RecuperacaoCard|<ConvidarAmigo|ri-robot/);
+  assert.match(h, /data-testid="atalhos-hoje"/);
   assert.doesNotMatch(ler('pages/home/components/TodayCard.tsx'), /Falar com o Coach/);
 });
 

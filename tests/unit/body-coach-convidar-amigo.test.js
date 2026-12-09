@@ -6,8 +6,8 @@ const path = require('path');
 const SRC = path.join(__dirname, '..', '..', 'apps', 'body-coach', 'src');
 const ler = p => fs.readFileSync(path.join(SRC, p), 'utf8');
 
-test('convite com desconto: botão Convidar na Home, link curto com cupom e recado do WhatsApp', () => {
-  const home = ler('pages/home/page.tsx');
+test('convite com desconto: botão Convidar (em Ferramentas desde o redesign), link curto com cupom e recado do WhatsApp', () => {
+  const home = ler('pages/ferramentas/page.tsx');
   assert.match(home, /Convidar\s*<\/button>/);
   assert.match(home, /<ConvidarAmigo/);
   const c = ler('pages/home/components/ConvidarAmigo.tsx');
@@ -22,9 +22,9 @@ test('convite com desconto: botão Convidar na Home, link curto com cupom e reca
   assert.match(ler('components/feature/PagarPix.tsx'), /localStorage\.getItem\('bc_cupom'\)/);
 });
 
-test('Home mais limpa: itens secundários ficam em "Mais" e nenhum foi removido', () => {
+test('Home mais limpa: itens secundários mudaram para Ferramentas e nenhum foi removido', () => {
   const home = ler('pages/home/page.tsx');
-  const mais = home.slice(home.indexOf('<details'));
-  for (const n of ['PedirAvaliacao', 'LigarAvisos', 'ConviteTestador']) assert.ok(mais.includes(`<${n} />`), n);
-  for (const n of ['AvisoAnamnese', 'AvisoFotos', 'NuncaFalhe', 'TodayCard', 'NutritionCard', 'DailyCheckIn']) assert.ok(home.includes(`<${n} />`), n);
+  const ferr = ler('pages/ferramentas/page.tsx');
+  for (const n of ['PedirAvaliacao', 'LigarAvisos', 'ConviteTestador', 'NuncaFalhe', 'RecuperacaoCard']) assert.ok(ferr.includes(`<${n} />`), n);
+  for (const n of ['AvisoAnamnese', 'AvisoFotos', 'TodayCard', 'DailyCheckIn']) assert.ok(home.includes(`<${n} />`), n);
 });

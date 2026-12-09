@@ -1,6 +1,13 @@
 import { Link, useParams } from 'react-router-dom';
 import { carregar } from '@/router/carregar';
 import Abas, { useAba } from '@/components/base/Abas';
+import { useState } from 'react';
+import RecuperacaoCard from '@/pages/home/components/RecuperacaoCard';
+import NuncaFalhe from '@/pages/home/components/NuncaFalhe';
+import LigarAvisos from '@/pages/home/components/LigarAvisos';
+import ConviteTestador from '@/pages/home/components/ConviteTestador';
+import ConvidarAmigo from '@/pages/home/components/ConvidarAmigo';
+import PedirAvaliacao from '@/components/feature/PedirAvaliacao';
 
 // Cada ferramenta só baixa quando o aluno abre (app mais leve).
 const Conquistas = carregar(() => import('./Conquistas'));
@@ -94,6 +101,7 @@ export default function Ferramentas() {
   const { id } = useParams();
   const [aba, setAba] = useAba(ABAS_FERRAMENTAS.map((a) => a.id), 'treino');
   const atual = FERRAMENTAS.find((f) => f.id === id);
+  const [convidando, setConvidando] = useState(false);
   if (atual) {
     const El = atual.el;
     return (
@@ -124,6 +132,8 @@ export default function Ferramentas() {
         <p className="text-xs text-foreground-600">Grátis e no seu celular. Toque para abrir.</p>
       </header>
       <Abas abas={ABAS_FERRAMENTAS} atual={aba} onMudar={setAba} rotulo="Grupos de ferramentas" />
+      {/* Vieram da tela Hoje no redesign (blueprint A1): nada some, só muda de endereço. */}
+      {aba === 'treino' && <div className="space-y-2"><RecuperacaoCard /><NuncaFalhe /></div>}
       {/* Lista simples (pedido do dono em 24/11/2026: "poluída"): ícone pequeno e nome, sem cartões */}
       <ul className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6" data-testid="grade-ferramentas">
         {lista.map((f) => (
@@ -136,6 +146,15 @@ export default function Ferramentas() {
           </li>
         ))}
       </ul>
+      {aba === 'mais' && (
+        <div className="space-y-4 pt-2">
+          <button type="button" onClick={() => setConvidando((v) => !v)} className="inline-flex items-center gap-1 rounded-full border border-primary-300 px-3 py-2 text-sm font-semibold text-primary-700"><i className="ri-user-add-line"></i>Convidar</button>
+          {convidando && <ConvidarAmigo onFechar={() => setConvidando(false)} />}
+          <LigarAvisos />
+          <PedirAvaliacao />
+          <ConviteTestador />
+        </div>
+      )}
     </div>
   );
 }
