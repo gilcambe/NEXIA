@@ -288,6 +288,19 @@ async function acoesAdmin(body, db, ctx) {
     cache.delete(alvo);
     return [200, { ok: true }];
   }
+  // Tornar coach: tira a pessoa da equipe em que estava e dá o código de convite (#4449). Não apaga mensagens.
+  if (acao === 'dono_papel') {
+    if (!alvo) return [404, { error: 'Não achei essa conta.' }];
+    if (body.papel !== 'coach') return [400, { error: 'Por enquanto, só dá para tornar coach.' }];
+    const dirRef = db.collection('bc_diretorio').doc(alvo);
+    const atual = (await dirRef.get()).data?.() || {};
+    if (atual.papel === 'coach') return [200, { ok: true, papel: 'coach', codigo: atual.codigo || '' }];
+    const codigo = atual.codigo || Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+    await dirRef.set({ papel: 'coach', coachUid: '', parceiroUid: '', parceiroParte: '', codigo, nome: atual.nome || 'Coach' }, { merge: true });
+    await col.doc(alvo).set({ tipo: 'coach' }, { merge: true });
+    cache.clear(); // o coach antigo perde um aluno
+    return [200, { ok: true, papel: 'coach', codigo }];
+  }
   if (acao === 'dono_presente') {
     const email = String(body.email || '').trim().toLowerCase();
     if (!email || !email.includes('@')) return [400, { error: 'E-mail inválido.' }];

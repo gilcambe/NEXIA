@@ -168,3 +168,16 @@ test('G2. o e-mail do dono não está no código público: vem do MASTER_EMAIL',
     assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', '..', f), 'utf8'), /@gmail\.com/, f);
   }
 });
+
+test('acesso: dono_papel torna coach um aluno de outra equipe (#4449); só o admin', async () => {
+  const db = fakeDb();
+  const [, g] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Gil' }, 'gil', db);
+  await executar({ acao: 'perfil', papel: 'aluno', nome: 'Lu' }, 'lu', db);
+  await executar({ acao: 'vincular', codigo: g.perfil.codigo }, 'lu', db);
+  assert.equal((await acoesAcesso({ acao: 'dono_papel', uid: 'lu', papel: 'coach' }, 'lu', db, {}))[0], 403);
+  const [st, r] = await acoesAcesso({ acao: 'dono_papel', uid: 'lu', papel: 'coach' }, 'adm', db, { master: true });
+  assert.equal(st, 200); assert.match(r.codigo, /^[A-Z2-9]{6}$/);
+  const [, contatos] = await executar({ acao: 'contatos' }, 'lu', db);
+  assert.equal(contatos.papel, 'coach');
+  assert.equal((await executar({ acao: 'contatos' }, 'gil', db))[1].contatos.length, 0);
+});

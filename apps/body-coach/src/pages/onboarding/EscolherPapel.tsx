@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { chatApi } from '@/lib/chat';
-import { esquecerPapel } from '@/lib/papelCoach';
+import { esquecerPapel, virarCoach } from '@/lib/papelCoach';
 
 // Primeira pergunta do cadastro: o tipo de conta decide quais telas a pessoa vê.
 export default function EscolherPapel({ nome, onAluno }: { nome: string; onAluno: () => void }) {
@@ -14,9 +14,10 @@ export default function EscolherPapel({ nome, onAluno }: { nome: string; onAluno
   const escolher = async (tipo: 'coach' | 'aluno' | 'sozinho') => {
     setErro(''); setSalvando(true);
     try {
-      await chatApi({ acao: 'perfil', papel: tipo === 'coach' ? 'coach' : 'aluno', nome });
+      // coach: só vai para as telas de coach se o servidor confirmou (antes ia mesmo sem virar e voltava como aluno)
+      if (tipo === 'coach') { if (await virarCoach(nome)) navigate('/coach/alunos', { replace: true }); setSalvando(false); return; }
+      await chatApi({ acao: 'perfil', papel: 'aluno', nome });
       esquecerPapel();
-      if (tipo === 'coach') { navigate('/coach/alunos', { replace: true }); return; }
       if (tipo === 'aluno') { try { localStorage.setItem('bc_convite', codigo.trim().toUpperCase()); } catch { /* sem armazenamento */ } }
       onAluno();
     } catch (e) { setErro((e as Error).message); }

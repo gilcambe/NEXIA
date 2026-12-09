@@ -51,3 +51,19 @@ export function esquecerPapel() {
   guardarPapel(null);
   window.dispatchEvent(new Event('bc-papel'));
 }
+
+// Virar coach (#4449). Quem já está na equipe de alguém recebe a pergunta se quer sair dela;
+// antes o servidor ignorava o pedido e a pessoa ficava presa como aluno sem aviso.
+// Devolve true se virou coach, false se a pessoa desistiu.
+export async function virarCoach(nome: string, foto = ''): Promise<boolean> {
+  try {
+    await chatApi({ acao: 'perfil', papel: 'coach', nome, foto });
+  } catch (e) {
+    const msg = (e as Error).message;
+    if (!/sair dessa equipe/i.test(msg)) throw e;
+    if (!window.confirm(`${msg}\n\nVocê deixa de ser aluno dessa equipe. Suas mensagens e seu histórico continuam.`)) return false;
+    await chatApi({ acao: 'perfil', papel: 'coach', nome, foto, sairDaEquipe: true });
+  }
+  esquecerPapel();
+  return true;
+}

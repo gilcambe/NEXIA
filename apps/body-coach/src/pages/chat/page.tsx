@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
-import { esquecerPapel } from '@/lib/papelCoach';
+import { esquecerPapel, virarCoach } from '@/lib/papelCoach';
 import { chatApi, type Contato, type Mensagem } from '@/lib/chat';
 import DesafioCard from './Desafio';
 import GravadorVideo from '@/components/feature/GravadorVideo';
@@ -123,7 +123,11 @@ export default function Chat() {
 
   const escolher = async (p: Papel) => {
     setErro('');
-    try { await chatApi({ acao: 'perfil', papel: p, nome, foto: profile?.photo_data ?? '' }); esquecerPapel(); await carregarContatos(); }
+    try {
+      if (p === 'coach') { if (!(await virarCoach(nome, profile?.photo_data ?? ''))) return; }
+      else { await chatApi({ acao: 'perfil', papel: p, nome, foto: profile?.photo_data ?? '' }); esquecerPapel(); }
+      await carregarContatos();
+    }
     catch (e) { setErro((e as Error).message); }
   };
   const entrar = async () => {
