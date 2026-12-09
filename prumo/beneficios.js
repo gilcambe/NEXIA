@@ -16,7 +16,14 @@
         <div class="sub">${n(r.total_pontos)} pontos · estimativa com o milheiro que você define</div>
         ${r.vencendo.length ? r.vencendo.slice(0, 3).map((p) => `<div class="kh-ag"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${COR[p.faixa]};margin-right:6px"></span>${n(p.saldo)} pts ${H.esc(p.programa)} vencem em ${p.dias} dia(s)</span></div>`).join('') + '<div class="sub" style="margin-top:6px">Use, transfira ou resgate antes de vencer.</div>' : ''}
       </section>
-      <section class="card"><b>🍽️ Vale refeição e alimentação</b>${vl.vales.length ? vl.vales.map((v) => `<div class="kh-ag"><span>${H.esc(v.nome)}<br><span class="sub">${H.esc(v.tipo_nome)}${v.recarga > 0 ? ' · recarga ' + H.brl(v.recarga) + (v.dia_recarga ? ' dia ' + v.dia_recarga : '') : ''}</span></span><span style="text-align:right"><b class="kh-in">${H.brl(v.saldo)}</b><br><button class="btn sec mini" type="button" data-vg="${H.esc(v.id)}" style="margin-top:4px">Lançar gasto</button> <button class="btn sec mini" type="button" data-ve="${H.esc(v.id)}" aria-label="Editar" style="margin-top:4px">✏️</button></span></div>`).join('')
+      <section class="card"><b>🍽️ Vale refeição e alimentação</b>${vl.vales.length ? vl.vales.map((v) => {
+        const gastos = (Array.isArray(v.gastos) ? v.gastos : (Array.isArray(vl.gastos) ? vl.gastos.filter((g) => g.vale_id === v.id || g.id_vale === v.id) : []));
+        return `<div class="kh-ag"><span>${H.esc(v.nome)}<br><span class="sub">${H.esc(v.tipo_nome || v.tipo || '')}${v.recarga > 0 ? ' · recarga ' + H.brl(v.recarga) + (v.dia_recarga ? ' dia ' + v.dia_recarga : '') : ''}</span></span><span style="text-align:right"><b class="kh-in">${H.brl(v.saldo)}</b><br><button class="btn sec mini" type="button" data-vg="${H.esc(v.id)}" style="margin-top:4px">Lançar gasto</button> <button class="btn sec mini" type="button" data-ve="${H.esc(v.id)}" aria-label="Editar" style="margin-top:4px">✏️</button> <button class="btn sec mini" type="button" data-vd="${H.esc(v.id)}" aria-label="Apagar" style="margin-top:4px">🗑</button></span></div>` +
+          (gastos.length ? gastos.map((g) => {
+            const gid = g.id || g.gasto_id;
+            return `<div class="kh-ag" style="margin-left:14px;padding:4px 0;font-size:13px;border-top:1px dashed rgba(255,255,255,0.08)"><span>${H.esc(g.descricao || 'Gasto')}<br><span class="sub">${g.data ? dmy(g.data) : ''}</span></span><span style="text-align:right"><b class="kh-out">-${H.brl(g.valor)}</b><br><button class="btn sec mini" type="button" data-ge="${H.esc(gid)}" data-gvid="${H.esc(v.id)}" aria-label="Editar" style="margin-top:2px">✏️</button> <button class="btn sec mini" type="button" data-gd="${H.esc(gid)}" data-gvid="${H.esc(v.id)}" aria-label="Apagar" style="margin-top:2px">🗑</button></span></div>`;
+          }).join('') : '');
+      }).join('')
         : '<p class="sub" style="margin:6px 0 0">Cadastre o seu Ticket, VR, Alelo ou Sodexo: saldo e quanto cai por mês.</p>'}
         <button class="btn sec" type="button" id="kb-vale-novo">➕ Cadastrar vale</button></section>
       <section class="card"><b>✈️ Programas</b>${r.programas.length ? r.programas.map((p) => `<div class="kh-ag"><span>${H.esc(p.programa)}<br><span class="sub">${p.validade ? 'vence ' + dmy(p.validade) : 'sem vencimento'} · milheiro ${H.brl(p.valor_milheiro)}</span></span><span style="text-align:right"><b>${n(p.saldo)}</b><br><span class="sub">${H.brl(p.valor)}</span> <button class="btn sec mini" type="button" data-mil="${H.esc(p.id)}" aria-label="Editar">✏️</button></span></div>`).join('')
@@ -35,18 +42,61 @@
       <p class="sub kh-larga" style="text-align:center">${H.esc(r.aviso)}</p>
     </div>`;
     H.ligar(el);
-    const formVale = (v) => U.formulario(v ? 'Editar ' + v.nome : 'Cadastrar vale', [
+    const uiForm = (MB.ui && MB.ui.formulario) ? MB.ui : U;
+    const formVale = (v) => uiForm.formulario(v ? 'Editar ' + v.nome : 'Cadastrar vale', [
       { nome: 'nome', rotulo: 'Nome (ex.: Ticket Restaurante)', valor: v ? v.nome : '' },
       { nome: 'tipo', rotulo: 'Tipo', opcoes: U.opcoes(vl.tipos || { refeicao: 'Vale refeição', alimentacao: 'Vale alimentação', outro: 'Outro benefício' }, v ? v.tipo : 'refeicao') },
       { nome: 'saldo', rotulo: 'Saldo de hoje (R$)', tipo: 'number', valor: v ? v.saldo : '' },
       { nome: 'recarga', rotulo: 'Quanto cai por mês (R$)', tipo: 'number', valor: v ? v.recarga : '' },
       { nome: 'dia_recarga', rotulo: 'Dia que cai (1 a 31)', tipo: 'number', valor: v ? v.dia_recarga : '' },
-    ], (d) => MB.api('vale_salvar', { ...d, id: v ? v.id : undefined }), v ? () => MB.api('vale_apagar', { id: v.id }) : null);
+    ], async (d) => { await MB.api('vale_salvar', { ...d, id: v ? v.id : undefined }); MB.telas.beneficios(el); }, v ? async () => { if (confirm('Apagar o vale ' + v.nome + '?')) { await MB.api('vale_apagar', { id: v.id }); MB.telas.beneficios(el); } } : null);
     el.querySelector('#kb-vale-novo').onclick = () => formVale(null);
     el.querySelectorAll('[data-ve]').forEach((b) => { b.onclick = () => formVale(vl.vales.find((x) => x.id === b.dataset.ve)); });
+    el.querySelectorAll('[data-vd]').forEach((b) => { b.onclick = async () => {
+      const v = vl.vales.find((x) => x.id === b.dataset.vd);
+      if (v && confirm('Apagar o vale ' + v.nome + '?')) { await MB.api('vale_apagar', { id: v.id }); MB.telas.beneficios(el); }
+    }; });
     el.querySelectorAll('[data-vg]').forEach((b) => { b.onclick = () => { const v = vl.vales.find((x) => x.id === b.dataset.vg);
-      U.formulario('Gasto no ' + v.nome, [{ nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: '' }, { nome: 'descricao', rotulo: 'O que foi', valor: 'Almoço' }, { nome: 'data', rotulo: 'Data', tipo: 'date', valor: U.hoje() }],
-        (d) => MB.api('vale_gasto', { id: v.id, valor: Number(d.valor), descricao: d.descricao, data: d.data })); }; });
+      if (!v) return;
+      uiForm.formulario('Gasto no ' + v.nome, [{ nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: '' }, { nome: 'descricao', rotulo: 'O que foi', valor: 'Almoço' }, { nome: 'data', rotulo: 'Data', tipo: 'date', valor: U.hoje() }],
+        async (d) => { await MB.api('vale_gasto', { id: v.id, vale_id: v.id, valor: Number(d.valor), descricao: d.descricao, data: d.data }); MB.telas.beneficios(el); }); }; });
+    const acharGasto = (gid, vid) => {
+      const v = vl.vales.find((x) => x.id === vid);
+      const lista = v ? (Array.isArray(v.gastos) ? v.gastos : (Array.isArray(vl.gastos) ? vl.gastos.filter((x) => x.vale_id === v.id || x.id_vale === v.id) : [])) : (vl.gastos || []);
+      return { v, g: lista.find((x) => String(x.id || x.gasto_id) === String(gid)) };
+    };
+    const formGasto = (v, g) => {
+      const gid = g.id || g.gasto_id;
+      const vid = v ? v.id : g.vale_id;
+      uiForm.formulario('Editar gasto' + (v ? ' - ' + v.nome : ''), [
+        { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', valor: g.valor },
+        { nome: 'descricao', rotulo: 'O que foi', valor: g.descricao || '' },
+        { nome: 'data', rotulo: 'Data', tipo: 'date', valor: g.data || U.hoje() },
+      ], async (d) => {
+        const dados = { id: gid, gasto_id: gid, vale_id: vid, valor: Number(d.valor), descricao: d.descricao, data: d.data };
+        try { await MB.api('vale_gasto_salvar', dados); } catch { await MB.api('vale_gasto', dados); }
+        MB.telas.beneficios(el);
+      }, async () => {
+        if (confirm('Apagar este gasto?')) {
+          try { await MB.api('vale_gasto_apagar', { id: gid, gasto_id: gid, vale_id: vid }); } catch { await MB.api('vale_apagar_gasto', { id: gid, gasto_id: gid, vale_id: vid }); }
+          MB.telas.beneficios(el);
+        }
+      });
+    };
+    el.querySelectorAll('[data-ge]').forEach((b) => { b.onclick = () => {
+      const { v, g } = acharGasto(b.dataset.ge, b.dataset.gvid);
+      if (g) formGasto(v, g);
+    }; });
+    el.querySelectorAll('[data-gd]').forEach((b) => { b.onclick = async () => {
+      const { v, g } = acharGasto(b.dataset.gd, b.dataset.gvid);
+      const gid = b.dataset.gd;
+      const vid = v ? v.id : (g ? g.vale_id : b.dataset.gvid);
+      const desc = g && g.descricao ? ` o gasto "${g.descricao}"` : 'este gasto';
+      if (confirm(`Apagar ${desc}?`)) {
+        try { await MB.api('vale_gasto_apagar', { id: gid, gasto_id: gid, vale_id: vid }); } catch { await MB.api('vale_apagar_gasto', { id: gid, gasto_id: gid, vale_id: vid }); }
+        MB.telas.beneficios(el);
+      }
+    }; });
     el.querySelectorAll('[data-mil]').forEach((b) => { b.onclick = () => {
       const p = r.programas.find((x) => x.id === b.dataset.mil);
       U.formulario('Editar ' + p.programa, [{ nome: 'saldo', rotulo: 'Saldo de pontos', tipo: 'number', valor: p.saldo }, { nome: 'valor_milheiro', rotulo: 'Valor do milheiro (R$ por 1.000 pontos)', tipo: 'number', valor: p.valor_milheiro }, { nome: 'validade', rotulo: 'Vencimento', tipo: 'date', valor: p.validade || '' }],
