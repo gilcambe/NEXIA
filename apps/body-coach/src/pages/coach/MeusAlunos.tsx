@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import BaixarApp from '@/components/feature/BaixarApp';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { painelAlunos, sumiu, type LinhaAluno, type Painel } from '@/lib/coach/alunos';
@@ -41,7 +42,7 @@ export default function MeusAlunos() {
     <div className="space-y-3">
       <header className="flex items-center justify-between gap-2">
         <h1 className="font-heading text-xl font-bold text-foreground-950">Meus alunos{alunos.length ? ` (${alunos.length})` : ''}</h1>
-        <Link to="/coach/convites" className="shrink-0 rounded-lg border border-background-200 px-2.5 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1 text-primary-600"></i>Convidar</Link>
+        <div className="flex shrink-0 items-center gap-1.5"><BaixarApp /><Link to="/coach/convites" className="shrink-0 rounded-lg border border-background-200 px-2.5 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1 text-primary-600"></i>Convidar</Link></div>
       </header>
 
       {p == null && !erro && <p className="text-center text-sm text-foreground-500"><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando...</p>}
