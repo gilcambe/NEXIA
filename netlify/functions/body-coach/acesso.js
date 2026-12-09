@@ -288,6 +288,32 @@ async function acoesAdmin(body, db, ctx) {
     cache.delete(alvo);
     return [200, { ok: true }];
   }
+  // Tornar coach: tira a pessoa da equipe em que estava e dá o código de convite (#4449). Não apaga mensagens.
+  if (acao === 'dono_papel') {
+    if (!alvo) return [404, { error: 'Não achei essa conta.' }];
+    const dirRef = db.collection('bc_diretorio').doc(alvo);
+    const atual = (await dirRef.get()).data?.() || {};
+    // Pôr na equipe de um coach (pelo e-mail do coach): a conta vira aluno dele na hora, sem link.
+    if (body.papel === 'aluno') {
+      const email = String(body.coachEmail || '').trim().toLowerCase();
+      const achou = email.includes('@') ? await col.where('email', '==', email).limit(1).get() : { docs: [] };
+      const coachUid = achou.docs[0] ? achou.docs[0].id : '';
+      const coach = coachUid ? (await db.collection('bc_diretorio').doc(coachUid).get()).data?.() : null;
+      if (!coach || coach.papel !== 'coach') return [404, { error: 'Esse e-mail não é de um coach no app.' }];
+      if (coachUid === alvo) return [400, { error: 'A conta não pode ser aluna dela mesma.' }];
+      if (atual.papel === 'coach' && (await meusAlunos(db, alvo)).length) return [409, { error: 'Essa conta é coach e tem alunos. Passe os alunos antes.' }];
+      await dirRef.set({ papel: 'aluno', coachUid, parceiroUid: '', parceiroParte: '', nome: atual.nome || 'Aluno' }, { merge: true });
+      cache.clear();
+      return [200, { ok: true, papel: 'aluno', coach: coach.nome || '' }];
+    }
+    if (body.papel !== 'coach') return [400, { error: 'Papel inválido.' }];
+    if (atual.papel === 'coach') return [200, { ok: true, papel: 'coach', codigo: atual.codigo || '' }];
+    const codigo = atual.codigo || Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
+    await dirRef.set({ papel: 'coach', coachUid: '', parceiroUid: '', parceiroParte: '', codigo, nome: atual.nome || 'Coach' }, { merge: true });
+    await col.doc(alvo).set({ tipo: 'coach' }, { merge: true });
+    cache.clear(); // o coach antigo perde um aluno
+    return [200, { ok: true, papel: 'coach', codigo }];
+  }
   if (acao === 'dono_presente') {
     const email = String(body.email || '').trim().toLowerCase();
     if (!email || !email.includes('@')) return [400, { error: 'E-mail inválido.' }];

@@ -250,10 +250,16 @@ async function executar(body, uid, db, ctx = {}) {
     const papel = body.papel === 'coach' ? 'coach' : 'aluno';
     const nome = limpa(body.nome, 60) || 'Sem nome';
     const atual = eu || {};
-    // quem escolheu aluno por engano pode virar coach enquanto ainda não entrou na equipe de ninguém
-    const virar = atual.papel === 'aluno' && !atual.coachUid && papel === 'coach';
-    const papelFinal = virar ? 'coach' : (atual.papel || papel);
-    const novo = { papel: papelFinal, nome, foto: typeof body.foto === 'string' && body.foto.length < 40000 ? body.foto : (atual.foto || ''), coachUid: atual.coachUid || '', codigo: atual.codigo || (papelFinal === 'coach' ? codigoNovo() : '') };
+    // Aluno pode virar coach. Se já está na equipe de alguém, precisa confirmar que sai dela (sairDaEquipe).
+    // Antes o pedido era ignorado em silêncio e a pessoa ficava presa como aluno (#4449).
+    const pedeCoach = atual.papel === 'aluno' && papel === 'coach';
+    if (pedeCoach && atual.coachUid && body.sairDaEquipe !== true) {
+      const c = (await dir.doc(atual.coachUid).get()).data?.() || {};
+      return [409, { error: `Você está na equipe de ${c.nome || 'um coach'}. Para virar coach, confirme que quer sair dessa equipe.`, precisaSair: true, coachNome: c.nome || '' }];
+    }
+    const papelFinal = pedeCoach ? 'coach' : (atual.papel || papel);
+    const sai = pedeCoach && !!atual.coachUid;
+    const novo = { papel: papelFinal, nome, foto: typeof body.foto === 'string' && body.foto.length < 40000 ? body.foto : (atual.foto || ''), coachUid: sai ? '' : (atual.coachUid || ''), codigo: atual.codigo || (papelFinal === 'coach' ? codigoNovo() : ''), ...(sai ? { parceiroUid: '', parceiroParte: '' } : {}) };
     await dir.doc(uid).set(novo, { merge: true });
     return [200, { perfil: novo }];
   }

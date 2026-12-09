@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { useAuth } from '@/components/feature/AuthContext';
 import { chatApi, type Contato } from '@/lib/chat';
-import { esquecerPapel } from '@/lib/papelCoach';
+import { virarCoach } from '@/lib/papelCoach';
 
 // Perfil do coach: link próprio para convidar alunos. Cada aluno que abre o link entra na equipe deste coach.
 export default function ConviteCoach() {
@@ -17,9 +17,9 @@ export default function ConviteCoach() {
   };
   useEffect(() => { if (user) void carregar(); }, [user]);
 
-  const virarCoach = async () => {
+  const virarCoachClick = async () => {
     setMsg('');
-    try { await chatApi({ acao: 'perfil', papel: 'coach', nome: profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Coach', foto: profile?.photo_data ?? '' }); esquecerPapel(); await carregar(); }
+    try { if (await virarCoach(profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Coach', profile?.photo_data ?? '')) await carregar(); }
     catch (e) { setMsg((e as Error).message); }
   };
 
@@ -45,12 +45,15 @@ export default function ConviteCoach() {
           <p className="mt-2 text-xs text-foreground-500">Código: <strong>{info.codigo}</strong></p>
         </>
       ) : info.papel === 'aluno' && info.alunos.length ? (
-        <p className="mt-2 text-sm text-foreground-600">Você já faz parte da equipe de {info.alunos[0].nome}. Para ser coach, peça um novo cadastro.</p>
+        <div className="mt-1 flex items-center gap-2">
+          <p className="min-w-0 flex-1 text-xs text-foreground-600">Você está na equipe de {info.alunos[0].nome}. Também treina pessoas?</p>
+          <button onClick={() => void virarCoachClick()} className="shrink-0 rounded-lg border border-primary-300 px-3 py-1.5 text-xs font-semibold text-primary-700">Virar coach</button>
+        </div>
       ) : (
         <>
           <div className="mt-1 flex items-center gap-2">
             <p className="min-w-0 flex-1 text-xs text-foreground-600">Treina outras pessoas? Ganhe seu link de convite.</p>
-            <button onClick={() => void virarCoach()} className="shrink-0 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-background-50">Ativar modo coach</button>
+            <button onClick={() => void virarCoachClick()} className="shrink-0 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-semibold text-background-50">Ativar modo coach</button>
           </div>
         </>
       )}

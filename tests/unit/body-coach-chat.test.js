@@ -94,7 +94,11 @@ test('BCC6. aluno sem coach pode virar coach; aluno com coach não; alunos não 
   assert.deepEqual((await executar({ acao: 'contatos' }, 'ana', db))[1].contatos.map((x) => x.uid), ['coach1']);
   assert.equal((await executar({ acao: 'ler', com: 'bob' }, 'ana', db))[0], 403);
   assert.equal((await executar({ acao: 'resumo', com: 'bob' }, 'ana', db))[0], 403);
-  assert.equal((await executar({ acao: 'perfil', papel: 'coach', nome: 'Ana' }, 'ana', db))[1].perfil.papel, 'aluno');
+  const [st409, r409] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Ana' }, 'ana', db);
+  assert.equal(st409, 409); assert.equal(r409.precisaSair, true); assert.match(r409.error, /Gil/);
+  const [, saiu] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Ana', sairDaEquipe: true }, 'ana', db);
+  assert.equal(saiu.perfil.papel, 'coach'); assert.equal(saiu.perfil.coachUid, '');
+  assert.equal((await executar({ acao: 'contatos' }, 'coach1', db))[1].contatos.length, 1);
   await executar({ acao: 'perfil', papel: 'aluno', nome: 'Cris' }, 'cris', db);
   const [, v] = await executar({ acao: 'perfil', papel: 'coach', nome: 'Cris' }, 'cris', db);
   assert.equal(v.perfil.papel, 'coach'); assert.match(v.perfil.codigo, /^[A-Z2-9]{6}$/);
