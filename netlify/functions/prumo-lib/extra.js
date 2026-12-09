@@ -169,6 +169,8 @@ async function agirExtra(acao, body, c) {
   if (plg) return plg;
   const fat = await require('./faturas').agirFaturas(acao, body, c); // dono 20/11: total da fatura no A pagar
   if (fat) return fat;
+  const dup = await require('./duplicidade').agirDuplicidade(acao, body, c); // plano 09/12: fatura repetida (relatório, arquivar, desfazer)
+  if (dup) return dup;
   const val = await require('./vales').agirVales(acao, body, c); // dono 20/11: vale refeição/alimentação
   if (val) return val;
   const ben = await require('./beneficios').agirBeneficios(acao, body, c); // redesign fase 6: Benefícios

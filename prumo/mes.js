@@ -72,5 +72,20 @@
       ], (d) => MB.api('lanc_editar', { id: it.id, valor: Number(d.valor), data: d.data }));
     };
     ver(0);
+    // Plano 09/12 (Fase 1): a mesma fatura lançada 2 vezes. Mostra o par e tira a cópia só com o toque da pessoa
+    // (a cópia vai para "arquivados", dá para desfazer). Só lê quando a tela abre; nada de atualização automática.
+    MB.api('fatura_duplicadas').then((r) => {
+      const pares = (r && r.pares) || []; if (!pares.length) return;
+      const box = document.createElement('section'); box.className = 'card kh-larga'; box.style.border = '1px solid #F5A623';
+      box.innerHTML = `<b>⚠️ Fatura lançada 2 vezes</b><div class="sub" style="margin-top:2px">A cópia infla o "Saiu". Tirar a cópia guarda ela em arquivados (dá para desfazer).</div>`
+        + pares.map((x, i) => `<div class="kh-ag"><span>${dm(x.duplicado.data)} · ${H.esc(x.duplicado.descricao)} <span class="sub">(igual a ${H.esc(x.canonico.descricao)} de ${dm(x.canonico.data)})</span></span><b>${H.brl(x.duplicado.valor)}</b></div>`
+          + `<button class="btn sec" type="button" data-dup="${i}">Tirar a cópia de ${H.brl(x.duplicado.valor)}</button>`).join('');
+      const alvo = el.querySelector('.kh'); if (alvo && alvo.children[1]) alvo.insertBefore(box, alvo.children[1]); else if (alvo) alvo.appendChild(box);
+      box.onclick = async (ev) => {
+        const bt = ev.target.closest('[data-dup]'); if (!bt) return; const x = pares[Number(bt.dataset.dup)];
+        if (!x || !confirm(`Tirar a cópia "${x.duplicado.descricao}" de ${H.brl(x.duplicado.valor)}? A fatura "${x.canonico.descricao}" fica.`)) return;
+        bt.disabled = true; await MB.api('fatura_duplicada_remover', { id: x.duplicado.id }); MB.abrirAba('mes');
+      };
+    }).catch(() => {});
   };
 })();
