@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import InstallButton from '@/components/feature/InstallButton';
 import { LINK_APP, LINK_PLAY, qualAparelho } from '@/lib/instalar';
 
-// /instalar: leva cada aparelho ao jeito certo de ter o app (sem barra de endereço no Android).
+// /instalar: leva cada aparelho ao jeito certo de ter o app. Android: pelo Chrome (Instalar app), porque na
+// Play Store o app ainda está em teste fechado e só os testadores o encontram.
 export default function Instalar() {
   const standalone = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
   const aparelho = qualAparelho(navigator.userAgent, standalone, navigator.maxTouchPoints, navigator.platform);
@@ -23,11 +24,14 @@ export default function Instalar() {
 
       {aparelho === 'android' && (
         <section className="space-y-3 rounded-2xl border border-background-200 p-4" data-testid="instalar-android">
-          <a href={LINK_PLAY} target="_blank" rel="noopener noreferrer" className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-500 py-4 text-base font-semibold text-background-50">
-            <i className="ri-google-play-fill text-xl"></i>Baixar na Play Store
-          </a>
-          <p className="text-sm text-foreground-700">Instale <b>pela loja</b>. O atalho “Adicionar à tela inicial” do Chrome abre com a barra de endereço; o app da Play abre em tela cheia.</p>
-          <p className="text-xs text-foreground-500">Já tinha o atalho do Chrome? Pode apagar o atalho depois de instalar o app da loja.</p>
+          <div className="flex justify-center"><InstallButton /></div>
+          <p className="font-semibold">No Android, pelo Chrome:</p>
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-foreground-700">
+            <li>Toque nos <b>3 pontinhos</b> <i className="ri-more-2-fill"></i> no canto de cima.</li>
+            <li>Toque em <b>“Instalar app”</b> (ou “Adicionar à tela inicial” → <b>Instalar</b>).</li>
+            <li>Abra o Body Coach pelo ícone novo: ele abre em tela cheia, como app.</li>
+          </ol>
+          <p className="text-xs text-foreground-500">É testador da Play Store? <a href={LINK_PLAY} target="_blank" rel="noopener noreferrer" className="underline">Baixe pela loja</a>.</p>
         </section>
       )}
 
@@ -44,8 +48,7 @@ export default function Instalar() {
 
       {aparelho === 'computador' && (
         <section className="space-y-3 rounded-2xl border border-background-200 p-4" data-testid="instalar-computador">
-          <p className="text-sm text-foreground-700">No celular Android, abra <b>{LINK_APP.replace('https://', '')}instalar</b> ou baixe direto na loja:</p>
-          <a href={LINK_PLAY} target="_blank" rel="noopener noreferrer" className="block text-center font-semibold text-primary-700 underline">Body Coach na Play Store</a>
+          <p className="text-sm text-foreground-700">No celular, abra <b>{LINK_APP.replace('https://', '')}instalar</b> e siga o passo a passo. Neste computador, instale pelo botão abaixo ou pelo ícone de instalar na barra de endereço.</p>
           <div className="flex justify-center"><InstallButton /></div>
         </section>
       )}
