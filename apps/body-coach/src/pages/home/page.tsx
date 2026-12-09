@@ -8,6 +8,7 @@ import RecuperacaoCard from './components/RecuperacaoCard';
 import NutritionCard from './components/NutritionCard';
 import NuncaFalhe from './components/NuncaFalhe';
 import AvisoAnamnese from './components/AvisoAnamnese';
+import BaixarApp from '@/components/feature/BaixarApp';
 import AvisoFotos from './components/AvisoFotos';
 import LigarAvisos from './components/LigarAvisos';
 import ConvidarAmigo from './components/ConvidarAmigo';
@@ -54,6 +55,7 @@ export default function Home() {
           <p className="text-xs font-medium capitalize text-foreground-500">{dateStr}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
+        <BaixarApp />
         {!verTudo && (
           <button type="button" onClick={() => mudarVerTudo(true)} className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-background-200 text-foreground-700" aria-label="Ver tudo" data-testid="ver-tudo">
             <i className="ri-layout-grid-line"></i>
