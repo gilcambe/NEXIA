@@ -306,6 +306,13 @@ async function acoesAdmin(body, db, ctx) {
       cache.clear();
       return [200, { ok: true, papel: 'aluno', coach: coach.nome || '' }];
     }
+    // Treina sozinho: sai de qualquer equipe e deixa de ser coach (só se não tiver alunos).
+    if (body.papel === 'sozinho') {
+      if (atual.papel === 'coach' && (await meusAlunos(db, alvo)).length) return [409, { error: 'Essa conta é coach e tem alunos. Passe os alunos antes.' }];
+      await dirRef.set({ papel: 'aluno', coachUid: '', parceiroUid: '', parceiroParte: '', nome: atual.nome || 'Usuário' }, { merge: true });
+      cache.clear();
+      return [200, { ok: true, papel: 'sozinho' }];
+    }
     if (body.papel !== 'coach') return [400, { error: 'Papel inválido.' }];
     if (atual.papel === 'coach') return [200, { ok: true, papel: 'coach', codigo: atual.codigo || '' }];
     const codigo = atual.codigo || Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
