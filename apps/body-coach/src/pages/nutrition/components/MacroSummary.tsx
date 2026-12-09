@@ -75,7 +75,7 @@ export default function MacroSummary({ meals, targets }: { meals: MealFood[]; ta
         <MacroBar label="Proteína" current={protein} target={targets.protein} unit="g" color="bg-primary-500" />
         <MacroBar label="Carboidratos" current={carbs} target={targets.carbs} unit="g" color="bg-accent-500" />
         <MacroBar label="Gorduras" current={fat} target={targets.fat} unit="g" color="bg-secondary-500" />
-        <p className="rounded-md bg-secondary-100/50 px-2 py-1 text-[11px] leading-snug text-foreground-700">
+        <p className="rounded-md bg-secondary-100/50 px-2 py-1 text-[11px] dark:bg-primary-500/15 leading-snug text-foreground-700">
           {remainingCal > 0 ? (
             <>
               Faltam <strong className="font-semibold text-foreground-950">{remainingCal.toLocaleString('pt-BR')} kcal</strong>

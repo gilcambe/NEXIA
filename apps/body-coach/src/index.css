@@ -77,30 +77,30 @@
 }
 
 .dark {
-  --page: 0.16 0.012 260;
-  --background-50: 0.19 0.015 80;
-  --background-100: 0.22 0.015 80;
-  --background-200: 0.27 0.018 80;
-  --background-300: 0.34 0.020 80;
-  --background-400: 0.44 0.022 80;
-  --background-500: 0.55 0.02 80;
-  --background-600: 0.66 0.018 84;
-  --background-700: 0.78 0.014 90;
-  --background-800: 0.86 0.011 96;
-  --background-900: 0.92 0.008 100;
-  --background-950: 0.97 0.005 100;
+  --page: 0.145 0.010 265;
+  --background-50: 0.205 0.012 265;
+  --background-100: 0.240 0.013 265;
+  --background-200: 0.290 0.014 265;
+  --background-300: 0.350 0.015 265;
+  --background-400: 0.450 0.016 265;
+  --background-500: 0.560 0.016 265;
+  --background-600: 0.660 0.014 265;
+  --background-700: 0.760 0.012 265;
+  --background-800: 0.850 0.010 265;
+  --background-900: 0.920 0.006 265;
+  --background-950: 0.970 0.004 265;
 
-  --foreground-50: 0.18 0.015 90;
-  --foreground-100: 0.22 0.015 90;
-  --foreground-200: 0.28 0.018 90;
-  --foreground-300: 0.36 0.020 90;
-  --foreground-400: 0.46 0.022 90;
-  --foreground-500: 0.56 0.018 90;
-  --foreground-600: 0.68 0.014 90;
-  --foreground-700: 0.80 0.010 90;
-  --foreground-800: 0.88 0.008 90;
-  --foreground-900: 0.94 0.005 90;
-  --foreground-950: 0.98 0.004 90;
+  --foreground-50: 0.180 0.012 265;
+  --foreground-100: 0.220 0.012 265;
+  --foreground-200: 0.290 0.014 265;
+  --foreground-300: 0.380 0.016 265;
+  --foreground-400: 0.520 0.016 265;
+  --foreground-500: 0.640 0.014 265;
+  --foreground-600: 0.730 0.012 265;
+  --foreground-700: 0.820 0.010 265;
+  --foreground-800: 0.890 0.008 265;
+  --foreground-900: 0.950 0.005 265;
+  --foreground-950: 0.985 0.003 265;
 }
 
 * {
@@ -189,3 +189,15 @@ h1 { font-weight: 800; }
 
 /* Títulos de página (redesign 2): maiores e mais fortes em todas as telas. */
 main h1.text-xl { font-size: 1.625rem; line-height: 2rem; font-weight: 800; }
+
+/* Redesign 3 (escuro premium): cores fixas claras viram versões escuras e translúcidas. */
+.dark .bg-sky-50 { background-color: rgb(14 165 233 / 0.16); }
+.dark .text-sky-700 { color: #7dd3fc; }
+.dark .bg-amber-50 { background-color: rgb(245 158 11 / 0.16); }
+.dark .text-amber-900 { color: #fcd34d; }
+.dark .bg-rose-50 { background-color: rgb(244 63 94 / 0.16); }
+.dark .bg-primary-200 { background-color: oklch(var(--primary-500) / 0.32); }
+.dark .border-primary-200, .dark .border-primary-300 { border-color: oklch(var(--primary-500) / 0.45); }
+.dark .bg-white { background-color: oklch(var(--background-50)); }
+.dark .shadow-sm { box-shadow: none; }
+.dark [class*="border-background-200"] { border-color: oklch(1 0 0 / 0.07); }

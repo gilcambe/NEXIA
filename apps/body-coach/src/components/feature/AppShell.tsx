@@ -167,7 +167,7 @@ function BottomTabs() {
     `flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition active:scale-95 ${isActive ? 'text-white' : 'text-white/55'}`;
   const centro = 'flex flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold text-white active:scale-95';
   const bola = 'flex h-14 w-14 -mt-7 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg shadow-primary-500/40 ring-4 ring-[oklch(var(--page))]';
-  const barra = 'fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-40 rounded-[26px] bg-[oklch(0.17_0.02_260)] shadow-2xl shadow-black/25 lg:hidden';
+  const barra = 'fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-40 rounded-[26px] border border-white/10 bg-[oklch(0.21_0.014_265/0.92)] shadow-2xl shadow-black/40 backdrop-blur-xl lg:hidden';
   if (papel === 'coach') {
     return (
       <>
