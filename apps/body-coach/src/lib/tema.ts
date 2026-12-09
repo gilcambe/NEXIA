@@ -6,7 +6,8 @@ export const TEMAS: { id: Tema; nome: string; icone: string }[] = [
   { id: 'escuro', nome: 'Escuro', icone: 'ri-moon-line' },
   { id: 'auto', nome: 'Igual ao celular', icone: 'ri-smartphone-line' },
 ];
-const CHAVE = 'bc_tema';
+// Chave nova no redesign 3: todo mundo começa no visual novo uma vez; depois vale a escolha de cada um.
+const CHAVE = 'bc_tema_v3';
 
 export function temaGuardado(): Tema {
   try { const v = localStorage.getItem(CHAVE); return TEMAS.some((t) => t.id === v) ? (v as Tema) : 'escuro'; } catch { return 'escuro'; }
