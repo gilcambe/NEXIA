@@ -509,7 +509,7 @@ async function gravarHistorico(base) {
 
 // PDF v2.0 (seção 10, auditoria): toda ação que GRAVA deixa uma linha em prumo_users/{uid}/auditoria com o nome da ação,
 // a hora, o resultado e o id mexido. Nunca guarda valores, textos ou arquivos da pessoa. Ninguém edita essas linhas pelo app.
-const ACAO_GRAVA = /(_salvar|_apagar|_confirmar|_cancelar|_editar|_marcar|_importar|_vincular|_lancar|_gravar|_limpar|_centro|_enviar|_adicionar|_remover|_criar|_desfazer|_excluir|_ligar|_desligar|_link|_faturar|_iniciar|_parar)$|^(doc_confirmar|captura_notificacao|rotina_automatica|dados_apagar|dados_apagar_tudo)$/;
+const ACAO_GRAVA = /(_salvar|_apagar|_confirmar|_cancelar|_editar|_marcar|_importar|_vincular|_lancar|_gravar|_limpar|_centro|_enviar|_adicionar|_remover|_criar|_desfazer|_excluir|_ligar|_desligar|_link|_faturar|_iniciar|_parar)$|^(doc_confirmar|captura_notificacao|gmail_ingestao|rotina_automatica|dados_apagar|dados_apagar_tudo)$/;
 async function agir(uid, body, quem = {}) {
   const r = await agirSemAuditoria(uid, body, quem);
   const acao = String((body && body.acao) || '');
@@ -641,6 +641,19 @@ exports.handler = async (event) => {
   // Dono 03/12: notificação do banco entra sozinha. Automate (Android, grátis) / Atalhos (iPhone) mandam o texto para /api/prumo?captura=<código>.
   // Sem login: o código secreto é a chave (só o hash fica no banco); só grava lançamento desta pessoa, marcado "conferir".
   const qs = event.queryStringParameters || {};
+  // Dono 10/12/2026: ingestão do Gmail (scripts/gmail-ingestao.gs, 1x por dia às 7h). O script manda o movimento do
+  // Itaú já estruturado (data, valor, descrição, tipo). Autenticação: o mesmo código secreto do link de captura
+  // (só o hash fica no banco); sem ele, 401. Limite por minuto igual ao da captura. Nada aqui aceita escrita anônima.
+  if (qs.ingestao) {
+    const aut = require('./prumo-lib/automatico');
+    const uid = await aut.donoDoCodigo(deps.db(), qs.ingestao);
+    if (!uid) return responder(event, 401, { error: 'Link de ingestão inválido. Gere outro no app.' });
+    if (!dentroDoLimite(uid)) return responder(event, 429, { error: 'Muitos pedidos seguidos.' });
+    let corpo;
+    try { corpo = JSON.parse(event.body || '{}') || {}; } catch { return responder(event, 400, { error: 'Pedido inválido.' }); }
+    try { const [st, resp] = await agir(uid, { acao: 'gmail_ingestao', ...corpo }); return responder(event, st, resp); }
+    catch (e) { console.error('[prumo] ingestao', e && e.code); return responder(event, 500, { error: 'Algo deu errado.' }); }
+  }
   if (qs.captura) {
     const aut = require('./prumo-lib/automatico');
     const uid = await aut.donoDoCodigo(deps.db(), qs.captura);

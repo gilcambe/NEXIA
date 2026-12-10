@@ -48,6 +48,11 @@ const RE_DESPESA = /compra|pagamento|pago|pix enviado|enviou|transfer[eê]ncia (
 const CAT_NOTIF = [[/ifood|rappi|restaur|lanch|padaria|mercado|supermerc|atacad|a[cç]ougue|hortifruti|burger|pizza|cafe/i, 'alimentacao'], [/uber|99|posto|shell|ipiranga|petrobras|combust|estacion|ped[aá]gio|metr[oô]|[oô]nibus/i, 'transporte'],
   [/farm[aá]cia|drogaria|droga|raia|pacheco|hospital|cl[ií]nica|laborat/i, 'saude'], [/netflix|spotify|disney|prime|youtube|hbo|globoplay|apple|google/i, 'assinaturas'], [/enel|light|cemig|copel|sabesp|claro|vivo|tim|oi |condom|aluguel/i, 'moradia'],
   [/amazon|mercado ?livre|shopee|magalu|americanas|renner|riachuelo|c&a|shein/i, 'compras']];
+/** Categoria por palavra-chave (mesma tabela da notificação): o e-mail do Gmail já vem estruturado, sem categoria. */
+function categoriaPorTexto(texto, tipo) {
+  if (tipo === 'receita') return 'renda';
+  return ((CAT_NOTIF.find(([re]) => re.test(String(texto || ''))) || [])[1] || 'outros');
+}
 /** Texto de notificação do banco -> lançamento (ou null quando não é movimento de dinheiro). */
 function lerNotificacao(texto, hoje) {
   const t = String(texto || '').replace(/\s+/g, ' ').trim().slice(0, 500);
@@ -106,12 +111,40 @@ async function rotina(c, body) {
 
 async function agirAutomatico(acao, body, c) {
   if (acao === 'rotina_automatica') return rotina(c, body);
+  if (acao === 'gmail_ingestao') {
+    // Dono 10/12/2026: atualização automática pelo Gmail. O Google Apps Script (scripts/gmail-ingestao.gs, 1x por dia
+    // às 7h) lê os e-mails do Itaú (conta corrente/cartão) e manda o movimento já estruturado para cá, pelo link
+    // ?ingestao=<código> (o mesmo código secreto do link de captura; só o hash fica no banco). Nada aqui aceita
+    // escrita sem esse código. O lançamento entra pelo mesmo caminho de validação do doc_confirmar
+    // (normalizarLancamento) e nunca duplica: o id é o hash do conteúdo (idDe) e o total de uma fatura já gravada
+    // é recusado. Investimentos NÃO passam por aqui: eles ficam na Inter e andam pela cotação (bolsai/Brapi).
+    const doc = require('./documentos');
+    const v = doc.normalizarLancamento(body, null);
+    if (!v.ok) return [400, { error: v.motivo }];
+    const item = v.item;
+    const col = c.base.collection('lancamentos');
+    const id = doc.idDe(item);
+    const ja = await col.doc(id).get().catch(() => null);
+    if (ja && ja.exists) return [200, { ok: true, repetido: true, id }];
+    const { repeteFaturaGravada } = require('./duplicidade');
+    if (repeteFaturaGravada(item, await c.listar(col))) return [409, { error: 'fatura já gravada (mesmo valor)' }];
+    const regras = await doc.lerRegras(c.base).catch(() => ({}));
+    if (!item.categoria || item.categoria === 'outros') item.categoria = categoriaPorTexto((item.descricao || '') + ' ' + (item.estabelecimento || ''), item.tipo);
+    doc.aplicarRegras([item], regras);
+    const hoje = prv.hojeDe(c.agoraIso);
+    await col.doc(id).set({ ...item, status: prv.statusInicial(item.data, hoje), origem: 'gmail', conferir: true, criado_em: c.agoraIso });
+    const aRef = c.base.collection('config').doc('automatico');
+    const a = await aRef.get().catch(() => null); const ad = (a && a.exists && a.data()) || {};
+    await aRef.set({ ...ad, gmail_ultima: c.agoraIso, gmail_qtd: (Number(ad.gmail_qtd) || 0) + 1 }).catch(() => null);
+    return [200, { ok: true, id, lancamento: item }];
+  }
   if (acao === 'automatico_status') {
     const s = await c.base.collection('config').doc('automatico').get().catch(() => null);
     const cfg = (s && s.exists && s.data()) || {};
     const cap = await c.base.collection('config').doc('captura').get().catch(() => null);
     const pl = await require('./pluggy').agirPluggy('pluggy_status', {}, c).catch(() => null);
     return [200, { ultimo: cfg.ultimo_resumo || null, captura_ligada: !!(cap && cap.exists && cap.data() && cap.data().hash), captura_ultima: (cap && cap.exists && cap.data() && cap.data().ultima) || null,
+      gmail_ultima: cfg.gmail_ultima || null, gmail_qtd: Number(cfg.gmail_qtd) || 0,
       bancos_conectados: !!(pl && pl[1] && pl[1].conectado), bancos_configurado: !!(pl && pl[1] && pl[1].configurado) }];
   }
   if (acao === 'captura_link') {
