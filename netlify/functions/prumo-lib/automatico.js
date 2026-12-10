@@ -79,6 +79,15 @@ async function rotina(c, body) {
   const col = base.collection('lancamentos');
   const lancs = await c.listar(col);
   const criados = Object.fromEntries(Object.entries(cfg.criados || {}).filter(([k]) => k.slice(0, 7) >= hoje.slice(0, 7)));
+  const mes = hoje.slice(0, 7);
+  // Já lançado neste mês (realizado ou previsto, qualquer origem), por nome normalizado + valor em centavos.
+  const jaNoMes = new Set();
+  for (const l of lancs || []) {
+    if (String(l.data || '').slice(0, 7) !== mes) continue;
+    const cents = Math.round(Number(l.valor || 0) * 100);
+    jaNoMes.add(`${sem(l.descricao)}|${cents}`);
+    jaNoMes.add(`${sem(l.estabelecimento)}|${cents}`);
+  }
   for (const f of fixasDoMes(lancs, hoje)) {
     const k = `${hoje.slice(0, 7)}|${f.chave}`;
     if (criados[k]) continue; // apagou o previsto: não volta este mês
@@ -86,7 +95,34 @@ async function rotina(c, body) {
     await col.doc(id).set({ data: f.data, descricao: f.descricao, estabelecimento: f.estabelecimento, valor: f.valor, tipo: f.tipo, categoria: f.categoria, moeda: 'BRL', perfil: 'pf',
       instituicao: f.instituicao, conta_ou_cartao: f.conta_ou_cartao, documento: 'automatico', origem: 'automatico', criado_em: agoraIso });
     criados[k] = true;
+    const cents = Math.round(Number(f.valor || 0) * 100);
+    jaNoMes.add(`${sem(f.descricao)}|${cents}`);
+    jaNoMes.add(`${sem(f.estabelecimento)}|${cents}`);
     res.contas_fixas.push({ descricao: f.descricao, valor: f.valor, data: f.data, tipo: f.tipo });
+  }
+  // 1b) contas fixas declaradas em orcamento/atual.fixas ({nome, valor, dia}): viram previsto no dia de sempre.
+  // Id determinístico por fixa+mês, então rodar de novo não duplica; e uma conta já lançada no mês (manual ou
+  // automática) nunca é duplicada. Dia sem valor vira dia 1; dia 31 cai no último dia do mês curto.
+  const orcSnap = await base.collection('orcamento').doc('atual').get().catch(() => null);
+  const orc = (orcSnap && orcSnap.exists && orcSnap.data()) || {};
+  for (const fx of Array.isArray(orc.fixas) ? orc.fixas : []) {
+    const nome = String((fx && fx.nome) || '').trim();
+    const valor = r2(Number(fx && fx.valor));
+    if (!nome || !(valor > 0)) continue;
+    const cents = Math.round(valor * 100);
+    const chave = `${sem(nome)}|${cents}`;
+    if (jaNoMes.has(chave)) continue; // já tem este mês (realizado ou previsto, qualquer origem)
+    const dia = Math.min(Number(fx.dia) || 1, diasNoMes(mes));
+    const data = `${mes}-${String(dia).padStart(2, '0')}`;
+    if (data <= hoje) continue; // dia já passou e não veio: não invento gasto no passado
+    const id = 'rec-' + mes + '-' + hash(chave).slice(0, 18);
+    const k = `${mes}|fixa|${id}`;
+    if (criados[k]) continue; // apagou o previsto: não volta este mês
+    await col.doc(id).set({ data, descricao: nome, estabelecimento: nome, valor, tipo: 'despesa', categoria: 'outros', moeda: 'BRL', perfil: 'pf',
+      documento: 'automatico', origem: 'recorrencia', criado_em: agoraIso });
+    criados[k] = true;
+    jaNoMes.add(chave);
+    res.contas_fixas.push({ descricao: nome, valor, data, tipo: 'despesa', origem: 'fixa' });
   }
   // 2) bancos (Open Finance grátis do Meu Pluggy), se a pessoa ligou
   try {
