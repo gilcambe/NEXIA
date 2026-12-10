@@ -28,6 +28,7 @@ import { enviarPendentes } from '@/lib/pendentes';
 import { marcaGuardada, type Marca } from '@/lib/coach/profissionais';
 import PortaoAcesso from './PortaoAcesso';
 import TourGuiado from './TourGuiado';
+import DicaDoApp from './DicaDoApp';
 import { guardarUltimaTela, telaParaVoltar } from '@/lib/ultimaTela';
 
 // Menu enxuto: só as telas principais. As outras (Respirar, Equipe, Exames, Anti-Doping...) ficam em Ferramentas.
@@ -156,6 +157,7 @@ const CRIAR = [
   { to: '/coach/convites', label: 'Convidar aluno', desc: 'Link para o WhatsApp', icon: 'ri-user-add-line' },
   { to: '/coach/programas', label: 'Programa para vender', desc: 'Na sua loja', icon: 'ri-store-2-line' },
   { to: '/feed', label: 'Aviso para a equipe', desc: 'Todos os alunos veem', icon: 'ri-megaphone-line' },
+  { to: '/ferramentas/aula', label: 'Aula ao vivo', desc: 'Vídeo para todos os alunos', icon: 'ri-live-line' },
 ];
 
 function BottomTabs() {
@@ -463,6 +465,7 @@ function Shell() {
       <BottomTabs />
       <CoachPanel />
       <TourGuiado />
+      <DicaDoApp />
     </div>
   );
 }

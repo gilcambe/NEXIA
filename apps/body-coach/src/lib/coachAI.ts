@@ -12,7 +12,7 @@ const API_BASE: string = (import.meta.env.VITE_NEXIA_API_URL as string | undefin
 
 export interface TurnoConversa { role: 'user' | 'assistant'; content: string }
 
-export async function perguntar(papel: Papel, message: string, context: Record<string, unknown>, image?: string | string[], history?: TurnoConversa[], task?: 'receita' | 'cardio' | 'avaliacao' | 'produto' | 'importar' | 'ficha' | 'dieta', extra?: Record<string, unknown>): Promise<string> {
+export async function perguntar(papel: Papel, message: string, context: Record<string, unknown>, image?: string | string[], history?: TurnoConversa[], task?: 'receita' | 'cardio' | 'avaliacao' | 'produto' | 'importar' | 'ficha' | 'dieta' | 'aparelho' | 'raiox' | 'ajuste' | 'dia' | 'carteira' | 'clone' | 'espelho', extra?: Record<string, unknown>): Promise<string> {
   const fb = await getFirebase();
   const token = await fb?.auth.currentUser?.getIdToken();
   if (!token) throw new Error('Entre na sua conta para falar com a equipe.');

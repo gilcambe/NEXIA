@@ -35,6 +35,7 @@ import { anotarDoTexto, resumoSeries, setTreinoAtivo } from '@/lib/treinoAtivo';
 import { comandoDaFrase, ouvirUmaFrase, temMicrofone } from '@/lib/ouvir';
 import { ehRecorde } from '@/lib/recorde';
 import CompartilharCartao from '@/components/feature/CompartilharCartao';
+import { postarNosGrupos } from '@/lib/turma';
 import MonitorCardiaco from '@/components/feature/MonitorCardiaco';
 import { estadoFC, kcalMusculacao, zerarSessaoFC } from '@/lib/ferramentas/frequencia';
 import type { DadosCartao } from '@/lib/ferramentas/cartao';
@@ -282,6 +283,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   useTelaLigada(phase !== 'SESSION_COMPLETE');
 
   const addSet = (newSet: NewSet) => {
+    try { navigator.vibrate?.(18); } catch { /* sem vibração */ }
     const prev = setsByEx[exercise.id] ?? [];
     const setLog: SetLog = {
       id: `${exercise.id}-${Date.now()}`,
@@ -381,6 +383,35 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
     const t = await ouvirUmaFrase().promessa;
     setOuvindo(false);
     if (!t) { setAvisoVoz('Não ouvi. Toque no microfone e fale de novo.'); return; }
+    tratarFrase(t);
+  };
+  // Modo bolso: celular no bolso, fone no ouvido. O app escuta sozinho entre as falas do coach
+  // e anota a série falada ("fiz 10 com 40"), sem tocar na tela.
+  const [bolso, setBolso] = useState(() => new URLSearchParams(window.location.search).get('bolso') === '1');
+  const tratarRef = useRef<(t: string) => void>(() => undefined);
+  // Veio do atalho Modo bolso (tela Hoje): já liga a voz do coach.
+  useEffect(() => { if (bolso) { definirVoz(true); setVoz(true); setAvisoVoz('Modo bolso ligado: guarde o celular. Ao terminar a série, fale "10 com 40", "próximo", "pular" ou "repetir".'); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!bolso || phase !== 'EXERCISE_ACTIVE') return;
+    let vivo = true;
+    let parar: (() => void) | null = null;
+    const ciclo = async () => {
+      while (vivo) {
+        if (window.speechSynthesis?.speaking) { await new Promise((r) => setTimeout(r, 400)); continue; }
+        setOuvindo(true);
+        const o = ouvirUmaFrase(12000);
+        parar = o.parar;
+        const t = await o.promessa;
+        setOuvindo(false);
+        if (!vivo) break;
+        if (t) tratarRef.current(t);
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    };
+    void ciclo();
+    return () => { vivo = false; parar?.(); setOuvindo(false); };
+  }, [bolso, phase]);
+  const tratarFrase = (t: string) => {
     const cmd = comandoDaFrase(t);
     if (cmd === 'proximo') { setResting(false); finishExercise(); setAvisoVoz(`"${t}": fui para o próximo exercício.`); return; }
     if (cmd === 'pular') { setResting(false); setAvisoVoz(`"${t}": descanso encerrado.`); return; }
@@ -393,7 +424,9 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
     }
     const r = anotarDoTexto(t, user?.id);
     setAvisoVoz(r ?? `Ouvi "${t}", mas não achei carga e repetições. Ex.: "12 com 30 quilos".`);
+    if (bolso) falar(r ? 'Anotado.' : 'Não entendi. Fale: dez com quarenta.', true);
   };
+  tratarRef.current = tratarFrase;
 
   // Extrair faixa de repetições alvo do exercício (ex: "8-12 reps" -> [8, 12])
   const parseReps = (target: string): [number, number] => {
@@ -453,7 +486,14 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
           {temMicrofone() && (
             <button type="button" onClick={() => void falarSerie()} aria-pressed={ouvindo} data-testid="falar-serie" aria-label="Falar a série (ex.: 12 com 30 quilos)"
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold ${ouvindo ? 'animate-pulse bg-red-500 text-background-50' : 'border border-background-200 bg-background-50 text-foreground-700'}`}>
-              <i className="ri-mic-line text-base"></i>{ouvindo ? 'Ouvindo…' : 'Falar série'}
+              <i className="ri-mic-line text-base"></i>{ouvindo && !bolso ? 'Ouvindo…' : 'Falar série'}
+            </button>
+          )}
+          {temMicrofone() && vozDisponivel() && (
+            <button type="button" data-testid="modo-bolso" aria-pressed={bolso}
+              onClick={() => { const n = !bolso; setBolso(n); if (n) { definirVoz(true); setVoz(true); falar('Modo bolso ligado. Guarde o celular. Ao terminar a série, fale, por exemplo: dez com quarenta.', true); setAvisoVoz('Modo bolso: fale "10 com 40", "próximo", "pular" ou "repetir". O app escuta sozinho.'); } else { setAvisoVoz(''); falar('Modo bolso desligado.', true); } }}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold ${bolso ? 'bg-primary-500 text-background-50' : 'border border-background-200 bg-background-50 text-foreground-700'}`}>
+              <i className={`ri-headphone-line text-base ${bolso && ouvindo ? 'animate-pulse' : ''}`}></i>{bolso ? 'Bolso ligado' : 'Modo bolso'}
             </button>
           )}
           <MomentoTreino />
@@ -956,6 +996,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
               ],
               destaque: rec ? `Novo recorde: ${rec.name}` : undefined,
             });
+            void postarNosGrupos({ tipo: 'treino', titulo: session.title, minutos: durationMin, kcal: kcalTreino });
             falar(fraseFim(durationMin, kcalTreino));
             void enviarStatusDupla({ exercicio: 'Treino concluído', series: totalSets, recado: 'Terminei! 💪' }, true);
             setPhase('SESSION_COMPLETE');
@@ -1034,7 +1075,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             <Confete />
             <p className="text-xs font-semibold uppercase tracking-wide text-accent-700">Treino concluído · {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'short' })}</p>
             <h2 className="mt-1 font-heading text-2xl font-bold text-foreground-950">{cartao?.titulo ?? 'Sessão concluída!'}</h2>
-            {cartao?.destaque && <p className="mx-auto mt-2 inline-block rounded-full bg-amber-200 px-3 py-1 text-sm font-bold text-amber-900">🏆 {cartao.destaque}</p>}
+            {cartao?.destaque && <p className="bc-surgir bc-brilho mx-auto mt-2 inline-block rounded-full bg-amber-200 px-3 py-1 text-sm font-bold text-amber-900">🏆 {cartao.destaque}</p>}
             {cartao && (
               <div className="mx-auto mt-4 grid max-w-md grid-cols-2 gap-px overflow-hidden rounded-2xl bg-background-200 text-left">
                 {cartao.itens.map((it) => (

@@ -201,3 +201,16 @@ main h1.text-xl { font-size: 1.625rem; line-height: 2rem; font-weight: 800; }
 .dark .bg-white { background-color: oklch(var(--background-50)); }
 .dark .shadow-sm { box-shadow: none; }
 .dark [class*="border-background-200"] { border-color: oklch(1 0 0 / 0.07); }
+
+/* Efeitos discretos (09/12/2026): números que surgem, brilho de recorde, toque que afunda, cartões que entram.
+   Quem pede menos movimento no celular não vê nenhum. */
+@keyframes bc-surgir { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes bc-brilho { 0%, 100% { box-shadow: 0 0 0 0 rgb(249 115 22 / 0); } 50% { box-shadow: 0 0 0 6px rgb(249 115 22 / 0.25); } }
+@keyframes bc-reluz { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+.bc-surgir { animation: bc-surgir 0.45s cubic-bezier(.2,.8,.2,1) both; }
+.bc-brilho { animation: bc-brilho 1.6s ease-in-out 2; }
+.bc-reluz { background-image: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.25) 50%, transparent 70%); background-size: 200% 100%; animation: bc-reluz 2.4s ease-in-out infinite; }
+main section:not([class*="translate"]) { animation: bc-surgir 0.35s cubic-bezier(.2,.8,.2,1) both; }
+:where(main a, main button):not([class*="translate"]) { transition: transform 0.12s ease, opacity 0.12s ease; }
+:where(main a, main button):not([class*="translate"]):active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .bc-surgir, .bc-brilho, .bc-reluz, main section { animation: none !important; } :where(main a, main button):active { transform: none !important; } }

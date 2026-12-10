@@ -132,13 +132,18 @@ async function profissionais(body, uid, db, eu) {
       if (w && (w.length < 10 || w.length > 13)) return [400, { error: 'WhatsApp inválido. Use DDD + número.' }];
       extra.whats = w;
     }
+    // Encontre um personal: cidade, especialidades e se aparece na busca (só com o coach escolhendo).
+    if (typeof body.cidade === 'string') extra.cidade = limpa(body.cidade, 60);
+    if (Array.isArray(body.especialidades)) extra.especialidades = body.especialidades.map((e) => limpa(e, 30)).filter(Boolean).slice(0, 6);
+    if (typeof body.buscavel === 'boolean') extra.buscavel = body.buscavel;
+    if (typeof body.atendeOnline === 'boolean') extra.atendeOnline = body.atendeOnline;
     await dir.doc(uid).set({ marca, ...extra }, { merge: true });
     return [200, { marca, ...extra, codigo: eu.codigo || '' }];
   }
   // Dados da página pública do coach (para a tela Minha marca abrir já preenchida).
   if (acao === 'marca_ver') {
     if (eu.papel !== 'coach') return [403, { error: 'Só para coach.' }];
-    return [200, { marca: eu.marca || null, bio: eu.bio || '', whats: eu.whats || '', codigo: eu.codigo || '' }];
+    return [200, { marca: eu.marca || null, bio: eu.bio || '', whats: eu.whats || '', codigo: eu.codigo || '', cidade: eu.cidade || '', especialidades: eu.especialidades || [], buscavel: !!eu.buscavel, atendeOnline: !!eu.atendeOnline }];
   }
 
   // ── Convites em lote ──

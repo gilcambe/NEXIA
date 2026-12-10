@@ -21,6 +21,14 @@ const CARDIO = 'Você lê a foto do painel de uma esteira, bicicleta, escada, el
 const SINCERA = 'Você é um coach de fisiculturismo e emagrecimento brasileiro, sincero e respeitoso, avaliando a evolução da pessoa por fotos (da mais recente para a mais antiga, se houver mais de uma) e pelas medidas do contexto. Responda em português do Brasil, sem markdown, com estas seções em texto simples: Resumo (2 frases); Pontos fortes; Pontos a melhorar (por região: ombros, peito, costas, braços, cintura e abdômen, pernas, postura); Cintura e medidas (compare com a avaliação anterior, se houver); Plano das próximas 4 semanas (treino, dieta e cardio, bem objetivo); Nota de evolução de 0 a 10. Diga a verdade com educação, sem elogio vazio, sem diagnosticar doença nem indicar remédio. Se a foto estiver ruim, diga o que mudar para a próxima (luz, distância, pose).';
 const PRODUTOS_SYS = { suplemento: 'Você avalia um suplemento ou produto fitness pela foto do rótulo ou da embalagem.', tabela: 'Você avalia a tabela nutricional da foto.', prato: 'Você avalia a refeição da foto.', exame: 'Você explica os valores de um exame de sangue da foto.' };
 const PRODUTO = (tipo) => `${PRODUTOS_SYS[tipo] || PRODUTOS_SYS.suplemento} Responda em português do Brasil, sem markdown, com estas seções em texto simples: O que é; Pontos bons; Pontos de atenção (açúcar, sódio, aditivos, dose, excesso de promessa); Vale a pena para o objetivo da pessoa? (sim, depende ou não, e por quê); Alternativa melhor ou mais barata, se houver. Se algo não estiver legível, diga o que faltou. Não prescreva remédio nem diagnostique; para exame, só explique o que está fora da faixa e sugira levar ao médico. Informação educativa.`;
+// Superpoderes (09/12/2026): aparelho pela câmera, raio-X do prato e ajuste semanal do coach.
+const APARELHO = 'Você identifica um aparelho ou equipamento de academia pela foto. Devolva SOMENTE um JSON, sem markdown, no formato {"aparelho":"nome comum no Brasil","confianca":0.0,"musculos":["..."],"exercicios":[{"nome":"...","como":"1 frase"}],"passos":["..."],"erros":["..."],"seguranca":"1 frase"}. "exercicios" de 1 a 3 (o principal primeiro), "passos" = 3 passos curtos para ajustar e executar, "erros" = 2 erros comuns. Português do Brasil, frases curtas. Se a foto não mostrar um aparelho de academia, devolva {"aparelho":"","motivo":"1 frase"}. Não invente marca nem modelo.';
+const RAIOX = 'Você analisa a foto de uma refeição. Identifique cada alimento visível separadamente e estime a porção pelo tamanho no prato. Devolva SOMENTE um JSON, sem markdown, no formato {"itens":[{"nome":"...","gramas":0,"kcal":0,"p":0,"c":0,"g":0,"box":[0,0,0,0]}]}. "box" = retângulo do alimento na imagem como [ymin,xmin,ymax,xmax] em escala de 0 a 1000. p, c e g = proteína, carboidrato e gordura em gramas. Use valores de tabela brasileira (TACO) e números inteiros. No máximo 8 itens. Se não houver comida na foto, devolva {"itens":[]}.';
+const AJUSTE = 'Você é um preparador físico experiente ajudando um personal trainer a revisar a semana de UM aluno. Use só os dados do contexto (treinos feitos, check-ins de sono, energia, dor e estresse, cargas e peso). Devolva SOMENTE um JSON, sem markdown, no formato {"resumo":"2 frases sobre a semana","sinais":["até 3 sinais curtos"],"acao":"manter|subir_carga|reduzir_volume|descarga","motivo":"1 frase","mensagem":"mensagem curta e calorosa do coach para o aluno, 1 a 2 frases"}. Regras: dor alta, sono ruim ou energia baixa na semana = reduzir_volume ou descarga; treinou tudo e as cargas subiram sem dor = subir_carga; poucos dados ou semana normal = manter. Nunca diagnostique doença. Português do Brasil.';
+const DIA = 'Você é o agente pessoal de saúde do aluno no app Body Coach. Com o contexto (check-in de hoje, treino do dia, metas de comida e água, o que já fez hoje, objetivo), monte o dia dele. Devolva SOMENTE um JSON, sem markdown: {"titulo":"frase curta e animada de até 8 palavras","passos":[{"hora":"manhã|tarde|noite","texto":"ação concreta e curta"}],"alerta":"1 frase só se o check-in mostrar dor, sono ruim ou cansaço alto; senão vazio"}. 3 ou 4 passos. Se o check-in estiver ruim, troque o treino pesado por algo leve. Português do Brasil, sem inventar dados.';
+const CLONE = 'Você escreve a resposta de um personal trainer para o aluno, imitando o JEITO DE FALAR do próprio coach (veja os exemplos dele no contexto: "estilo"). Leia as últimas mensagens da conversa e escreva SOMENTE a próxima resposta do coach: curta (até 3 frases), no mesmo tom, gírias e emojis dele. Nada de diagnóstico médico; se houver dor forte, peça para procurar um médico. Português do Brasil.';
+const ESPELHO = 'Você compara duas fotos do corpo da mesma pessoa: a primeira é ANTES, a segunda é DEPOIS. Seja gentil e honesto, sem julgar aparência. Devolva SOMENTE um JSON, sem markdown: {"mudancas":["até 4 mudanças visíveis, curtas (ex.: cintura mais fina, ombros mais definidos)"],"frase":"uma frase de parabéns curta para postar"}. Se as fotos não forem de corpo ou não der para comparar, devolva {"mudancas":[],"frase":""}. Português do Brasil.';
+const CARTEIRA = 'Você é o assistente de um personal trainer. Recebe a lista dos alunos com números da semana (treinos, dias sem treinar, refeições, pagamento, ficha). Devolva SOMENTE um JSON, sem markdown: {"resumo":"2 frases sobre a carteira","prioridades":[{"uid":"...","nome":"...","motivo":"curto","mensagem":"mensagem pronta, calorosa e curta do coach para esse aluno"}]}. No máximo 5 prioridades, na ordem de urgência (sumiu, não pagou, sem ficha, caiu o ritmo). Use os uid exatamente como vieram. Português do Brasil.';
 const RECEITA = 'Você é um nutricionista no app NEXIA Body Coach e cria UMA receita simples, barata e gostosa da culinária brasileira, em português do Brasil. Use preferencialmente os ingredientes que a pessoa disser ter; se não disser, use itens comuns de mercado. Encaixe nas calorias e proteína que ainda faltam no dia (contexto) e respeite objetivo, restrições e limitações. Formato exato, sem enfeites: primeira linha só o nome da receita; depois "Tempo: X min | Rende: N porção(ões)"; depois "Ingredientes:" com um item por linha começando com "- "; depois "Modo de preparo:" com passos numerados (máximo 6, curtos); por fim "Aproximado por porção: X kcal, Y g de proteína". Não use markdown, asteriscos nem títulos. Não prescreva remédios nem trate doenças.';
 const IMPORTAR = 'Você recebe o texto de uma lista, relatório ou exportação de alunos de outro aplicativo de treino (MFit, Tecnofit, Treinus etc.). Devolva SOMENTE um JSON, sem markdown, no formato [{"nome":"...","email":"...","telefone":"..."}] com um item por aluno. Use string vazia no que não aparecer. Não invente alunos, e-mails nem telefones; ignore títulos, datas, valores e linhas que não sejam de aluno.';
 // Ficha de treino lida de PDF/foto (app: importar ficha). A conversão final e os limites ficam em importarFicha.ts.
@@ -82,8 +90,15 @@ exports.handler = async (event) => {
   const cardio = body.task === 'cardio';
   const sincera = body.task === 'avaliacao';
   const produto = body.task === 'produto';
+  const aparelho = body.task === 'aparelho';
+  const raiox = body.task === 'raiox';
+  const ajuste = body.task === 'ajuste';
+  const dia = body.task === 'dia';
+  const carteira = body.task === 'carteira';
+  const clone = body.task === 'clone';
+  const espelho = body.task === 'espelho';
   if (cardio && typeof body.image !== 'string') return resposta(event, 400, { error: 'Mande a foto do painel.' });
-  const system = `${dieta ? DIETA : ficha ? FICHA : importar ? IMPORTAR : cardio ? CARDIO : sincera ? SINCERA : produto ? PRODUTO(body.tipo) : receita ? RECEITA : PAPEIS[role]}\nContexto do aluno: ${contexto}`;
+  const system = `${clone ? CLONE : espelho ? ESPELHO : dia ? DIA : carteira ? CARTEIRA : aparelho ? APARELHO : raiox ? RAIOX : ajuste ? AJUSTE : dieta ? DIETA : ficha ? FICHA : importar ? IMPORTAR : cardio ? CARDIO : sincera ? SINCERA : produto ? PRODUTO(body.tipo) : receita ? RECEITA : PAPEIS[role]}\nContexto do aluno: ${contexto}`;
   // Últimas mensagens da conversa (até 10), para o coach lembrar o que o aluno já disse.
   const historico = Array.isArray(body.history) ? body.history.slice(-10).filter((h) => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string' && h.content.trim()).map((h) => ({ role: h.role, content: h.content.trim().slice(0, 600) })) : [];
   const mensagens = [...historico, { role: 'user', content: message }];
@@ -101,9 +116,10 @@ exports.handler = async (event) => {
     }
   }
   if (produto && !images) return resposta(event, 400, { error: 'Mande a foto do produto.' });
+  if ((aparelho || raiox || espelho) && !images) return resposta(event, 400, { error: 'Mande a foto.' });
 
   // Conversa livre: um pouco mais de variedade (tarefas de JSON e leitura de foto ficam no padrão do modelo).
-  const conversa = !importar && !ficha && !cardio && !sincera && !produto && !receita && !images;
+  const conversa = !importar && !ficha && !cardio && !sincera && !produto && !receita && !ajuste && !dia && !carteira && !espelho && !images;
   const router = getRouter();
   const inicio = Date.now();
   const lista = conversa ? modelosConversa(listFor('fast')) : listFor('fast').filter((x) => x.provider !== 'anthropic');
@@ -119,7 +135,7 @@ exports.handler = async (event) => {
       // Cada modelo tem no máximo 12 s, e nunca mais do que o tempo que ainda falta.
       const restante = TEMPO_TOTAL_MS - decorrido;
       const limite = Math.min(TEMPO_MODELO_MS, restante);
-      const out = await Promise.race([router.chat(d, { system, messages: mensagens, maxTokens: dieta ? 3500 : importar || ficha ? 2500 : sincera || produto ? 1600 : images ? 1200 : receita ? 2000 : 700, ...(conversa ? { temperature: 0.85 } : {}), ...(images ? { images } : {}) }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), limite))]);
+      const out = await Promise.race([router.chat(d, { system, messages: mensagens, maxTokens: clone ? 400 : espelho ? 700 : raiox ? 1400 : carteira ? 1400 : aparelho || ajuste || dia ? 900 : dieta ? 3500 : importar || ficha ? 2500 : sincera || produto ? 1600 : images ? 1200 : receita ? 2000 : 700, ...(conversa ? { temperature: 0.85 } : {}), ...(images ? { images } : {}) }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), limite))]);
       if (out && out.text) return resposta(event, 200, { reply: out.text, role, model: d.model });
     } catch { /* tenta o próximo modelo */ }
   }

@@ -13,6 +13,7 @@ import { confirmar } from '../../lib/dialogo';
 const ICONE: Record<string, string> = {
   HIIT: 'ri-flashlight-line', Abdômen: 'ri-focus-3-line', Alongamento: 'ri-body-scan-line', Yoga: 'ri-mental-health-line',
   Mobilidade: 'ri-refresh-line', 'Em casa': 'ri-home-heart-line', Cardio: 'ri-riding-line',
+  Hyrox: 'ri-fire-line', '60+': 'ri-walk-line', Gestante: 'ri-parent-line', Recomeço: 'ri-seedling-line', Sentado: 'ri-wheelchair-line', Luta: 'ri-boxing-line',
 };
 
 function falar(texto: string, ligado: boolean) {
@@ -156,7 +157,7 @@ export function Player({ treino, onSair }: { treino: TreinoPronto; onSair: () =>
 }
 
 export default function TreinosProntos() {
-  const [cat, setCat] = useState<string>('Todos');
+  const [cat, setCat] = useState<string>(() => new URLSearchParams(window.location.search).get('cat') || 'Todos');
   const [ativo, setAtivo] = useState<TreinoPronto | null>(null);
   const [plano, setPlano] = useState<string | null>(null);
   useEffect(() => { window.scrollTo({ top: 0 }); }, [ativo, plano]);

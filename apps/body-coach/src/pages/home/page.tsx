@@ -6,6 +6,24 @@ import { useNutrition } from '@/components/feature/NutritionContext';
 import DailyCheckIn from './components/DailyCheckIn';
 import TodayCard from './components/TodayCard';
 import AvisoAnamnese from './components/AvisoAnamnese';
+import AgenteDia from './components/AgenteDia';
+import ChegouAcademia from './components/ChegouAcademia';
+import ChamadaCoach from './components/ChamadaCoach';
+
+const SUPER = [
+  { to: '/ferramentas/contador', nome: 'Personal pela câmera', desc: 'Corrige sua postura falando', icone: 'ri-user-voice-line', fundo: 'linear-gradient(140deg,#f97316,#c2410c)' },
+  { to: '/ferramentas/raio-x', nome: 'Raio-X do prato', desc: 'Calorias de cada comida', icone: 'ri-scan-2-line', fundo: 'linear-gradient(140deg,#10b981,#047857)' },
+  { to: '/ferramentas/aparelho', nome: 'Aponte para o aparelho', desc: 'Como usar e sua carga', icone: 'ri-camera-lens-line', fundo: 'linear-gradient(140deg,#3b82f6,#1d4ed8)' },
+  { to: '/ferramentas/corpo-vivo', nome: 'Corpo vivo', desc: 'Músculos prontos e cansados', icone: 'ri-body-scan-line', fundo: 'linear-gradient(140deg,#a855f7,#6d28d9)' },
+  { to: '/ferramentas/futuro', nome: 'Você em 12 semanas', desc: 'Seu corpo projetado', icone: 'ri-time-line', fundo: 'linear-gradient(140deg,#ec4899,#be185d)' },
+  { to: '/workout?bolso=1', nome: 'Modo bolso', desc: 'Treine só pela voz', icone: 'ri-headphone-line', fundo: 'linear-gradient(140deg,#334155,#0f172a)' },
+  { to: '/ferramentas/disputas', nome: 'Disputas', desc: 'Quem treina mais em 30 dias?', icone: 'ri-trophy-line', fundo: 'linear-gradient(140deg,#7c3aed,#db2777)' },
+  { to: '/ferramentas/idade-corpo', nome: 'Idade do corpo', desc: 'Quantos anos tem seu corpo?', icone: 'ri-hourglass-2-line', fundo: 'linear-gradient(140deg,#6366f1,#1e1b4b)' },
+  { to: '/ferramentas/gemeo', nome: 'Gêmeo digital', desc: 'E se eu...? Veja no corpo', icone: 'ri-user-shared-line', fundo: 'linear-gradient(140deg,#14b8a6,#0f766e)' },
+  { to: '/ferramentas/cidade', nome: 'Desafio da cidade', desc: 'O mais ativo da cidade', icone: 'ri-building-4-line', fundo: 'linear-gradient(140deg,#0ea5e9,#6366f1)' },
+  { to: '/ferramentas/antes-depois', nome: 'Antes e depois', desc: 'Post pronto da sua mudança', icone: 'ri-contrast-2-line', fundo: 'linear-gradient(140deg,#f43f5e,#9f1239)' },
+  { to: '/ferramentas/hyrox', nome: 'Hyrox', desc: 'Simulado e plano da prova', icone: 'ri-fire-line', fundo: 'linear-gradient(140deg,#f59e0b,#b91c1c)' },
+] as const;
 import AvisoFotos from './components/AvisoFotos';
 import BaixarApp from '@/components/feature/BaixarApp';
 import { semanaAtual } from '@/lib/semanaTreinos';
@@ -23,6 +41,8 @@ export default function Home() {
   const { hasCheckedToday, result } = useReadiness();
   const { totals, targets, water, waterGoal, addWater } = useNutrition();
   const navigate = useNavigate();
+  // Chegou por convite de disputa antes de entrar na conta: leva direto para a disputa.
+  useEffect(() => { try { if (localStorage.getItem('bc_disputa_pendente')) navigate('/ferramentas/disputas'); } catch { /* sem armazenamento */ } }, [navigate]);
   const [fazendoCheckin, setFazendoCheckin] = useState(false);
 
   // Quem ainda não montou o plano vai uma vez para o passo a passo de 1 minuto.
@@ -103,6 +123,10 @@ export default function Home() {
       </div>
       {fazendoCheckin && !hasCheckedToday && <DailyCheckIn />}
 
+      <ChamadaCoach />
+      <ChegouAcademia treinouHoje={semana.some((d) => d.hoje && d.feito)} />
+      <AgenteDia />
+
       {/* Um aviso por vez: primeiro o plano; depois anamnese ou fotos (cada um só aparece quando falta). */}
       {profile && !profile.onboarding ? (
         <Link to="/onboarding" className="flex items-center gap-3 rounded-[20px] border border-primary-200 bg-primary-50 p-3">
@@ -116,6 +140,19 @@ export default function Home() {
           <AvisoFotos />
         </>
       )}
+
+      {/* Superpoderes: o que só o Body Coach faz, a um toque. */}
+      <section data-testid="superpoderes">
+        <p className="mb-1.5 px-1 text-xs font-bold uppercase tracking-wider text-foreground-500">Só no Body Coach</p>
+        <div className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {SUPER.map((x) => (
+            <Link key={x.to} to={x.to} className="relative flex w-[132px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[20px] p-3 text-white" style={{ background: x.fundo, minHeight: 128 }}>
+              <i className={`${x.icone} text-2xl`}></i>
+              <span><span className="block font-heading text-sm font-extrabold leading-tight">{x.nome}</span><span className="mt-0.5 block text-[11px] leading-snug text-white/80">{x.desc}</span></span>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {/* Atalhos discretos para o que saiu da tela (nada some). */}
       <nav className="mt-auto flex flex-wrap justify-center gap-2 pt-1" aria-label="Mais atalhos" data-testid="ir-ferramentas">

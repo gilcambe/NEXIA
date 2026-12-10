@@ -49,7 +49,9 @@ test('BCAI-loja. a Loja tem mais de 80 produtos, ids únicos e o código de afil
   const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path'); const ts = require('typescript');
   const src = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/ferramentas/loja.ts'), 'utf8');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bc-loja-'));
-  fs.writeFileSync(path.join(dir, 'loja.mjs'), ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText);
+  const tr = (t) => ts.transpileModule(t, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText.split("from './lojaCatalogo'").join("from './lojaCatalogo.mjs'");
+  fs.writeFileSync(path.join(dir, 'loja.mjs'), tr(src));
+  fs.writeFileSync(path.join(dir, 'lojaCatalogo.mjs'), tr(fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/ferramentas/lojaCatalogo.ts'), 'utf8')));
   const m = await import(require('node:url').pathToFileURL(path.join(dir, 'loja.mjs')).href);
   assert.ok(m.PRODUTOS.length >= 80);
   assert.equal(new Set(m.PRODUTOS.map((x) => x.id)).size, m.PRODUTOS.length);

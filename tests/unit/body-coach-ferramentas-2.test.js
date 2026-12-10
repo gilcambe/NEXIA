@@ -10,7 +10,7 @@ const { pathToFileURL } = require('node:url');
 async function carregar() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bc-ferr2-'));
   const arqs = { dietPlan: '../../apps/body-coach/src/lib/dietPlan.ts', cargaSugerida: '../../apps/body-coach/src/lib/cargaSugerida.ts' };
-  for (const n of ['calculadoras', 'conquistas', 'periodizacao', 'historicoCarga', 'treinosProntos', 'oQueComer', 'contadorReps', 'retrospectiva', 'dicas', 'loja']) arqs[n] = `../../apps/body-coach/src/lib/ferramentas/${n}.ts`;
+  for (const n of ['calculadoras', 'conquistas', 'periodizacao', 'historicoCarga', 'treinosProntos', 'oQueComer', 'contadorReps', 'retrospectiva', 'dicas', 'loja', 'lojaCatalogo']) arqs[n] = `../../apps/body-coach/src/lib/ferramentas/${n}.ts`;
   for (const [nome, rel] of Object.entries(arqs)) {
     const src = fs.readFileSync(path.join(__dirname, rel), 'utf8');
     let out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -121,5 +121,5 @@ test('saúde: pressão, glicemia e dica do dia; loja recomenda pelo perfil', asy
   assert.ok(rec.some((p) => p.id === 'whey') && rec.some((p) => p.id === 'vitd'));
   assert.ok(!rec.some((p) => p.id === 'creatina'));
   assert.match(l.linkAmazon('whey protein'), /^https:\/\/www\.amazon\.com\.br\/s\?k=whey\+protein&tag=gilcambe-20$/);
-  assert.match(l.linkMercadoLivre('whey protein'), /lista\.mercadolivre\.com\.br\/whey-protein$/);
+  assert.match(l.linkMercadoLivre('whey protein'), /lista\.mercadolivre\.com\.br\/whey-protein\?matt_word=gildivanbezerra&matt_tool=96374820$/);
 });
