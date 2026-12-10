@@ -27,7 +27,6 @@ const GRAFICOS = [
 const ABAS: { id: Aba; label: string; icone: string }[] = [
   { id: 'resumo', label: 'Resumo', icone: 'ri-dashboard-line' },
   { id: 'corpo', label: 'Corpo', icone: 'ri-user-heart-line' },
-  { id: 'avaliacoes', label: 'Avaliações', icone: 'ri-file-list-3-line' },
   { id: 'fotos', label: 'Fotos', icone: 'ri-camera-line' },
   { id: 'graficos', label: 'Gráficos', icone: 'ri-line-chart-line' },
 ];
@@ -37,8 +36,11 @@ export default function Evolution() {
   const { entries, loading, error, reload, goalBodyFat, goalWeight, perfil, height } = useProgressData(user?.id);
   const serie = useMemo(() => montarSerie(entries, perfil), [entries, perfil]);
   const [params, setParams] = useSearchParams();
-  const aba = (ABAS.find((a) => a.id === params.get('aba'))?.id ?? 'resumo') as Aba;
-  const irPara = (a: Aba) => {
+  // Redesign A7: Avaliações entram em Corpo (o endereço antigo ?aba=avaliacoes continua funcionando).
+  const pedida = params.get('aba') === 'avaliacoes' ? 'corpo' : params.get('aba');
+  const aba = (ABAS.find((a) => a.id === pedida)?.id ?? 'resumo') as Aba;
+  const irPara = (pedido: Aba) => {
+    const a = pedido === 'avaliacoes' ? 'corpo' : pedido;
     setParams(a === 'resumo' ? {} : { aba: a }, { replace: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -64,18 +66,17 @@ export default function Evolution() {
 
   return (
     <div className="tela">
-      <h1 className="font-heading text-xl font-bold text-foreground-950">Evolução</h1>
+      <h1 className="font-heading text-xl font-bold text-foreground-950">Progresso</h1>
 
-      <nav className="sticky top-0 z-20 -mx-1 grid grid-cols-5 gap-1 rounded-2xl border border-background-200 bg-background-50/95 p-1 backdrop-blur" aria-label="Seções da evolução">
+      <nav className="sticky top-0 z-20 -mx-1 grid grid-cols-4 gap-1 rounded-xl bg-background-100 p-1" aria-label="Seções da evolução">
         {ABAS.map((a) => (
           <button
             key={a.id}
             type="button"
             onClick={() => irPara(a.id)}
             aria-current={aba === a.id ? 'page' : undefined}
-            className={`flex flex-col items-center gap-0.5 rounded-xl py-2 text-xs font-semibold transition alto:py-1.5 ${aba === a.id ? 'bg-primary-500 text-background-50 dark:text-foreground-950' : 'text-foreground-600'}`}
+            className={`rounded-lg py-2 text-sm font-semibold transition ${aba === a.id ? 'bg-background-50 text-foreground-950 shadow-sm' : 'text-foreground-500'}`}
           >
-            <i className={`${a.icone} hidden text-base alto:block`}></i>
             {a.label}
           </button>
         ))}
@@ -113,7 +114,7 @@ export default function Evolution() {
       )}
 
       {aba === 'corpo' && <ResumoEvolucao parte="corpo" uid={user?.id} altura={height} serie={serie} perfil={perfil} volume={volumeSemana} metaGordura={goalBodyFat || null} metaPeso={goalWeight} irPara={irPara} onMudou={reload} />}
-      {aba === 'avaliacoes' && <AbaAvaliacoes uid={user?.id} perfil={perfil} entries={entries} serie={serie} onMudou={reload} />}
+      {aba === 'corpo' && <AbaAvaliacoes uid={user?.id} perfil={perfil} entries={entries} serie={serie} onMudou={reload} />}
       {aba === 'fotos' && <AbaFotos uid={user?.id} entries={entries} serie={serie} onMudou={reload} />}
       {aba === 'graficos' && (
         <div className="tela tela-fim">

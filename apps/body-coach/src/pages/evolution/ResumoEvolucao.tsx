@@ -13,7 +13,6 @@ import { compartilharArquivo } from '@/lib/avaliacao/imagens';
 import { gerarIcsReavaliacao } from '@/lib/lembretes';
 import PainelCorpo from './corpo3d/PainelCorpo';
 import BodyTwin, { type Angle, type RegionKey } from './components/BodyTwin';
-import CoachEvolucao from './CoachEvolucao';
 import MetasCorpo, { useMetas } from './MetasCorpo';
 
 const fmt = (n: number | undefined | null, c = 1) => (n == null ? '—' : n.toLocaleString('pt-BR', { maximumFractionDigits: c }));
@@ -154,19 +153,17 @@ export default function ResumoEvolucao({
       </>)}
 
       {parte === 'resumo' && (<>
-      <Card padding="p-4" className={ult ? '' : 'flex flex-1 flex-col'}>
+      <Card padding="p-4">
         <div className="mb-2 flex items-center gap-2">
           <i className="ri-ruler-line text-lg text-primary-500"></i>
           <h2 className="font-heading text-base font-semibold text-foreground-950">Última avaliação</h2>
           <span className="ml-auto text-xs text-foreground-500">{ult ? dataBr(ult.data) : 'nenhuma ainda'}</span>
         </div>
         {!ult ? (
-          <EstadoVazio
-            icone="ri-ruler-line"
-            texto="Comece importando o laudo da balança ou do nutricionista, ou preencha suas medidas."
-            acao={<button type="button" onClick={() => irPara('avaliacoes')} className="mt-1 rounded-xl bg-primary-500 px-5 py-2.5 text-sm font-semibold text-background-50 alto:py-3 alto:text-base dark:text-foreground-950">Fazer minha primeira avaliação</button>}
-            testId="resumo-vazio"
-          />
+          <div className="flex items-center gap-3" data-testid="resumo-vazio">
+            <p className="min-w-0 flex-1 text-sm text-foreground-600">Importe o laudo da balança ou preencha suas medidas.</p>
+            <button type="button" onClick={() => irPara('avaliacoes')} className="shrink-0 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-background-50">Começar</button>
+          </div>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-2">
@@ -194,7 +191,6 @@ export default function ResumoEvolucao({
         )}
       </Card>
 
-      <CoachEvolucao />
 
       {(avisos.length > 0 || recs.length > 0 || prevGordura || prevPeso || lados.length > 0) && (
         <Card padding="p-4">

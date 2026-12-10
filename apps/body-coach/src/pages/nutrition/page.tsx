@@ -37,6 +37,37 @@ const FERRAMENTAS = [
   { id: 'bebida', label: 'Bebida', icone: 'ri-goblet-line' },
 ] as const;
 
+// Horários de refeição compactos (blueprint A5): no lugar do vazio grande, 4 linhas com "+".
+// A refeição registrada cai na linha pelo horário em que foi anotada.
+const HORARIOS = [
+  { nome: 'Café da manhã', sugestao: 'sugestão 7h–9h', de: 0, ate: 10.5 },
+  { nome: 'Almoço', sugestao: 'sugestão 12h–14h', de: 10.5, ate: 15 },
+  { nome: 'Lanche', sugestao: 'sugestão 16h', de: 15, ate: 18.5 },
+  { nome: 'Jantar', sugestao: 'sugestão 20h', de: 18.5, ate: 24 },
+];
+function horaDe(t: string) { const [h, m] = String(t || '').split(':').map(Number); return (Number.isFinite(h) ? h : 12) + (Number.isFinite(m) ? m / 60 : 0); }
+function Horarios({ meals, onAdd }: { meals: { id: string; name: string; time: string; calories: number }[]; onAdd: () => void }) {
+  return (
+    <ul className="divide-y divide-background-200" data-testid="horarios-refeicao">
+      {HORARIOS.map((h) => {
+        const itens = meals.filter((m) => { const x = horaDe(m.time); return x >= h.de && x < h.ate; });
+        const kcal = Math.round(itens.reduce((t, m) => t + (m.calories || 0), 0));
+        return (
+          <li key={h.nome} className="flex items-center gap-3 py-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background-100 text-foreground-600"><i className="ri-restaurant-line"></i></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-foreground-950">{h.nome}</span>
+              <span className="block truncate text-xs text-foreground-500">{itens.length ? itens.map((m) => m.name).join(', ') : h.sugestao}</span>
+            </span>
+            {kcal > 0 && <span className="text-xs font-semibold text-foreground-700">{kcal} kcal</span>}
+            <button type="button" onClick={onAdd} aria-label={`Registrar ${h.nome}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-lg text-primary-700"><i className="ri-add-line"></i></button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function Nutrition() {
   const { meals, water, waterGoal, targets, addMeal, removeMeal, addWater, resetWater, loading, error, reload } = useNutrition();
   const [showAdd, setShowAdd] = useState(false);
@@ -46,17 +77,12 @@ export default function Nutrition() {
   const mealCount = meals.length;
 
   return (
-    <div className="flex flex-1 flex-col gap-2 alto:gap-2.5">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="font-heading text-xl font-bold text-foreground-950">Nutrição</h1>
-        <button
-          onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-primary-500 px-3 py-1.5 text-sm font-semibold text-background-50 transition hover:bg-primary-600"
-        >
-          <i className="ri-add-line text-base"></i>
-          Registrar refeição
-        </button>
-      </header>
+    <div className="flex flex-1 flex-col gap-2 pb-16 alto:gap-2.5 lg:pb-0">
+      {/* Registrar refeição fixo na zona do polegar (blueprint A5) */}
+      <button onClick={() => setShowAdd(true)} data-testid="registrar-refeicao" className="fixed inset-x-3 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex items-center justify-center gap-2 rounded-xl bg-primary-600 py-3.5 text-base font-semibold text-background-50 shadow-lg lg:static lg:shadow-none">
+        <i className="ri-add-line text-lg"></i>Registrar refeição
+      </button>
+      <h1 className="font-heading text-xl font-bold text-foreground-950">Nutrição</h1>
 
       <Abas abas={ABAS} atual={aba} onMudar={setAba} rotulo="Partes da nutrição" />
 
@@ -69,7 +95,7 @@ export default function Nutrition() {
           <Favoritas />
           <Card padding="p-3" className="flex flex-1 flex-col">
             <div className="flex items-center justify-between">
-              <h2 className="font-heading text-sm font-semibold text-foreground-950"><i className="ri-restaurant-2-line mr-1 text-secondary-500"></i>Refeições de hoje</h2>
+              <h2 className="font-heading text-sm font-semibold text-foreground-950">Refeições de hoje</h2>
               <span className="text-xs text-foreground-400">{mealCount ? `${mealCount} registradas` : 'nenhuma ainda'}</span>
             </div>
             {error && !loading ? (
@@ -88,13 +114,11 @@ export default function Nutrition() {
                 <i className="ri-loader-4-line animate-spin"></i>
                 Carregando...
               </div>
-            ) : meals.length > 0 ? (
-              <MealList meals={meals} onRemove={removeMeal} />
             ) : (
-              <button type="button" onClick={() => setShowAdd(true)} className="my-1.5 hidden flex-1 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-background-200 px-3 py-2 text-center text-sm text-foreground-500 alto:flex" data-testid="refeicoes-vazio">
-                <i className="ri-restaurant-2-line text-2xl text-secondary-500 alto:text-3xl"></i>
-                Toque para registrar a primeira refeição.
-              </button>
+              <>
+                <Horarios meals={meals} onAdd={() => setShowAdd(true)} />
+                {meals.length > 0 && <details className="text-sm"><summary className="cursor-pointer py-1 text-xs font-medium text-foreground-500">Ver ou apagar o que registrou ({meals.length})</summary><MealList meals={meals} onRemove={removeMeal} /></details>}
+              </>
             )}
             <div className="mt-auto border-t border-background-200 pt-2">
               <WaterTracker consumed={water} goal={waterGoal} onAdd={addWater} onReset={resetWater} />

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { marcarDiaTreino } from '@/lib/semanaTreinos';
 import { guardarMomento, listarMomentos } from '@/lib/momentos';
 import { Link, useNavigate } from 'react-router-dom';
 import { type SetLog, type Session } from '@/mocks/workout';
@@ -87,6 +88,7 @@ export default function Workout() {
   // Treino concluído: o ciclo da ficha (do app ou do coach) avança para o próximo dia. Treino "só por hoje" não mexe.
   const treinoSalvo = (o: Origem) => {
     if (!user) return;
+    marcarDiaTreino(user.id); // faixa da semana na Hoje
     if (o.tipo === 'ficha') {
       const nova = avancarFicha(o.ficha);
       setFicha(nova);

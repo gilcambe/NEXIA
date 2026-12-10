@@ -147,43 +147,76 @@ function CoachFab() {
 }
 
 // Barra de abas do celular (como app nativo): as telas principais ficam a um toque.
-function BottomTabs({ onMore }: { onMore: () => void }) {
+// Barra de baixo do redesign (blueprint, 09/12/2026): 4 destinos + ação central, sem "Mais" e sem menu lateral.
+// Aluno/solo: Hoje · Nutrição · [Treino] · Progresso · Coach. Coach: Alunos · Evolução · [Criar] · Mensagens · Negócio.
+// O Perfil (e tudo o que ficava no "Mais") abre pelo avatar no canto de cima.
+const CRIAR = [
+  { to: '/coach/alunos', label: 'Ficha ou dieta para um aluno', desc: 'Escolha o aluno e monte', icon: 'ri-file-list-3-line' },
+  { to: '/coach/modelos', label: 'Modelo de ficha ou dieta', desc: 'Para usar com vários alunos', icon: 'ri-file-copy-2-line' },
+  { to: '/coach/convites', label: 'Convidar aluno', desc: 'Link para o WhatsApp', icon: 'ri-user-add-line' },
+  { to: '/coach/programas', label: 'Programa para vender', desc: 'Na sua loja', icon: 'ri-store-2-line' },
+  { to: '/feed', label: 'Aviso para a equipe', desc: 'Todos os alunos veem', icon: 'ri-megaphone-line' },
+];
+
+function BottomTabs() {
   const { setOpen, unread } = useCoach();
   const navigate = useNavigate();
   const papel = usePapel(false);
+  const [criando, setCriando] = useState(false);
   const tab = ({ isActive }: { isActive: boolean }) =>
-    `flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium transition active:scale-95 ${isActive ? 'text-primary-600' : 'text-foreground-500'}`;
+    `flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold transition active:scale-95 ${isActive ? 'text-white' : 'text-white/55'}`;
+  const centro = 'flex flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold text-white active:scale-95';
+  const bola = 'flex h-14 w-14 -mt-7 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg shadow-primary-500/40 ring-4 ring-[oklch(var(--page))]';
+  const barra = 'fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-40 rounded-[26px] border border-white/10 bg-[oklch(0.21_0.014_265/0.92)] shadow-2xl shadow-black/40 backdrop-blur-xl lg:hidden';
   if (papel === 'coach') {
     return (
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-background-200 bg-background-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação principal">
-        <div className="mx-auto flex max-w-md items-end px-1">
-          <NavLink to="/coach/alunos" className={tab}><i className="ri-team-line text-xl"></i>Alunos</NavLink>
-          <NavLink to="/chat" className={tab}><i className="ri-chat-3-line text-xl"></i>Conversa</NavLink>
-          <NavLink to="/coach/evolucao" className={tab}><i className="ri-line-chart-line text-xl"></i>Evolução</NavLink>
-          <NavLink to="/coach/financeiro" className={tab}><i className="ri-money-dollar-circle-line text-xl"></i>Financeiro</NavLink>
-          <button onClick={onMore} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium text-foreground-500 active:scale-95" aria-label="Mais opções">
-            <i className="ri-menu-line text-xl"></i>Mais
-          </button>
-        </div>
-      </nav>
+      <>
+        {criando && (
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-label="Criar">
+            <div className="absolute inset-0 bg-foreground-950/40" onClick={() => setCriando(false)} />
+            <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-background-50 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" data-testid="folha-criar">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-background-300"></div>
+              <h2 className="mb-2 font-heading text-lg font-bold text-foreground-950">Criar</h2>
+              <ul className="divide-y divide-background-200">
+                {CRIAR.map((c) => (
+                  <li key={c.to}>
+                    <button type="button" onClick={() => { setCriando(false); navigate(c.to); }} className="flex w-full items-center gap-3 py-3 text-left">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-lg text-primary-700"><i className={c.icon}></i></span>
+                      <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-foreground-950">{c.label}</span><span className="block text-xs text-foreground-500">{c.desc}</span></span>
+                      <i className="ri-arrow-right-s-line text-xl text-foreground-400"></i>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+        <nav className={barra} aria-label="Navegação principal">
+          <div className="mx-auto flex max-w-md items-end px-1">
+            <NavLink to="/coach/alunos" className={tab}><i className="ri-team-line text-xl"></i>Alunos</NavLink>
+            <NavLink to="/coach/evolucao" className={tab}><i className="ri-line-chart-line text-xl"></i>Evolução</NavLink>
+            <button type="button" onClick={() => setCriando(true)} className={centro} aria-label="Criar" data-testid="botao-criar">
+              <span className={bola}><i className="ri-add-line text-2xl"></i></span>Criar
+            </button>
+            <NavLink to="/chat" className={tab}><i className="ri-chat-3-line text-xl"></i>Mensagens</NavLink>
+            <NavLink to="/coach/financeiro" className={tab}><i className="ri-store-3-line text-xl"></i>Negócio</NavLink>
+          </div>
+        </nav>
+      </>
     );
   }
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-background-200 bg-background-50/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navegação principal">
+    <nav className={barra} aria-label="Navegação principal">
       <div className="mx-auto flex max-w-md items-end px-1">
         <NavLink to="/" end className={tab}><i className="ri-sun-line text-xl"></i>Hoje</NavLink>
         <NavLink to="/nutrition" className={tab}><i className="ri-restaurant-line text-xl"></i>Nutrição</NavLink>
-        <button onClick={() => navigate('/workout')} className="-mt-5 flex flex-1 flex-col items-center gap-0.5 text-xs font-semibold text-primary-700 active:scale-95" aria-label="Ir para o treino">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-500 text-background-50 shadow-lg ring-4 ring-background-50"><i className="ri-play-fill text-2xl"></i></span>
-          Treino
+        <button onClick={() => navigate('/workout')} className={centro} aria-label="Ir para o treino">
+          <span className={bola}><i className="ri-play-fill text-2xl"></i></span>Treino
         </button>
-        <NavLink to="/evolution" className={tab}><i className="ri-line-chart-line text-xl"></i>Evolução</NavLink>
-        <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium text-foreground-500 active:scale-95" aria-label="Abrir coach">
+        <NavLink to="/evolution" className={tab}><i className="ri-line-chart-line text-xl"></i>Progresso</NavLink>
+        <button onClick={() => setOpen(true)} className="relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-white/55 active:scale-95" aria-label="Abrir coach">
           <span className="relative"><i className="ri-robot-2-line text-xl"></i>{unread > 0 && <span className="absolute -right-2 -top-1 h-2.5 w-2.5 rounded-full bg-accent-500"></span>}</span>
           Coach
-        </button>
-        <button onClick={onMore} className="flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium text-foreground-500 active:scale-95" aria-label="Mais opções">
-          <i className="ri-menu-line text-xl"></i>Mais
         </button>
       </div>
     </nav>
@@ -293,8 +326,69 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+// Perfil substitui o menu lateral (blueprint A10): tudo o que ficava no "Mais" vira uma lista aqui, sem repetir a barra de baixo.
+export function MenuDoPerfil() {
+  const navigate = useNavigate();
+  const { user, profile, signOut } = useAuth();
+  const papel = usePapel(!!user);
+  const ehCoach = papel === 'coach';
+  const ehAdmin = useEhDono(!!user);
+  const nome = profile?.nickname || profile?.full_name || user?.email?.split('@')[0] || 'Você';
+  const naBarra = ehCoach ? ['/coach/alunos', '/coach/evolucao', '/chat', '/coach/financeiro', '/profile'] : ['/', '/nutrition', '/evolution', '/profile'];
+  const base = ehCoach
+    ? coachItems
+    : papel === 'aluno' ? [...navItems.slice(0, 5), { to: '/equipe', label: 'Minha equipe', icon: 'ri-user-heart-line' }, ...navItems.slice(5)]
+    : [...navItems.filter((i) => i.to !== '/chat' && i.to !== '/feed'), { to: '/acesso', label: 'Minha assinatura', icon: 'ri-vip-crown-line' }];
+  const itens = [
+    ...base.filter((i) => !naBarra.includes(i.to)),
+    { to: '/feedback', label: 'Enviar feedback', icon: 'ri-feedback-line' },
+    ...(ehAdmin ? [{ to: '/admin/painel', label: 'Painel do dono', icon: 'ri-dashboard-line' }, { to: '/admin/acessos', label: 'Acessos (admin)', icon: 'ri-shield-user-line' }] : []),
+  ];
+  return (
+    <div className="space-y-3">
+    <div className="flex items-center gap-3 rounded-[20px] border border-background-200/70 bg-background-50 p-3" data-testid="cartao-conta">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-100 font-heading text-xl font-bold text-primary-700">{profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : nome.charAt(0).toUpperCase()}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-heading text-lg font-bold text-foreground-950">{nome}</span>
+        <span className="block truncate text-xs text-foreground-500">{user?.email}</span>
+        <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>{ehCoach ? 'Coach' : papel === 'aluno' ? 'Aluno' : 'Conectado'}</span>
+      </span>
+    </div>
+    <div className="rounded-[20px] border border-background-200/70 bg-background-50" data-testid="menu-perfil">
+      <ul className="divide-y divide-background-200">
+        {itens.map((i) => (
+          <li key={i.to}>
+            <Link to={i.to} className="flex items-center gap-3 px-3 py-3 active:opacity-70">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-background-100 text-lg text-foreground-700"><i className={i.icon}></i></span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground-900">{i.label}</span>
+              <i className="ri-arrow-right-s-line text-lg text-foreground-400"></i>
+            </Link>
+          </li>
+        ))}
+        <li>
+          <button type="button" onClick={() => { void signOut().then(() => navigate('/auth')); }} className="flex w-full items-center justify-center gap-2 px-3 py-3 text-sm font-semibold text-foreground-700">
+            <i className="ri-logout-box-r-line"></i>Sair
+          </button>
+        </li>
+      </ul>
+    </div>
+    </div>
+  );
+}
+
+// Telas principais (sem botão de voltar) e o avatar que abre o Perfil em qualquer tela.
+const RAIZES = ['/', '/nutrition', '/workout', '/evolution', '/coach/alunos', '/coach/evolucao', '/chat', '/coach/financeiro'];
+function AvatarPerfil() {
+  const { profile, user } = useAuth();
+  const nome = profile?.full_name || user?.email || '?';
+  return (
+    <Link to="/profile" aria-label="Abrir perfil" className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-primary-100 text-sm font-semibold text-primary-700">
+      {profile?.photo_data ? <img src={profile.photo_data} alt="" className="h-full w-full object-cover" /> : nome.charAt(0).toUpperCase()}
+    </Link>
+  );
+}
+
 function Shell() {
-  const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   // Veio de um link de convite do coach: depois do login/cadastro, vai para a conversa que conclui a entrada na equipe.
@@ -334,59 +428,39 @@ function Shell() {
   }, [location.pathname, navigate]);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background-50">
+    <div className="min-h-screen overflow-x-hidden bg-[oklch(var(--page))]">
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 overflow-y-auto border-r border-background-200 bg-background-50 lg:block">
         <SidebarContent />
       </aside>
 
-      {/* mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-background-200 bg-background-50/90 px-3 py-1.5 backdrop-blur lg:hidden">
-        <div className="flex items-center gap-2">
-          {location.pathname !== '/' && (
-            <button
-              onClick={() => navigate(-1)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground-600 hover:bg-background-100"
-              aria-label="Voltar"
-            >
-              <i className="ri-arrow-left-line text-xl"></i>
-            </button>
-          )}
-          <BrandMark size="sm" />
-        </div>
-        <div className="flex items-center gap-2">
-          <InstallButton compact />
-          {/* Feedback e menu ficam no "Mais" da barra de baixo (sem botões repetidos no topo) */}
-        </div>
-      </header>
-
-      {/* mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-foreground-950/30" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto bg-background-50">
-            <button
-              onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-5 flex h-8 w-8 items-center justify-center rounded-full text-foreground-500 hover:bg-background-100"
-              aria-label="Fechar menu"
-            >
-              <i className="ri-close-line text-lg"></i>
-            </button>
-            <SidebarContent onNavigate={() => setMobileOpen(false)} />
-          </aside>
-        </div>
+      {/* barra de cima do celular (redesign): sem logo repetido; voltar nas subtelas e avatar que abre o Perfil. Some na Hoje. */}
+      {location.pathname !== '/' && (
+        <header className="sticky top-0 z-30 flex items-center justify-between bg-[oklch(var(--page)/0.9)] px-3 py-1.5 backdrop-blur lg:hidden">
+          <div className="flex items-center gap-2">
+            {!RAIZES.includes(location.pathname) && (
+              <button onClick={() => navigate(-1)} className="flex h-9 w-9 items-center justify-center rounded-lg text-foreground-600 hover:bg-background-100" aria-label="Voltar">
+                <i className="ri-arrow-left-line text-xl"></i>
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <InstallButton compact />
+            {location.pathname !== '/profile' && <AvatarPerfil />}
+          </div>
+        </header>
       )}
 
       {/* main */}
       <main className="min-w-0 break-words lg:min-h-screen lg:pl-60">
         {/* Coluna da altura da tela (menos o cabeçalho): cada página pode crescer até o menu de baixo, sem sobrar vazio. */}
-        <div className="mx-auto flex min-h-[calc(100dvh-52px)] max-w-6xl flex-col px-3 [&>*]:w-full pb-[calc(5rem+env(safe-area-inset-bottom))] pt-2 sm:px-4 md:px-6 md:py-8 lg:min-h-screen lg:pb-8">
+        <div className="mx-auto flex min-h-[calc(100dvh-52px)] max-w-6xl flex-col px-3 [&>*]:w-full pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-2 sm:px-4 md:px-6 md:py-8 lg:min-h-screen lg:pb-8">
           <PortaoAcesso><Outlet /></PortaoAcesso>
         </div>
       </main>
 
       <CoachFab />
-      <BottomTabs onMore={() => setMobileOpen(true)} />
+      <BottomTabs />
       <CoachPanel />
       <TourGuiado />
     </div>

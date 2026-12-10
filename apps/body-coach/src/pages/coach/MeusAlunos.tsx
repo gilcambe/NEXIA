@@ -41,8 +41,11 @@ export default function MeusAlunos() {
   return (
     <div className="space-y-3">
       <header className="flex items-center justify-between gap-2">
-        <h1 className="font-heading text-xl font-bold text-foreground-950">Meus alunos{alunos.length ? ` (${alunos.length})` : ''}</h1>
-        <div className="flex shrink-0 items-center gap-1.5"><BaixarApp /><Link to="/coach/convites" className="shrink-0 rounded-lg border border-background-200 px-2.5 py-1.5 text-xs font-semibold text-foreground-700"><i className="ri-user-add-line mr-1 text-primary-600"></i>Convidar</Link></div>
+        <div className="min-w-0">
+          <h1 className="font-heading text-xl font-bold text-foreground-950">Alunos</h1>
+          <p className="text-xs text-foreground-500">{alunos.length ? `${alunos.length} ${alunos.length === 1 ? 'aluno' : 'alunos'} · quem precisa de você aparece primeiro` : 'Convide seu primeiro aluno'}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2"><BaixarApp icone /><Link to="/coach/convites" aria-label="Convidar aluno" className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-500 text-lg text-white"><i className="ri-user-add-line"></i></Link></div>
       </header>
 
       {p == null && !erro && <p className="text-center text-sm text-foreground-500"><i className="ri-loader-4-line mr-2 animate-spin"></i>Carregando...</p>}
@@ -83,7 +86,7 @@ export default function MeusAlunos() {
               return (
                 <li key={a.uid} className="flex items-center gap-2 px-3 py-2">
                   <Link to={`/coach/alunos/${a.uid}`} className="flex min-w-0 flex-1 items-center gap-2.5" aria-label={`Abrir ${a.nome}: ficha e dieta`}>
-                    {a.foto ? <img src={a.foto} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 text-primary-700"><i className="ri-user-3-line"></i></span>}
+                    {a.foto ? <img src={a.foto} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 font-heading text-sm font-bold text-primary-700">{(a.nome || '?').charAt(0).toUpperCase()}</span>}
                     <div className="min-w-0 flex-1 leading-tight">
                       <p className="truncate text-sm font-semibold text-foreground-950">{a.nome}</p>
                       <p className={`truncate text-xs ${a.treinouHoje ? 'text-accent-700' : alerta ? 'text-red-600' : 'text-foreground-500'}`}>

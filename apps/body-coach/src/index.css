@@ -5,30 +5,30 @@
 
 :root {
   /* background — warm neutral surfaces */
-  --background-50: 0.986 0.005 100;
-  --background-100: 0.972 0.007 100;
-  --background-200: 0.945 0.011 100;
-  --background-300: 0.900 0.014 100;
-  --background-400: 0.82 0.02 90;
-  --background-500: 0.70 0.02 80;
-  --background-600: 0.58 0.02 80;
-  --background-700: 0.46 0.02 80;
-  --background-800: 0.36 0.02 80;
-  --background-900: 0.26 0.02 80;
-  --background-950: 0.18 0.015 80;
+  --background-50: 0.995 0.002 260;
+  --background-100: 0.972 0.004 260;
+  --background-200: 0.930 0.006 260;
+  --background-300: 0.880 0.008 260;
+  --background-400: 0.780 0.010 260;
+  --background-500: 0.660 0.012 260;
+  --background-600: 0.540 0.014 260;
+  --background-700: 0.430 0.014 260;
+  --background-800: 0.330 0.014 260;
+  --background-900: 0.250 0.014 260;
+  --background-950: 0.180 0.014 260;
 
   /* primary — ember orange brand/CTA */
-  --primary-50: 0.97 0.04 70;
-  --primary-100: 0.94 0.07 65;
-  --primary-200: 0.89 0.10 60;
-  --primary-300: 0.82 0.13 55;
-  --primary-400: 0.74 0.15 50;
-  --primary-500: 0.64 0.17 42;
-  --primary-600: 0.55 0.17 38;
-  --primary-700: 0.46 0.15 35;
-  --primary-800: 0.37 0.13 32;
-  --primary-900: 0.29 0.11 30;
-  --primary-950: 0.22 0.09 28;
+  --primary-50: 0.975 0.025 50;
+  --primary-100: 0.945 0.055 48;
+  --primary-200: 0.900 0.095 46;
+  --primary-300: 0.840 0.140 44;
+  --primary-400: 0.760 0.180 42;
+  --primary-500: 0.680 0.205 38;
+  --primary-600: 0.600 0.200 36;
+  --primary-700: 0.510 0.175 34;
+  --primary-800: 0.420 0.145 32;
+  --primary-900: 0.330 0.110 30;
+  --primary-950: 0.250 0.080 30;
 
   /* accent — growth / recovery green */
   --accent-50: 0.96 0.04 150;
@@ -57,47 +57,50 @@
   --secondary-950: 0.21 0.05 75;
 
   /* foreground — charcoal */
-  --foreground-50: 0.98 0.004 90;
-  --foreground-100: 0.96 0.005 90;
-  --foreground-200: 0.92 0.006 90;
-  --foreground-300: 0.84 0.007 90;
-  --foreground-400: 0.72 0.008 90;
-  --foreground-500: 0.58 0.010 90;
-  --foreground-600: 0.48 0.011 90;
-  --foreground-700: 0.40 0.012 90;
-  --foreground-800: 0.32 0.013 90;
-  --foreground-900: 0.25 0.014 90;
-  --foreground-950: 0.18 0.015 90;
+  --foreground-50: 0.985 0.002 260;
+  --foreground-100: 0.960 0.004 260;
+  --foreground-200: 0.910 0.006 260;
+  --foreground-300: 0.820 0.008 260;
+  --foreground-400: 0.700 0.010 260;
+  --foreground-500: 0.560 0.012 260;
+  --foreground-600: 0.460 0.014 260;
+  --foreground-700: 0.380 0.016 260;
+  --foreground-800: 0.300 0.018 260;
+  --foreground-900: 0.230 0.018 260;
+  --foreground-950: 0.165 0.018 260;
 
-  --font-heading: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-label: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  /* cor da página atrás dos cartões (redesign 2) */
+  --page: 0.965 0.005 260;
 }
 
 .dark {
-  --background-50: 0.19 0.015 80;
-  --background-100: 0.22 0.015 80;
-  --background-200: 0.27 0.018 80;
-  --background-300: 0.34 0.020 80;
-  --background-400: 0.44 0.022 80;
-  --background-500: 0.55 0.02 80;
-  --background-600: 0.66 0.018 84;
-  --background-700: 0.78 0.014 90;
-  --background-800: 0.86 0.011 96;
-  --background-900: 0.92 0.008 100;
-  --background-950: 0.97 0.005 100;
+  --page: 0.145 0.010 265;
+  --background-50: 0.205 0.012 265;
+  --background-100: 0.240 0.013 265;
+  --background-200: 0.290 0.014 265;
+  --background-300: 0.350 0.015 265;
+  --background-400: 0.450 0.016 265;
+  --background-500: 0.560 0.016 265;
+  --background-600: 0.660 0.014 265;
+  --background-700: 0.760 0.012 265;
+  --background-800: 0.850 0.010 265;
+  --background-900: 0.920 0.006 265;
+  --background-950: 0.970 0.004 265;
 
-  --foreground-50: 0.18 0.015 90;
-  --foreground-100: 0.22 0.015 90;
-  --foreground-200: 0.28 0.018 90;
-  --foreground-300: 0.36 0.020 90;
-  --foreground-400: 0.46 0.022 90;
-  --foreground-500: 0.56 0.018 90;
-  --foreground-600: 0.68 0.014 90;
-  --foreground-700: 0.80 0.010 90;
-  --foreground-800: 0.88 0.008 90;
-  --foreground-900: 0.94 0.005 90;
-  --foreground-950: 0.98 0.004 90;
+  --foreground-50: 0.180 0.012 265;
+  --foreground-100: 0.220 0.012 265;
+  --foreground-200: 0.290 0.014 265;
+  --foreground-300: 0.380 0.016 265;
+  --foreground-400: 0.520 0.016 265;
+  --foreground-500: 0.640 0.014 265;
+  --foreground-600: 0.730 0.012 265;
+  --foreground-700: 0.820 0.010 265;
+  --foreground-800: 0.890 0.008 265;
+  --foreground-900: 0.950 0.005 265;
+  --foreground-950: 0.985 0.003 265;
 }
 
 * {
@@ -105,7 +108,7 @@
 }
 
 body {
-  background-color: oklch(var(--background-50));
+  background-color: oklch(var(--page));
   color: oklch(var(--foreground-950));
   font-family: var(--font-body);
   font-feature-settings: "cv02", "cv03", "cv04";
@@ -114,7 +117,9 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
+  letter-spacing: -0.02em;
 }
+h1 { font-weight: 800; }
 
 /* hide honeypot field without obvious utility classes */
 .hp-field {
@@ -181,3 +186,18 @@ h1, h2, h3, h4, h5, h6 {
 .dark .bg-accent-100 { background-color: oklch(var(--accent-500) / 0.24); }
 .dark .text-secondary-800, .dark .text-secondary-700 { color: oklch(var(--secondary-300)); }
 .dark .text-accent-700, .dark .text-accent-800 { color: oklch(var(--accent-300)); }
+
+/* Títulos de página (redesign 2): maiores e mais fortes em todas as telas. */
+main h1.text-xl { font-size: 1.625rem; line-height: 2rem; font-weight: 800; }
+
+/* Redesign 3 (escuro premium): cores fixas claras viram versões escuras e translúcidas. */
+.dark .bg-sky-50 { background-color: rgb(14 165 233 / 0.16); }
+.dark .text-sky-700 { color: #7dd3fc; }
+.dark .bg-amber-50 { background-color: rgb(245 158 11 / 0.16); }
+.dark .text-amber-900 { color: #fcd34d; }
+.dark .bg-rose-50 { background-color: rgb(244 63 94 / 0.16); }
+.dark .bg-primary-200 { background-color: oklch(var(--primary-500) / 0.32); }
+.dark .border-primary-200, .dark .border-primary-300 { border-color: oklch(var(--primary-500) / 0.45); }
+.dark .bg-white { background-color: oklch(var(--background-50)); }
+.dark .shadow-sm { box-shadow: none; }
+.dark [class*="border-background-200"] { border-color: oklch(1 0 0 / 0.07); }

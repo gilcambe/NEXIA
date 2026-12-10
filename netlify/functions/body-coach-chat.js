@@ -810,7 +810,9 @@ exports.handler = async (event) => {
     if (!db) return resposta(event, 503, { error: 'Conversa indisponível agora.' });
     const [status, out] = await executar(body, auth.uid, db, { master: auth.role === 'master', email: auth.email });
     return resposta(event, status, out);
-  } catch {
+  } catch (e) {
+    // Só o tipo e a mensagem do erro (sem dados do usuário), para achar a causa nos registros do Worker.
+    console.error('body-coach-chat 503', String(body.acao || '').slice(0, 40), (e && e.name) || 'Erro', String((e && e.message) || e).slice(0, 300));
     return resposta(event, 503, { error: 'Conversa indisponível agora. Tente de novo.' });
   }
 };

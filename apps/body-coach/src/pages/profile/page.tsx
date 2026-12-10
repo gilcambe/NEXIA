@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import CoachEvolucao from '@/pages/evolution/CoachEvolucao';
+import { MenuDoPerfil } from '@/components/feature/AppShell';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import { deleteUser } from 'firebase/auth';
@@ -168,6 +170,11 @@ export default function Profile() {
   return (
     <div className="tela tela-fim">
       <h1 className="font-heading text-xl font-bold text-foreground-950">Perfil</h1>
+
+      {/* Redesign A10: o Perfil substitui o menu lateral (Loja, Avisos, Guia, Ferramentas, Feedback, Sair…). */}
+      <MenuDoPerfil />
+      {/* Privacidade com o coach (avaliações e fotos) saiu da Evolução para cá (A10). */}
+      <CoachEvolucao />
 
       {!data.onboarding && (
         <Card padding="p-4">

@@ -55,9 +55,9 @@ test('Nenhuma tela rola só por causa do layout: o miolo não tem altura mínima
   assert.match(shell, /<main className="min-w-0 break-words lg:min-h-screen lg:pl-60">/);
 });
 
-test('Hoje cabe numa tela: recuperação em uma linha, nutrição com 4 barras numa linha, "Ver tudo" no topo', () => {
+test('Hoje cabe numa tela: herói do treino e 3 atalhos; recuperação em uma linha; nutrição com 4 barras numa linha', () => {
   const home = ler('pages/home/page.tsx');
-  assert.match(home, /aria-label="Ver tudo" data-testid="ver-tudo"/);
+  assert.match(home, /grid grid-cols-3 gap-2" data-testid="atalhos-hoje"/);
   assert.match(ler('pages/home/components/RecuperacaoCard.tsx'), /aria-expanded=\{aberto\}/);
   const n = ler('pages/home/components/NutritionCard.tsx');
   assert.match(n, /simples \? 'grid-cols-2 gap-x-4' : 'grid-cols-4'/);
