@@ -63,11 +63,20 @@ function resumoPrevisto({ lancs, pagamentos, dividas, fixas }, mes, hoje) {
   // Contas fixas do orçamento (10/12/2026): sem elas o contas do mês voltava vazio,
   // porque só entram itens previstos (data futura) e as fixas nunca eram lidas aqui.
   // Mês atual: só as que ainda vão vencer (mesmo critério do painel); meses futuros: todas.
+  // Dedup (10/12/2026): se o dono já lançou a conta fixa como lançamento previsto
+  // no mesmo mês, com mesmo nome, mesmo valor e mesma data, a fixa não entra de novo
+  // (senão o a_pagar contaria duas vezes). Cada lançamento previsto só "cobre" uma fixa.
   const diaHoje = Number(hoje.slice(8, 10));
+  const normNome = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const cobertos = new Set();
   for (const f of fixas || []) {
     if (!(Number(f.valor) > 0)) continue;
     if (mes === hoje.slice(0, 7) && f.dia && Number(f.dia) < diaHoje) continue;
-    itens.push({ tipo: 'pagar', origem: 'fixa', colecao: null, id: null, nome: f.nome || 'Conta fixa', data: f.dia ? diaNoMes(mes, f.dia) : null, valor: Number(f.valor) });
+    const data = f.dia ? diaNoMes(mes, f.dia) : null;
+    const dup = itens.findIndex((it, i) => !cobertos.has(i) && it.origem === 'lancamento' && it.tipo === 'pagar'
+      && (!data || it.data === data) && normNome(it.nome) === normNome(f.nome) && cent(it.valor) === cent(f.valor));
+    if (dup >= 0) { cobertos.add(dup); continue; }
+    itens.push({ tipo: 'pagar', origem: 'fixa', colecao: null, id: null, nome: f.nome || 'Conta fixa', data, valor: Number(f.valor) });
   }
   itens.sort((a, b) => String(a.data).localeCompare(String(b.data)));
   const soma = (t) => itens.filter((i) => i.tipo === t).reduce((s, i) => s + cent(i.valor), 0) / 100;
