@@ -49,6 +49,19 @@
   - depois: 3.765,26, saldo -2.136,06;
   - desfazer volta.
 
+## Feito nesta etapa (pagamento da fatura, 10/12)
+- O dono paga a fatura no dia 30, no fechamento, mesmo vencendo só em janeiro. Pagamento e vencimento são
+  datas separadas e ligadas: o pagamento (`pagamento_fatura`, fora dos totais) leva `fatura_id` + `pago_em` e
+  a fatura (`categoria 'fatura'`) leva `pago_em` + `pagamento_id` — a tela mostra "paga em 30/12, vence em
+  10/01". Pagar cedo não muda os totais do mês do pagamento nem duplica a fatura.
+- `prumo-lib/faturas.js`: `fatura_pagar` (`{fatura_id | vencimento, pago_em, valor?}`; um pagamento por
+  fatura — pagar de novo move/atualiza, não duplica; parcial não marca a fatura como paga);
+  `fatura_pagamento_vincular` casa pagamentos antigos sem vínculo (mesmo valor, até 60 dias antes do
+  vencimento ou 7 depois) — sem `aplicar: true` só sugere; `fatura_gravar` de novo preserva `pago_em`.
+- `prumo-lib/documentos.js`: `normalizarLancamento` aceita `fatura_id`/`pago_em`; `doc_confirmar` com
+  pagamento ligado marca a fatura como paga. `painel.js`: `proximas_contas` leva o `pago_em` da fatura.
+- Testes: `tests/contrato/finance-fatura-pagamento.test.js` (6 testes, banco em memória).
+
 ## Divergência com o plano (decisão do dono)
 - O plano pede "uma fatura por cartão + mês". Mas dezembro tem **duas** faturas do mesmo cartão (Itaú Uniclass
   Black): 06/12 (R$ 3.020,13) e 10/12 (R$ 628,13). O próprio plano diz para manter as duas.

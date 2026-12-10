@@ -132,6 +132,13 @@ function normalizarLancamento(b, doc) {
   const conf = Number(b.confianca);
   if (Number.isFinite(conf)) item.confianca = Math.max(0, Math.min(1, conf));
   if (b.forcar === true) item.forcar = true;
+  // Dono 10/12: pagamento de fatura carrega o vínculo com a fatura (fatura_id) e a data em que foi pago (pago_em),
+  // separados do vencimento da fatura. Sem pago_em informado, o pagamento foi na própria data do lançamento.
+  const faturaId = texto(b.fatura_id, 80) || null;
+  if (faturaId) item.fatura_id = faturaId;
+  const pagoEm = dataLida(b.pago_em) || null;
+  if (tipo === 'pagamento_fatura') item.pago_em = pagoEm || data;
+  else if (pagoEm) item.pago_em = pagoEm;
   return { ok: true, item };
 }
 const idDe = (l) => crypto.createHash('sha1').update(chave(l)).digest('hex').slice(0, 20);
@@ -291,16 +298,29 @@ async function agirDoc(acao, body, c) {
       const r = conciliar(normais);
       let gravados = 0; let jaExistiam = 0;
       const lote = 'lt' + novoId(); const doLote = []; // redesign fase 3: apagar o documento apaga o que veio dele
+      // Dono 10/12: pagamento confirmado já com fatura_id marca a fatura como paga (pago_em + pagamento_id),
+      // para a tela mostrar "paga em 30/12, vence em janeiro" sem outra ação.
+      const marcarFaturaPaga = async (l, pagId) => {
+        if (!l || l.tipo !== 'pagamento_fatura' || !l.fatura_id) return;
+        const s = await col.doc(l.fatura_id).get();
+        if (!s || !s.exists) return;
+        const fat = s.data() || {};
+        if (fat.categoria !== 'fatura') return;
+        if (!fat.pago_em) await col.doc(l.fatura_id).set({ ...fat, pago_em: l.pago_em || l.data, pagamento_id: pagId });
+      };
       for (const l of r.confirmados) {
         const id = idDe(l);
         if (existentes.has(id)) { jaExistiam++; continue; }
         existentes.add(id);
         await col.doc(id).set({ ...l, status: prv.statusInicial(l.data, hoje), origem: 'documento', criado_em: agoraIso, lote });
+        await marcarFaturaPaga(l, id);
         doLote.push(l); gravados++;
       }
       for (const l of forcados) {
         const { forcar, ...limpo } = l;
-        await col.doc(idDe(l) + '-' + novoId()).set({ ...limpo, status: prv.statusInicial(limpo.data, hoje), origem: 'documento', revisado: true, criado_em: agoraIso, lote });
+        const fid = idDe(l) + '-' + novoId();
+        await col.doc(fid).set({ ...limpo, status: prv.statusInicial(limpo.data, hoje), origem: 'documento', revisado: true, criado_em: agoraIso, lote });
+        await marcarFaturaPaga(limpo, fid);
         doLote.push(limpo); gravados++;
       }
       if (doLote.length) await require('./lotes').registrar(base, { id: lote, nome: body.nome, agoraIso, itens: doLote });
