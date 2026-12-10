@@ -137,6 +137,14 @@ export default function DescansoTimer({ segundos: initialSegundos, onFinish, onS
           +15s
         </button>
       </div>
+      {/* Com a tela apagada, o bip do fim do descanso só chega com o modo "Bloquear tela" ligado
+          ou com os avisos permitidos — sem nenhum dos dois, o tempo continua certo, mas o aviso
+          só aparece ao voltar para o app. */}
+      {typeof Notification !== 'undefined' && Notification.permission !== 'granted' && (
+        <p className="mt-3 text-xs leading-snug text-foreground-500">
+          <i className="ri-notification-off-line mr-0.5"></i>Tela apagada? O bip do fim do descanso precisa do modo “Bloquear tela” ou dos avisos ligados.
+        </p>
+      )}
     </div>
   );
 }

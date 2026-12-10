@@ -1,3 +1,5 @@
+import type { TecnicaAvancada } from '@/lib/tecnicas';
+
 export type SessionState =
   | 'PRE_SESSION'
   | 'CHECK_IN'
@@ -27,7 +29,7 @@ export interface SetLog {
   porLado?: boolean; // carga de cada lado
   unilateral?: boolean; // um lado por vez
   porTempo?: boolean; // prancha e isometria: reps = segundos
-  tecnica?: 'drop' | 'restpause'; // drop-set (tira carga e segue) ou rest-pause (pausa curta e segue)
+  tecnica?: TecnicaAvancada; // técnica avançada usada nesta série (drop-set, rest-pause, cluster, negativa)
 }
 
 export interface PrevSet {

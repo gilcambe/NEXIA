@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ehPorTempo } from '@/lib/porTempo';
+import { TECNICAS_AVANCADAS, type TecnicaAvancada } from '@/lib/tecnicas';
 
 export interface NewSet {
   weight: number;
@@ -10,14 +11,13 @@ export interface NewSet {
   porLado?: boolean; // a carga é de cada lado (ex.: 40 kg em cada halter)
   unilateral?: boolean; // feito um lado por vez
   porTempo?: boolean; // prancha e isometria: reps guarda os segundos
-  tecnica?: 'drop' | 'restpause';
+  tecnica?: TecnicaAvancada;
 }
 
-// Técnicas avançadas: um toque troca entre série normal, drop-set e rest-pause.
+// Técnicas avançadas: um toque troca entre série normal, drop-set, rest-pause, cluster e negativa lenta.
 const TECNICAS = [
-  { id: 'normal', nome: 'Série normal' },
-  { id: 'drop', nome: 'Drop-set' },
-  { id: 'restpause', nome: 'Rest-pause' },
+  { id: 'normal', nome: 'Série normal', descricao: 'Série comum, com o descanso normal.' },
+  ...TECNICAS_AVANCADAS,
 ] as const;
 type Tecnica = (typeof TECNICAS)[number]['id'];
 
@@ -149,7 +149,7 @@ export default function SetEntry({
         {ajustes && <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="ajustes-serie">
           <button type="button" onClick={() => mudarModo({ ...modo, porLado: !modo.porLado })} aria-pressed={modo.porLado} data-testid="carga-lado" className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${modo.porLado ? 'border-primary-500 bg-primary-100 text-primary-800' : 'border-background-300 text-foreground-600'}`}>{modo.porLado ? 'Carga de cada lado' : 'Carga total'}</button>
           <button type="button" onClick={() => mudarModo({ ...modo, unilateral: !modo.unilateral })} aria-pressed={modo.unilateral} data-testid="carga-unilateral" className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${modo.unilateral ? 'border-primary-500 bg-primary-100 text-primary-800' : 'border-background-300 text-foreground-600'}`}>{modo.unilateral ? 'Unilateral' : 'Bilateral'}</button>
-          <button type="button" onClick={() => setTecnica(TECNICAS[(TECNICAS.findIndex((t) => t.id === tecnica) + 1) % TECNICAS.length].id)} aria-pressed={tecnica !== 'normal'} data-testid="tecnica-serie" className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${tecnica !== 'normal' ? 'border-secondary-500 bg-secondary-100 text-secondary-800' : 'border-background-300 text-foreground-600'}`}>{TECNICAS.find((t) => t.id === tecnica)?.nome}</button>
+          <button type="button" onClick={() => setTecnica(TECNICAS[(TECNICAS.findIndex((t) => t.id === tecnica) + 1) % TECNICAS.length].id)} aria-pressed={tecnica !== 'normal'} data-testid="tecnica-serie" title={TECNICAS.find((t) => t.id === tecnica)?.descricao} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${tecnica !== 'normal' ? 'border-secondary-500 bg-secondary-100 text-secondary-800' : 'border-background-300 text-foreground-600'}`}>{TECNICAS.find((t) => t.id === tecnica)?.nome}</button>
           <button type="button" onClick={() => setAnotando(!anotando)} aria-pressed={anotando || !!nota} className={`ml-auto text-xs font-semibold ${nota ? 'text-primary-700' : 'text-foreground-600'} underline`}>
             <i className="ri-sticky-note-line mr-0.5"></i>{nota ? 'Nota ✓' : 'Nota p/ coach'}
           </button>
