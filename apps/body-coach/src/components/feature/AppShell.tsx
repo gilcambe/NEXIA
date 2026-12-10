@@ -28,6 +28,7 @@ import { enviarPendentes } from '@/lib/pendentes';
 import { marcaGuardada, type Marca } from '@/lib/coach/profissionais';
 import PortaoAcesso from './PortaoAcesso';
 import TourGuiado from './TourGuiado';
+import DicaDoApp from './DicaDoApp';
 import { guardarUltimaTela, telaParaVoltar } from '@/lib/ultimaTela';
 
 // Menu enxuto: só as telas principais. As outras (Respirar, Equipe, Exames, Anti-Doping...) ficam em Ferramentas.
@@ -464,6 +465,7 @@ function Shell() {
       <BottomTabs />
       <CoachPanel />
       <TourGuiado />
+      <DicaDoApp />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import DesafioCard from './Desafio';
 import GravadorVideo from '@/components/feature/GravadorVideo';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { perguntar } from '@/lib/coachAI';
+import { registrarRota } from '@/lib/dicasApp';
 
 function BolhaVideo({ id }: { id: string }) {
   const [src, setSrc] = useState('');
@@ -153,7 +154,7 @@ export default function Chat() {
   // Nada é enviado sozinho: o texto cai na caixa e o coach revisa e aperta enviar.
   const clonar = async () => {
     if (!aberto || clonando || !msgs.length) return;
-    setClonando(true); setErro('');
+    setClonando(true); setErro(''); registrarRota('/chat?clone');
     try {
       const minhas = msgs.filter((m) => m.de === user?.id && m.texto).slice(-12).map((m) => m.texto.slice(0, 200));
       const historico = msgs.filter((m) => m.texto).slice(-10).map((m) => ({ role: (m.de === user?.id ? 'assistant' : 'user') as 'assistant' | 'user', content: m.texto }));

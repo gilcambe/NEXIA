@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { perguntar } from '@/lib/coachAI';
 import { carteiraDaIA, type Carteira } from '@/lib/agentes';
 import type { LinhaAluno } from '@/lib/coach/alunos';
+import { registrarRota } from '@/lib/dicasApp';
 
 // Agente da carteira: lê os números de todos os alunos e diz com quem falar primeiro, com a mensagem pronta.
 export default function AgenteCarteira({ alunos }: { alunos: LinhaAluno[] }) {
@@ -10,7 +11,7 @@ export default function AgenteCarteira({ alunos }: { alunos: LinhaAluno[] }) {
   const [fase, setFase] = useState<'parado' | 'pensando'>('parado');
   const [erro, setErro] = useState('');
   const rodar = async () => {
-    setFase('pensando'); setErro('');
+    setFase('pensando'); setErro(''); registrarRota('/coach/alunos?ia');
     try {
       const dados = alunos.slice(0, 40).map((a) => ({ uid: a.uid, nome: a.nome, treinosSemana: a.treinosSemana, diasSemTreinar: a.diasSemTreinar, refeicoesHoje: a.refeicoesHoje, temFicha: a.temFicha, pago: a.pago }));
       const out = carteiraDaIA(await perguntar('personal', 'Revise a minha carteira de alunos desta semana.', { alunos: dados }, undefined, undefined, 'carteira'), new Set(alunos.map((a) => a.uid)));

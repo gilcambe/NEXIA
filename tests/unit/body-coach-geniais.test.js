@@ -130,3 +130,37 @@ test('rota da conversa encaminha as ações da cidade para turma.js', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../netlify/functions/body-coach-chat.js'), 'utf8');
   assert.match(src, /\^\(grupo\|academia\|personais\|aula\|cidade\)_/);
 });
+
+test('dicas do app: uma por dia, pula o que já usou, o que dispensou e o que já viu 2 vezes', async () => {
+  const d = await carregar('dicasApp.ts');
+  const vazio = { ultimoDia: '', vezes: {}, nunca: [], desligadas: false };
+  const primeira = d.proximaDica('aluno', [], vazio, '2026-12-10');
+  assert.equal(primeira.id, d.DICAS_ALUNO[0].id);
+  assert.equal(d.proximaDica('aluno', [], { ...vazio, ultimoDia: '2026-12-10' }, '2026-12-10'), null, 'uma por dia');
+  assert.equal(d.proximaDica('aluno', [], { ...vazio, desligadas: true }, '2026-12-10'), null, 'desligou');
+  const usou = d.proximaDica('aluno', ['/ferramentas/contador'], vazio, '2026-12-10');
+  assert.notEqual(usou.id, 'camera', 'já abriu a tela: não mostra');
+  assert.notEqual(d.proximaDica('aluno', [], { ...vazio, nunca: ['camera'] }, '2026-12-10').id, 'camera');
+  assert.equal(d.proximaDica('aluno', [], { ...vazio, vezes: { camera: 1 } }, '2026-12-10').id, d.DICAS_ALUNO[1].id, 'gira: a menos vista primeiro');
+  // modo bolso só conta com ?bolso, não só por abrir o treino
+  const bolso = d.DICAS_ALUNO.find((x) => x.id === 'bolso');
+  assert.equal(d.jaUsou(bolso, ['/workout']), false);
+  assert.equal(d.jaUsou(bolso, ['/workout?bolso=1']), true);
+  assert.equal(d.proximaDica('coach', [], vazio, '2026-12-10').id, 'c-carteira');
+  const todas = d.DICAS_ALUNO.map((x) => x.rota);
+  assert.equal(d.faltam('aluno', todas), 1, 'só a dica do coach de IA (rota "/") não some por rota');
+  assert.equal(new Set(d.DICAS_ALUNO.map((x) => x.id)).size, d.DICAS_ALUNO.length, 'ids únicos');
+});
+
+test('dicas do app: toda rota de dica existe no app (ferramenta ou tela)', () => {
+  const src = fs.readFileSync(path.join(LIB, 'dicasApp.ts'), 'utf8');
+  const ferramentas = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/ferramentas/page.tsx'), 'utf8');
+  const rotas = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/router/config.tsx'), 'utf8');
+  for (const [, rota] of src.matchAll(/rota: '([^']+)'/g)) {
+    const p = rota.split('?')[0];
+    if (p === '/') continue;
+    const f = p.match(/^\/ferramentas\/(.+)$/);
+    if (f) assert.match(ferramentas, new RegExp(`id: '${f[1]}'`), `ferramenta ${f[1]}`);
+    else assert.ok(rotas.includes(`path: "${p.slice(1)}"`), `tela ${p}`);
+  }
+});
