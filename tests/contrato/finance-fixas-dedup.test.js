@@ -26,10 +26,19 @@ test('fixa já lançada como previsto não conta duas vezes', () => {
   assert.equal(r.itens[0].origem, 'lancamento');
 });
 
-test('mesmo nome e valor, data diferente: as duas aparecem', () => {
+test('mesmo nome e valor, data diferente: a fixa não conta duas vezes (#4471)', () => {
+  // A data não entra na dedup: pago antes, adiado ou lançado noutro dia continua sendo a mesma conta.
   const r = resumo({ lancs: [lancPrevisto({ data: '2026-12-20' })], fixas: [fixa()] });
-  assert.equal(r.a_pagar, 2400);
-  assert.equal(r.itens.length, 2);
+  assert.equal(r.a_pagar, 1200, 'só o lançamento, a fixa não entra de novo');
+  assert.equal(r.itens.length, 1);
+  assert.equal(r.itens[0].origem, 'lancamento');
+});
+
+test('previsto gerado pela rotina (origem recorrencia) cobre a fixa, mesmo adiado', () => {
+  const gerado = { id: 'rec-2026-12-abcdef0123456789', tipo: 'despesa', descricao: 'Aluguel', valor: 1200, data: '2026-12-22', perfil: 'pf', origem: 'recorrencia' };
+  const r = resumo({ lancs: [gerado], fixas: [fixa()] });
+  assert.equal(r.a_pagar, 1200, 'a rotina gerou o previsto e a fixa não entra de novo');
+  assert.equal(r.itens.length, 1);
 });
 
 test('mesmo nome e data, valor diferente: as duas aparecem', () => {
