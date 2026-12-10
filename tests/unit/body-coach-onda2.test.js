@@ -67,8 +67,13 @@ test('comandos de voz no treino', async () => {
 
 test('treino: drop-set/rest-pause, bi-set, voz e chat ligados', () => {
   const pag = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/workout/page.tsx'), 'utf8');
-  assert.match(pag, /newSet\.tecnica === 'drop'/);
-  assert.match(pag, /startRest\(15\)/);
+  // #4475: drop-set/rest-pause/cluster/negativa saíram para lib/tecnicas.ts (efeitoTecnica).
+  assert.match(pag, /efeitoTecnica\(newSet\.tecnica\)/);
+  assert.match(pag, /efeito\.descansoSeg === null\) \{ pararDescanso\(\)/);
+  assert.match(pag, /startRest\(efeito\.descansoSeg\)/);
+  const tec = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/lib/tecnicas.ts'), 'utf8');
+  assert.match(tec, /case 'drop':\s*return \{ descansoSeg: null/);
+  assert.match(tec, /case 'restpause':\s*return \{ descansoSeg: 15/);
   assert.match(pag, /exercise\.biset \? session\.exercises\[exIndex \+ 1\]/);
   assert.match(pag, /data-testid="falar-serie"/);
   assert.match(pag, /setTreinoAtivo\(\(series, nome\)/);
