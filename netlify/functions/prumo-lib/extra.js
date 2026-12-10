@@ -241,6 +241,8 @@ async function agirExtra(acao, body, c) {
   if (imp) return imp;
   const mei = await require('./mei').agirMei(acao, body, c); // dono 04/12/2026: MEI e notas fiscais
   if (mei) return mei;
+  const hor = await require('./horas').agirHoras(acao, body, c); // dono 10/12/2026: horas de consultoria PJ
+  if (hor) return hor;
   const dre = await require('./dre').agirDre(acao, body, c); // PDF v2.0: DRE gerencial e centro de custo
   if (dre) return dre;
   const age = await require('./agente').agirAgente(acao, body, c); // dono 04/12/2026: Conversa (WhatsApp interno) com agente IA
