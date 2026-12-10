@@ -204,7 +204,7 @@ async function agirHoras(acao, body, c) {
     const alvo = id ? sessoes.find((s) => s.id === id) : sessoes.find((s) => s.status === 'em_andamento');
     if (!alvo || alvo.status !== 'em_andamento') return [404, { error: 'Nenhum cronômetro rodando.' }];
     const minutos = Math.max(1, Math.round((Date.parse(agoraIso) - Date.parse(alvo.inicio)) / 60000));
-    const fim = agoraIso.slice(11, 16);
+    const fim = new Date(Date.parse(agoraIso) - 3 * 3600000).toISOString().slice(11, 16); // hora de Brasília, como hojeDe (agoraIso é UTC)
     const item = { ...alvo, fim, minutos, status: 'pendente', valor_bruto: reais(valorSessaoCentavos(minutos, alvo.valor_hora || VALOR_HORA_PADRAO)), atualizado_em: agoraIso };
     await base.collection('horas_sessoes').doc(alvo.id).set(item);
     return [200, { ok: true, id: alvo.id, sessao: { id: alvo.id, ...item } }];
