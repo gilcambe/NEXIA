@@ -40,7 +40,8 @@ import MonitorCardiaco from '@/components/feature/MonitorCardiaco';
 import { estadoFC, kcalMusculacao, zerarSessaoFC } from '@/lib/ferramentas/frequencia';
 import type { DadosCartao } from '@/lib/ferramentas/cartao';
 import { definirVoz, falar, fraseExercicio, fraseFim, fraseSerie, vozDisponivel, vozLigada } from '@/lib/ferramentas/vozCoach';
-import { useTelaLigada } from '@/lib/telaLigada';
+import { feedbackAposSerie, type FeedbackSerie } from '@/lib/feedbackSerie';
+import { efeitoTecnica, rotuloTecnica } from '@/lib/tecnicas';
 import { bloqueadoLigado, desligarBloqueado, ligarBloqueado, mostrarNaTelaBloqueada } from '@/lib/treinoBloqueado';
 import { duplaAtual, enviarStatusDupla } from '@/lib/ferramentas/social';
 import { confirmar } from '../../lib/dialogo';
@@ -189,13 +190,17 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   const [ficouNoCelular, setFicouNoCelular] = useState(false);
   const [esforco, setEsforco] = useState(0); // 1 a 5, opcional
   const [comentario, setComentario] = useState('');
-  useWakeLock(phase !== 'PRE_SESSION' && phase !== 'SESSION_COMPLETE');
   // Cartão do treino para o story (Instagram/WhatsApp), montado ao finalizar.
   const [cartao, setCartao] = useState<Omit<DadosCartao, 'nome' | 'link'> | null>(null);
   const [exIndex, setExIndex] = useState(() => inicial?.exIndex ?? 0);
   const [setsByEx, setSetsByEx] = useState<Record<string, SetLog[]>>(() => inicial?.setsByEx ?? {});
   const [restLeft, setRestLeft] = useState(0);
   const [resting, setResting] = useState(false);
+  // Fim do descanso em andamento (relógio): guardado no treino em andamento, para o descanso
+  // continuar contando com a tela apagada e retomar se o app fechar no meio dele.
+  const [descansoAte, setDescansoAte] = useState<number | null>(() => inicial?.descansoAte ?? null);
+  // Feedback curto na tela ao registrar uma série (incentivo + o que falta + o que vem depois).
+  const [feedback, setFeedback] = useState<FeedbackSerie | null>(null);
   const [cadencia, setCadencia] = useState(false); // metrônomo da repetição
   const [dor, setDor] = useState(false); // "Senti dor"
   const [doresHoje, setDoresHoje] = useState<Lesao[]>([]); // dor forte avisada hoje: a troca evita a região
@@ -217,8 +222,8 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
     if (!user?.id) return;
     if (phase === 'PRE_SESSION') return;
     if (phase === 'SESSION_COMPLETE') { limparAndamento(user.id); return; }
-    guardarAndamento(user.id, { startedAt, phase, exIndex, session, lesoes, setsByEx, cardioFeito, origem, extras });
-  }, [user?.id, phase, exIndex, session, lesoes, setsByEx, cardioFeito, origem, startedAt, extras]);
+    guardarAndamento(user.id, { startedAt, phase, exIndex, session, lesoes, setsByEx, cardioFeito, origem, extras, descansoAte: descansoAte ?? undefined });
+  }, [user?.id, phase, exIndex, session, lesoes, setsByEx, cardioFeito, origem, startedAt, extras, descansoAte]);
   // Melhores séries de treinos anteriores, por nome de exercício (para o selo de recorde).
   const [historicoSeries, setHistoricoSeries] = useState<Record<string, { weight: number; reps: number }[]>>({});
   useEffect(() => {
@@ -279,8 +284,21 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
     setRestLeft(sec);
     setRestKey((k) => k + 1);
     setResting(true);
+    setDescansoAte(Date.now() + sec * 1000);
   };
-  useTelaLigada(phase !== 'SESSION_COMPLETE');
+  const pararDescanso = () => { setResting(false); setDescansoAte(null); };
+  // Uma trava de tela só: mantém acesa durante o treino, exceto com o modo "Bloquear tela"
+  // ligado (aí a tela pode apagar de propósito e o treino continua pelo áudio mudo).
+  useWakeLock(phase !== 'PRE_SESSION' && phase !== 'SESSION_COMPLETE' && !bloqueado);
+  // Voltou de tela apagada ou app fechado no meio do descanso: retoma pelo relógio.
+  const retomouDescanso = useRef(false);
+  useEffect(() => {
+    if (retomouDescanso.current) return;
+    retomouDescanso.current = true;
+    const ate = inicial?.descansoAte;
+    if (ate && ate > Date.now()) startRest(Math.max(1, Math.ceil((ate - Date.now()) / 1000)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const addSet = (newSet: NewSet) => {
     try { navigator.vibrate?.(18); } catch { /* sem vibração */ }
@@ -302,25 +320,36 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
       ...(newSet.tecnica ? { tecnica: newSet.tecnica } : {}),
     };
     setSetsByEx((v) => ({ ...v, [exercise.id]: [...prev, setLog] }));
-    // Drop-set: sem descanso (tira carga e segue). Rest-pause: só 15 s e faz mais com a mesma carga.
-    if (newSet.tecnica === 'drop') { setResting(false); falar('Drop-set: tire uns 20% da carga e continue, sem descanso.'); return; }
-    if (newSet.tecnica === 'restpause') { startRest(15); falar('Rest-pause: 15 segundos e faça mais repetições com a mesma carga.'); return; }
+    const antes = historicoSeries[exercise.name] ?? [];
+    const recorde = antes.length > 0 && ehRecorde(antes, { weight: newSet.weight, reps: newSet.reps });
+    // Feedback na tela: incentivo + o que falta + o que vem depois (a voz fala a frase dela).
+    setFeedback(feedbackAposSerie({
+      serie: setLog.set, totalSeries: exercise.targetSets || 3, carga: newSet.weight, reps: newSet.reps,
+      porTempo: !!newSet.porTempo, recorde, tecnica: newSet.tecnica ?? null,
+      proximoExercicio: setLog.set >= (exercise.targetSets || 3) ? session.exercises[exIndex + 1]?.name ?? null : null,
+    }));
+    // Técnica avançada: drop-set segue sem descanso; rest-pause/cluster, descanso curto;
+    // negativa lenta só avisa e segue o descanso normal.
+    const efeito = efeitoTecnica(newSet.tecnica);
+    if (efeito) {
+      if (efeito.descansoSeg === null) { pararDescanso(); falar(efeito.fala); return; }
+      if (typeof efeito.descansoSeg === 'number') { startRest(efeito.descansoSeg); falar(efeito.fala); return; }
+      falar(efeito.fala);
+    }
     // Bi-set: do primeiro vai direto para o segundo; do segundo descansa e volta ao primeiro (se ainda faltar série).
     const depois = exercise.biset ? session.exercises[exIndex + 1] : undefined;
     const primeiro = exIndex > 0 && session.exercises[exIndex - 1]?.biset ? session.exercises[exIndex - 1] : undefined;
-    if (depois) { setResting(false); setExIndex(exIndex + 1); falar(`Bi-set: agora ${depois.name}, sem descanso.`); return; }
+    if (depois) { pararDescanso(); setExIndex(exIndex + 1); falar(`Bi-set: agora ${depois.name}, sem descanso.`); return; }
     if (primeiro && (setsByEx[primeiro.id] ?? []).length < (primeiro.targetSets || 3)) {
       setExIndex(exIndex - 1); startRest(exercise.restSec); falar(`Descanse e volte para ${primeiro.name}.`); return;
     }
     startRest(exercise.restSec);
-    const antes = historicoSeries[exercise.name] ?? [];
-    const recorde = antes.length > 0 && ehRecorde(antes, { weight: newSet.weight, reps: newSet.reps });
     falar(fraseSerie(setLog.set, exercise.targetSets || 3, newSet.weight, newSet.reps, recorde, exercise.restSec));
     void enviarStatusDupla({ exercicio: exercise.name, series: setLog.set, bpm: estadoFC().bpm || 0, recado: recorde ? 'Recorde! 🏆' : '' }, true);
   };
 
   // Apaga uma série registrada por engano e renumera as outras.
-  const removerSerie = (id: string) => setSetsByEx((v) => ({ ...v, [exercise.id]: (v[exercise.id] ?? []).filter((s) => s.id !== id).map((s, i) => ({ ...s, set: i + 1 })) }));
+  const removerSerie = (id: string) => { setFeedback(null); setSetsByEx((v) => ({ ...v, [exercise.id]: (v[exercise.id] ?? []).filter((s) => s.id !== id).map((s, i) => ({ ...s, set: i + 1 })) })); };
 
   // Junta (ou separa) o exercício da vez com o próximo num bi-set.
   const alternarBiset = () => onSessionChange?.({ ...session, exercises: session.exercises.map((e, i) => (i === exIndex ? { ...e, biset: !e.biset } : e)) });
@@ -336,6 +365,10 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   };
 
   const currentSets = setsByEx[exercise.id] ?? [];
+  // O feedback é da série que acabou de ser registrada: some ao trocar de exercício.
+  useEffect(() => { setFeedback(null); }, [exIndex]);
+  // Opções para trocar o exercício (só calcula com o modal aberto).
+  const opcoesTroca = showSwapModal ? alternativas(exercise.id, new Set([...lesoes, ...doresHoje]), [], session.exercises.map((e) => e.id), exercise.muscleGroup) : [];
   // Tela de bloqueio mostra o exercício e a série da vez; ao terminar o treino, solta o áudio mudo.
   useEffect(() => {
     if (!bloqueado) return;
@@ -413,8 +446,8 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   }, [bolso, phase]);
   const tratarFrase = (t: string) => {
     const cmd = comandoDaFrase(t);
-    if (cmd === 'proximo') { setResting(false); finishExercise(); setAvisoVoz(`"${t}": fui para o próximo exercício.`); return; }
-    if (cmd === 'pular') { setResting(false); setAvisoVoz(`"${t}": descanso encerrado.`); return; }
+    if (cmd === 'proximo') { pararDescanso(); finishExercise(); setAvisoVoz(`"${t}": fui para o próximo exercício.`); return; }
+    if (cmd === 'pular') { pararDescanso(); setAvisoVoz(`"${t}": descanso encerrado.`); return; }
     if (cmd === 'repetir') {
       const u = currentSets[currentSets.length - 1];
       if (!u) { setAvisoVoz('Ainda não tem série para repetir.'); return; }
@@ -629,7 +662,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                       <span className="text-right text-base font-semibold text-foreground-950">
                         {s.porTempo ? `${s.reps} s` : <>{s.weight}{s.porLado || exercise.weightUnit === 'kg/lado' ? ' kg cada lado' : ' kg'} × {s.reps}{s.unilateral ? ' (unilateral)' : ''}</>}
                         <span className="ml-2 text-sm font-normal text-foreground-500">{s.porTempo || s.rir == null ? '' : s.falha ? 'falha' : `RIR ${s.rir}`}</span>
-                        {s.tecnica && <span className="ml-1 rounded-full bg-secondary-100 px-1.5 py-0.5 text-[11px] font-semibold text-secondary-800">{s.tecnica === 'drop' ? 'drop' : 'rest-pause'}</span>}
+                        {s.tecnica && <span className="ml-1 rounded-full bg-secondary-100 px-1.5 py-0.5 text-[11px] font-semibold text-secondary-800">{rotuloTecnica(s.tecnica)}</span>}
                         {s.nota && <span className="block text-sm font-normal text-primary-700"><i className="ri-sticky-note-line mr-0.5"></i>{s.nota}</span>}
                       </span>
                       {delta !== null && (
@@ -641,6 +674,17 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {/* feedback ao registrar a série: incentivo + o que falta + o que vem depois */}
+            {feedback && (
+              <div className="mt-2 flex items-start gap-2 rounded-xl border border-accent-200 bg-accent-50 p-3" data-testid="feedback-serie" aria-live="polite">
+                <i className="ri-fire-line mt-0.5 text-lg text-accent-600"></i>
+                <p className="min-w-0 flex-1 text-sm leading-snug text-foreground-800">
+                  <strong className="text-foreground-950">{feedback.titulo}</strong> {feedback.detalhe}
+                </p>
+                <button type="button" onClick={() => setFeedback(null)} aria-label="Fechar feedback" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-foreground-500 hover:bg-accent-100"><i className="ri-close-line"></i></button>
               </div>
             )}
 
@@ -663,8 +707,8 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                   key={restKey}
                   segundos={restLeft}
                   proximo={(() => { const feitas = currentSets.length; return feitas < (exercise.targetSets || 3) ? `${exercise.name}, série ${feitas + 1}` : session.exercises[exIndex + 1]?.name; })()}
-                  onFinish={() => setResting(false)}
-                  onSkip={() => setResting(false)}
+                  onFinish={pararDescanso}
+                  onSkip={pararDescanso}
                 />
               </div>
             )}
@@ -721,7 +765,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             </button>
             {maisOpcoes && <div className="mt-1 grid grid-cols-2 gap-2" data-testid="mais-opcoes">
               {exIndex > 0 && (
-                <button type="button" onClick={() => { setResting(false); setExIndex((i) => Math.max(0, i - 1)); }} aria-label="Voltar ao exercício anterior" className="flex min-h-[52px] items-center gap-2 rounded-xl border border-background-200 bg-background-50 px-3 py-2 text-left text-sm font-semibold text-foreground-800 hover:bg-background-100">
+                <button type="button" onClick={() => { pararDescanso(); setExIndex((i) => Math.max(0, i - 1)); }} aria-label="Voltar ao exercício anterior" className="flex min-h-[52px] items-center gap-2 rounded-xl border border-background-200 bg-background-50 px-3 py-2 text-left text-sm font-semibold text-foreground-800 hover:bg-background-100">
                   <i className="ri-arrow-left-line text-xl text-primary-600"></i>Exercício anterior
                 </button>
               )}
@@ -816,9 +860,12 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                   <button type="button" onClick={() => void addEvitar(exercise.id)} className="mt-2 w-full rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-left text-base font-semibold text-red-700 transition hover:bg-red-100" data-testid="evitar-exercicio">
                     <i className="ri-close-circle-line mr-1"></i>Não gosto deste, nunca mais sugerir
                   </button>
-                  <p className="mt-3 text-sm text-foreground-600">Ou escolha uma opção para {exercise.name}:</p>
+                  <p className="mt-3 text-sm text-foreground-600">Ou escolha uma opção para {exercise.name}{opcoesTroca.length > 0 ? ` (${opcoesTroca.length} ${opcoesTroca.length === 1 ? 'opção' : 'opções'})` : ''}:</p>
                   <div className="mt-2 flex-1 space-y-2 overflow-y-auto">
-                    {alternativas(exercise.id, new Set([...lesoes, ...doresHoje]), [], session.exercises.map((e) => e.id), exercise.muscleGroup).map(({ ex: alt, aviso }) => (
+                    {opcoesTroca.length === 0 && (
+                      <p className="rounded-xl bg-background-100/70 px-3 py-2 text-sm text-foreground-600">Nenhuma opção do mesmo grupo no banco para este exercício — escreva o nome do exercício que você fez.</p>
+                    )}
+                    {opcoesTroca.map(({ ex: alt, aviso }) => (
                       <button
                         key={alt.id}
                         onClick={() => {
@@ -843,7 +890,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
               <SentiDor
                 exercicio={exercise.name}
                 onRegistrar={(t, lesao) => { const x = novoExtra(t, '', exercise.name); if (x) setExtras((l) => [...l, x]); if (lesao) setDoresHoje((d) => (d.includes(lesao) ? d : [...d, lesao])); }}
-                onTrocar={() => { setDor(false); setResting(false); setShowSwapModal(true); }}
+                onTrocar={() => { setDor(false); pararDescanso(); setShowSwapModal(true); }}
                 onFechar={() => setDor(false)}
               />
             )}
@@ -854,7 +901,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                 atual={exercise.name}
                 onFechar={() => setExtraModo(null)}
                 onTrocar={(nome) => onSessionChange?.(trocarPorLivre(session, exIndex, nome))}
-                onAdicionar={(nome) => { onSessionChange?.(adicionarDepois(session, exIndex, nome)); setResting(false); setExIndex((i) => i + 1); }}
+                onAdicionar={(nome) => { onSessionChange?.(adicionarDepois(session, exIndex, nome)); pararDescanso(); setExIndex((i) => i + 1); }}
                 onIntervalo={(nome, quanto) => { const x = novoExtra(nome, quanto, exercise.name); if (x) setExtras((l) => [...l, x]); }}
               />
             )}
