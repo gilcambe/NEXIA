@@ -106,6 +106,19 @@ export const POR_ID: Record<string, Exercicio> = Object.fromEntries(EXERCICIOS.m
 
 const semAcento = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Grupo muscular a partir do texto livre da ficha ("Quadríceps / glúteos", "Peito"...).
+// O treino do dia guarda o grupo como texto; sem isto, a troca de um exercício que não
+// está no banco (ex.: "Leg Press") não achava nenhuma opção do mesmo grupo.
+const GRUPO_DO_TEXTO: [RegExp, Grupo][] = [
+  [/peito|peitoral/, 'peito'], [/costas|dorsal/, 'costas'], [/ombro/, 'ombros'],
+  [/biceps/, 'biceps'], [/triceps/, 'triceps'], [/quadriceps|quadricep/, 'quadriceps'],
+  [/posterior/, 'posterior'], [/gluteo/, 'gluteos'], [/panturrilha/, 'panturrilha'], [/abdom/, 'abdomen'],
+];
+export function grupoDoTexto(texto?: string | null): Grupo | undefined {
+  const t = semAcento(texto ?? '');
+  return GRUPO_DO_TEXTO.find(([r]) => r.test(t))?.[1];
+}
+
 // Lê o texto livre do aluno (lesões, sintomas, dores de hoje) e devolve as regiões a poupar.
 export function lesoesDoTexto(...textos: unknown[]): Set<Lesao> {
   const t = semAcento(textos.map((x) => (Array.isArray(x) ? x.join(' ') : String(x ?? ''))).join(' '));
@@ -142,21 +155,22 @@ const NOME_LESAO: Record<Lesao, string> = { ombro: 'ombro', cotovelo: 'cotovelo'
 // 3) grupos vizinhos (com aviso). Exercício fora do banco usa o grupo muscular informado.
 export function alternativas(id: string, lesoes: Set<Lesao>, indisponiveis: string[], jaNoTreino: string[], grupoInformado?: string): Alternativa[] {
   const base = POR_ID[id];
-  const grupo = (base?.grupo ?? grupoInformado) as Grupo | undefined;
+  // Exercício fora do banco usa o grupo muscular informado (texto livre da ficha, ex.: "Quadríceps / glúteos").
+  const grupo = base?.grupo ?? grupoDoTexto(grupoInformado);
   if (!grupo || !(grupo in GRUPOS_VIZINHOS)) return [];
   const livre = (e: Exercicio) => e.id !== id && !jaNoTreino.includes(e.id) && !indisponiveis.includes(e.id);
   const parecido = (a: Exercicio, b: Exercicio) =>
     Number(b.composto === base?.composto) - Number(a.composto === base?.composto) || Number(b.equip === base?.equip) - Number(a.equip === base?.equip);
   const doGrupo = EXERCICIOS.filter((e) => e.grupo === grupo && livre(e)).sort(parecido);
   const out: Alternativa[] = doGrupo.filter((e) => permitido(e, lesoes)).map((ex) => ({ ex }));
-  if (out.length < 2) {
+  if (out.length < 3) {
     for (const ex of doGrupo.filter((e) => !permitido(e, lesoes))) {
       out.push({ ex, aviso: `Cuidado: pode incomodar ${ex.evita.filter((l) => lesoes.has(l)).map((l) => NOME_LESAO[l]).join(' e ')}` });
     }
   }
-  if (out.filter((a) => !a.aviso).length < 2) {
+  if (out.filter((a) => !a.aviso).length < 3) {
     for (const g of GRUPOS_VIZINHOS[grupo]) {
-      for (const ex of EXERCICIOS.filter((e) => e.grupo === g && livre(e) && permitido(e, lesoes)).sort(parecido).slice(0, 3)) {
+      for (const ex of EXERCICIOS.filter((e) => e.grupo === g && livre(e) && permitido(e, lesoes)).sort(parecido).slice(0, 4)) {
         out.push({ ex, aviso: `Outro músculo: ${NOME_GRUPO[g]}` });
       }
     }
@@ -167,13 +181,21 @@ export function alternativas(id: string, lesoes: Set<Lesao>, indisponiveis: stri
 // Demonstração própria (banco no repositório, em public/exercicios): dois quadros que alternam como um vídeo curto.
 // Fotos do free-exercise-db (domínio público). Sem YouTube, sem gasto de internet com vídeo pesado.
 export const IDS_COM_DEMO = new Set(['abdominal-na-maquina','abdominal-na-polia','abducao-de-quadril-na-maquina','afundo-com-halteres','agachamento-goblet','agachamento-livre','agachamento-no-smith','agachamento-sumo-com-halter','barra-fixa','cadeira-extensora','cadeira-flexora','coice-na-polia','crossover-na-polia','crucifixo-inverso-na-maquina','crucifixo-na-maquina','dead-bug','desenvolvimento-com-halteres','desenvolvimento-na-maquina','elevacao-de-pernas','elevacao-lateral','elevacao-lateral-no-cabo','elevacao-pelvica-com-barra','elevacao-pelvica-no-solo','encolhimento-com-halteres','face-pull','flexao-de-bracos','flexora-em-pe','hack-machine','leg-press-45','levantamento-terra','mergulho-no-banco','mesa-flexora','panturrilha-em-pe-na-maquina','panturrilha-no-leg-press','panturrilha-sentado','prancha','pulldown-com-bracos-estendidos','puxada-frontal','remada-baixa-no-cabo','remada-curvada-com-barra','remada-na-maquina','remada-unilateral-com-halter','rosca-alternada-com-halteres','rosca-direta-com-barra','rosca-martelo','rosca-no-cabo','stiff-com-barra','stiff-com-halteres','supino-inclinado-com-halteres','supino-na-maquina','supino-reto-com-barra','supino-reto-com-halteres','triceps-corda-na-polia','triceps-frances-com-halter','triceps-na-polia-com-barra']);
-// Exercícios de casa sem foto própria usam a foto do movimento mais parecido.
+// Exercícios de casa sem foto própria usam a foto do movimento mais parecido (mesmo padrão
+// de movimento, outro aparelho ou variação). É a demonstração mais próxima que o banco tem;
+// o movimento exato só aparece quando o coach grava a execução dele (VideoDoCoach).
+// Sem demonstração própria nem parecida: só "superman" (extensão lombar no solo) —
+// não há nenhum quadro de extensão de tronco no banco; precisa de foto nova ou vídeo do coach.
 const DEMO_PARECIDA: Record<string, string> = {
   'supino-no-chao-com-halteres': 'supino-reto-com-halteres', 'flexao-inclinada-maos-no-sofa-ou-banco': 'flexao-de-bracos', 'flexao-diamante': 'flexao-de-bracos',
   'remada-curvada-com-halteres': 'remada-unilateral-com-halter', 'agachamento-livre-sem-peso': 'agachamento-goblet', 'agachamento-bulgaro': 'afundo-com-halteres',
   'subida-no-banco-com-halteres': 'afundo-com-halteres', 'stiff-unilateral-com-halter': 'stiff-com-halteres', 'elevacao-pelvica-com-halter': 'elevacao-pelvica-no-solo',
   'elevacao-pelvica-unilateral': 'elevacao-pelvica-no-solo', 'ponte-de-posterior-no-solo': 'elevacao-pelvica-no-solo', 'panturrilha-em-pe-no-degrau': 'panturrilha-em-pe-na-maquina',
   'rosca-concentrada': 'rosca-alternada-com-halteres', 'rosca-com-elastico': 'rosca-alternada-com-halteres',
+  'crucifixo-com-halteres': 'crucifixo-na-maquina', 'remada-invertida-na-mesa': 'remada-curvada-com-barra', 'flexao-pike': 'flexao-de-bracos',
+  'elevacao-frontal-com-halter': 'elevacao-lateral', 'crucifixo-inverso-com-halteres': 'crucifixo-inverso-na-maquina',
+  'triceps-coice-com-halter': 'triceps-frances-com-halter', 'abducao-de-quadril-deitada': 'abducao-de-quadril-na-maquina',
+  'coice-em-quatro-apoios': 'coice-na-polia', 'prancha-lateral': 'prancha', 'abdominal-curto-no-solo': 'abdominal-na-maquina',
 };
 export const demoDoExercicio = (idPedido: string): [string, string] | null => {
   const id = IDS_COM_DEMO.has(idPedido) ? idPedido : DEMO_PARECIDA[idPedido] ?? idPedido;
