@@ -1,28 +1,28 @@
 {
   "spec": {
     "kind": "system",
-    "name": "Conector MCP Kernex",
-    "tagline": "Integração simplificada entre assistentes de IA e apps Kernex",
+    "name": "Conector MCP KERNEX",
+    "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
     "photo_theme": "",
-    "description": "Integração simplificada entre assistentes de IA e apps Kernex",
+    "description": "Integração única para assistentes de IA acessarem Finance e Body Coach",
     "folder": "sites/kernex-mcp",
     "fonts": {
-      "heading": "Montserrat",
+      "heading": "Playfair Display",
       "body": "Inter"
     },
     "palette": {
-      "primary": "#29799a",
-      "accent": "#e2c044",
+      "primary": "#2c3e50",
+      "accent": "#27ae60",
       "bg": "#fbfaf7",
       "surface": "#ffffff",
       "text": "#1d2426",
       "muted": "#5d6b6e",
-      "dark": "#0d1117"
+      "dark": "#1a1a1a"
     },
     "style": "modern",
     "contact": {
-      "whatsapp": "",
-      "phone": "(11) 3000-4000",
+      "whatsapp": "5511900000000",
+      "phone": "(11) 90000-0000",
       "email": "suporte@kernex.com.br",
       "address": "",
       "city": "",
@@ -44,14 +44,42 @@
     "leads_origem": "",
     "entities": [
       {
-        "key": "apps_kernex",
-        "label": "Apps Kernex",
-        "singular": "App Kernex",
+        "key": "finance",
+        "label": "Finance (Prumo)",
+        "singular": "Lançamento Financeiro",
         "fields": [
           {
-            "key": "nome",
-            "label": "Nome",
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "descricao",
+            "label": "Descrição",
             "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Transporte",
+              "Saúde",
+              "Lazer",
+              "Renda",
+              "Investimento"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
             "options": [],
             "required": true
           },
@@ -60,53 +88,117 @@
             "label": "Tipo",
             "type": "select",
             "options": [
-              "Finance",
-              "Body Coach"
-            ],
-            "required": true
-          },
-          {
-            "key": "descricao",
-            "label": "Descrição",
-            "type": "textarea",
-            "options": [],
-            "required": true
-          },
-          {
-            "key": "status",
-            "label": "Status",
-            "type": "select",
-            "options": [
-              "Ativo",
-              "Inativo"
+              "Despesa",
+              "Receita"
             ],
             "required": true
           }
         ],
         "sample": [
           {
-            "nome": "Finance",
-            "tipo": "Finance",
-            "descricao": "Controle de gastos e investimentos",
-            "status": "Ativo"
+            "data": "2026-09-15",
+            "descricao": "Supermercado",
+            "categoria": "Alimentação",
+            "valor": "350.00",
+            "tipo": "Despesa"
           },
           {
-            "nome": "Body Coach",
-            "tipo": "Body Coach",
-            "descricao": "Acompanhamento de treinos e evolução",
-            "status": "Ativo"
+            "data": "2026-09-20",
+            "descricao": "Salário",
+            "categoria": "Renda",
+            "valor": "8500.00",
+            "tipo": "Receita"
           },
           {
-            "nome": "Health Tracker",
-            "tipo": "Finance",
-            "descricao": "Monitoramento de saúde financeira",
-            "status": "Inativo"
+            "data": "2026-09-22",
+            "descricao": "Posto de Gasolina",
+            "categoria": "Transporte",
+            "valor": "180.00",
+            "tipo": "Despesa"
           },
           {
-            "nome": "Fit Pro",
-            "tipo": "Body Coach",
-            "descricao": "Programa avançado de fitness",
-            "status": "Ativo"
+            "data": "2026-09-25",
+            "descricao": "Aplicação em Fundos",
+            "categoria": "Investimento",
+            "valor": "1200.00",
+            "tipo": "Despesa"
+          }
+        ]
+      },
+      {
+        "key": "bodycoach",
+        "label": "Body Coach",
+        "singular": "Registro de Treino",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo_treino",
+            "label": "Tipo de Treino",
+            "type": "select",
+            "options": [
+              "Cardio",
+              "Força",
+              "Flexibilidade",
+              "HIIT"
+            ],
+            "required": true
+          },
+          {
+            "key": "duracao",
+            "label": "Duração (min)",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "calorias",
+            "label": "Calorias Queimadas",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "observacoes",
+            "label": "Observações",
+            "type": "textarea",
+            "options": [],
+            "required": false
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-09-10",
+            "tipo_treino": "Cardio",
+            "duracao": "45",
+            "calorias": "350",
+            "observacoes": "Corrida ao ar livre"
+          },
+          {
+            "data": "2026-09-12",
+            "tipo_treino": "Força",
+            "duracao": "60",
+            "calorias": "420",
+            "observacoes": "Treino de pernas e core"
+          },
+          {
+            "data": "2026-09-14",
+            "tipo_treino": "HIIT",
+            "duracao": "30",
+            "calorias": "300",
+            "observacoes": "Sessão intensa, bom desempenho"
+          },
+          {
+            "data": "2026-09-16",
+            "tipo_treino": "Flexibilidade",
+            "duracao": "40",
+            "calorias": "150",
+            "observacoes": "Yoga e alongamento"
           }
         ]
       }
@@ -114,7 +206,8 @@
     "modules": [
       "Finance",
       "Body Coach",
-      "Integracao"
+      "OAuth",
+      "MCP API"
     ]
   },
   "media": {}
