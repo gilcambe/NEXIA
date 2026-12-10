@@ -95,7 +95,8 @@ async function montarPainel(c) {
   const ate45 = new Date(Date.parse(hoje + 'T00:00:00Z') + 45 * 86400000).toISOString().slice(0, 10);
   const proximas_contas = [
     ...prv.previstos(lancs, 'data', hoje).filter((l) => l.tipo === 'despesa' && !totalRepetido(l) && !String(l.data).startsWith(mes) && String(l.data) <= ate45)
-      .map((l) => ({ id: l.id, data: String(l.data), nome: l.descricao || 'Conta', valor: Number(l.valor) || 0, origem: /fatura|cartao/i.test(String(l.documento || '') + String(l.categoria || '') + String(l.descricao || '')) ? 'fatura' : 'conta' })),
+      // Dono 10/12: a fatura paga antes do vencimento leva o pago_em junto, para a tela mostrar "paga em 30/12".
+      .map((l) => ({ id: l.id, data: String(l.data), nome: l.descricao || 'Conta', valor: Number(l.valor) || 0, origem: /fatura|cartao/i.test(String(l.documento || '') + String(l.categoria || '') + String(l.descricao || '')) ? 'fatura' : 'conta', ...(l.pago_em ? { pago_em: String(l.pago_em).slice(0, 10) } : {}) })),
     ...Object.entries(faturasLidas).filter(([v]) => !v.startsWith(mes) && v <= ate45).map(([v, x]) => ({ data: v, nome: 'Fatura do cartão', valor: x, origem: 'fatura' })),
   ].map((x) => ({ ...x, dias: dias(hoje, x.data) })).sort((a, b) => a.data.localeCompare(b.data));
   const faturasMes = r2(Object.entries(faturasLidas).filter(([v]) => v.startsWith(mes)).reduce((t, [, x]) => t + x, 0));
