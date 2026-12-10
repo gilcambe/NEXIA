@@ -12,6 +12,7 @@
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const MES = /^\d{4}-\d{2}$/;
 const CAMPO = { lancamentos: 'data', pagamentos: 'data_pagamento' };
+const diaNoMes = (mes, dia) => { const ult = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate(); return `${mes}-${String(Math.min(ult, Math.max(1, Number(dia) || 1))).padStart(2, '0')}`; };
 // Nome legível do recebimento (o dono via "decimo_terceiro_1" na tela).
 const NOME_PAG = { adiantamento: 'Adiantamento', mensal: 'Salário do mês', decimo_terceiro_1: '13º (1ª parcela)', decimo_terceiro_2: '13º (2ª parcela)', ferias: 'Férias', plr: 'PLR', outro: 'Recebimento' };
 const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -40,7 +41,7 @@ function dataNoMes(mes, dia) {
 }
 
 /** "A receber" e "a pagar" do mês: só previstos. Parcela de dívida ainda não vencida no mês atual entra em a_pagar. */
-function resumoPrevisto({ lancs, pagamentos, dividas }, mes, hoje) {
+function resumoPrevisto({ lancs, pagamentos, dividas, fixas }, mes, hoje) {
   const itens = [];
   for (const l of previstos((lancs || []).filter((x) => x.perfil !== 'pj'), 'data', hoje)) {
     if (!String(l.data).startsWith(mes)) continue;
@@ -59,6 +60,15 @@ function resumoPrevisto({ lancs, pagamentos, dividas }, mes, hoje) {
       if (data > hoje) itens.push({ tipo: 'pagar', origem: 'divida', id: d.id, colecao: null, nome: `Parcela ${d.credor || 'dívida'}`, data, valor: parcela });
     }
   }
+  // Contas fixas do orçamento (10/12/2026): sem elas o contas do mês voltava vazio,
+  // porque só entram itens previstos (data futura) e as fixas nunca eram lidas aqui.
+  // Mês atual: só as que ainda vão vencer (mesmo critério do painel); meses futuros: todas.
+  const diaHoje = Number(hoje.slice(8, 10));
+  for (const f of fixas || []) {
+    if (!(Number(f.valor) > 0)) continue;
+    if (mes === hoje.slice(0, 7) && f.dia && Number(f.dia) < diaHoje) continue;
+    itens.push({ tipo: 'pagar', origem: 'fixa', colecao: null, id: null, nome: f.nome || 'Conta fixa', data: f.dia ? diaNoMes(mes, f.dia) : null, valor: Number(f.valor) });
+  }
   itens.sort((a, b) => String(a.data).localeCompare(String(b.data)));
   const soma = (t) => itens.filter((i) => i.tipo === t).reduce((s, i) => s + cent(i.valor), 0) / 100;
   return { mes, a_receber: soma('receber'), a_pagar: soma('pagar'), itens };
@@ -72,7 +82,9 @@ async function agirPrevisto(acao, body, c) {
     const mes = texto(body.mes, 7) || hoje.slice(0, 7);
     if (!MES.test(mes)) return [400, { error: 'O mês precisa estar no formato AAAA-MM.' }];
     const [lancs, pagamentos, dividas] = await Promise.all(['lancamentos', 'pagamentos', 'dividas'].map((k) => listar(base.collection(k))));
-    return [200, resumoPrevisto({ lancs, pagamentos, dividas }, mes, hoje)];
+    const orcSnap = await base.collection('orcamento').doc('atual').get();
+    const fixas = orcSnap && orcSnap.exists ? (orcSnap.data().fixas || []) : [];
+    return [200, resumoPrevisto({ lancs, pagamentos, dividas, fixas }, mes, hoje)];
   }
   const colecao = texto(body.colecao, 20);
   const campo = CAMPO[colecao];
