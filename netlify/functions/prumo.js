@@ -509,7 +509,7 @@ async function gravarHistorico(base) {
 
 // PDF v2.0 (seção 10, auditoria): toda ação que GRAVA deixa uma linha em prumo_users/{uid}/auditoria com o nome da ação,
 // a hora, o resultado e o id mexido. Nunca guarda valores, textos ou arquivos da pessoa. Ninguém edita essas linhas pelo app.
-const ACAO_GRAVA = /(_salvar|_apagar|_confirmar|_cancelar|_editar|_marcar|_importar|_vincular|_lancar|_gravar|_limpar|_centro|_enviar|_adicionar|_remover|_criar|_desfazer|_excluir|_ligar|_desligar|_link)$|^(doc_confirmar|captura_notificacao|rotina_automatica|dados_apagar|dados_apagar_tudo)$/;
+const ACAO_GRAVA = /(_salvar|_apagar|_confirmar|_cancelar|_editar|_marcar|_importar|_vincular|_lancar|_gravar|_limpar|_centro|_enviar|_adicionar|_remover|_criar|_desfazer|_excluir|_ligar|_desligar|_link|_itemizar)$|^(doc_confirmar|captura_notificacao|rotina_automatica|dados_apagar|dados_apagar_tudo)$/;
 async function agir(uid, body, quem = {}) {
   const r = await agirSemAuditoria(uid, body, quem);
   const acao = String((body && body.acao) || '');

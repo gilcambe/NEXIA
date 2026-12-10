@@ -63,7 +63,10 @@ async function agirDuplicidade(acao, body, c) {
       if (!id) return [400, { error: 'Diga qual lançamento devolver.' }];
       const s = await arq.doc(id).get();
       if (!s || !s.exists) return [404, { error: 'Esse arquivado não existe.' }];
-      const { arquivado_em, motivo, canonico_id, ...orig } = s.data();
+      const { arquivado_em, motivo, canonico_id, item_ids, ...orig } = s.data();
+      // Plano 09/12 (fatura itemizada): desfazer o agregado tira também os itens que nasceram dele, senão o
+      // agregado e os itens somariam 2 vezes no mês. Só os itens ligados a esta fatura (fatura_id).
+      if (motivo === 'fatura_itemizada') for (const x of (await listar(col)).filter((l) => l.fatura_id === id)) await col.doc(x.id).delete();
       await col.doc(id).set({ ...orig, restaurado_em: agoraIso });
       await arq.doc(id).delete();
       return [200, { ok: true, id }];
