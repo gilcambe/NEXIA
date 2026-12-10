@@ -1,0 +1,153 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Painel Financeiro Prumo",
+    "tagline": "Análise avançada de finanças pessoais e corporativas",
+    "photo_theme": "financial analytics",
+    "description": "Análise avançada de finanças pessoais e corporativas",
+    "folder": "sites/painel-prumo",
+    "fonts": {
+      "heading": "Playfair Display",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2c3e50",
+      "accent": "#27ae60",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#2c3e50",
+      "muted": "#5d6b6e",
+      "dark": "#1a252f"
+    },
+    "style": "elegant",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 99000-0000",
+      "email": "suporte@prumo.com.br",
+      "address": "Av. das Nações, 1234 – São Paulo, SP",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=painel-prumo&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "transacoes",
+        "label": "Transações",
+        "singular": "Transação",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo",
+            "label": "Tipo",
+            "type": "select",
+            "options": [
+              "entrada",
+              "saida"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor (R$)",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "cartao",
+            "label": "Cartão",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "conta",
+            "label": "Conta",
+            "type": "text",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "data": "2024-01-15",
+            "tipo": "entrada",
+            "valor": "1500",
+            "categoria": "Salário",
+            "cartao": "Nenhum",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2024-01-20",
+            "tipo": "saida",
+            "valor": "250",
+            "categoria": "Alimentação",
+            "cartao": "Visa Platinum",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2024-02-05",
+            "tipo": "saida",
+            "valor": "120",
+            "categoria": "Transporte",
+            "cartao": "Mastercard Gold",
+            "conta": "Corrente"
+          },
+          {
+            "data": "2024-02-12",
+            "tipo": "entrada",
+            "valor": "300",
+            "categoria": "Freelance",
+            "cartao": "Nenhum",
+            "conta": "Poupança"
+          },
+          {
+            "data": "2024-02-25",
+            "tipo": "saida",
+            "valor": "80",
+            "categoria": "Lazer",
+            "cartao": "Visa Platinum",
+            "conta": "Corrente"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "Filtros",
+      "Totais",
+      "Evolução 12 Meses",
+      "Ranking de Categorias",
+      "Comparativo",
+      "Semáforos",
+      "Insights",
+      "Validação de Dados"
+    ]
+  },
+  "media": {}
+}
