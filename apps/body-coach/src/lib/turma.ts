@@ -19,8 +19,14 @@ export const sairGrupo = (codigo: string) => chatApi({ acao: 'grupo_sair', codig
 export const palmas = (id: string) => chatApi<{ palmas: number; dei: boolean }>({ acao: 'grupo_palmas', id });
 // Posta a atividade em todas as disputas da pessoa. Devolve em quantas entrou.
 export async function postarNosGrupos(a: NovaAtividade): Promise<number> {
-  try { return (await chatApi<{ postados: number }>({ acao: 'grupo_postar', ...a, nome: meuNome() })).postados; } catch { return 0; }
+  try { return (await chatApi<{ postados: number }>({ acao: 'grupo_postar', ...a, nome: meuNome(), cidade: minhaCidade() })).postados; } catch { return 0; }
 }
+
+// Desafio da cidade: a pessoa escolhe a cidade uma vez; cada treino postado conta 1 ponto por dia no mês.
+export const minhaCidade = () => { try { return localStorage.getItem('bc_cidade') || ''; } catch { return ''; } };
+export const guardarCidade = (c: string) => { try { localStorage.setItem('bc_cidade', c.trim().slice(0, 40)); } catch { /* sem armazenamento */ } };
+export interface RankingCidade { cidade: string; mes: string; top: { pos: number; nome: string; pontos: number; minutos: number; eu: boolean }[]; total: number; minhaPos: number; meusPontos: number }
+export const rankingCidade = (cidade: string) => chatApi<RankingCidade>({ acao: 'cidade_ranking', cidade });
 export const linkConvite = (codigo: string) => `${APP_URL}/body-coach/disputa/${codigo}`;
 export const textoConvite = (nome: string, codigo: string) => `Bora disputar quem treina mais em 30 dias? Entra na "${nome}" no Body Coach: ${linkConvite(codigo)}`;
 

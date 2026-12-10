@@ -8,6 +8,9 @@ import { formatarMin } from '@/lib/ferramentas/calculadoras';
 import { kcalPercurso, percurso, type Ponto } from '@/lib/ferramentas/gps';
 import CompartilharCartao from '@/components/feature/CompartilharCartao';
 import { postarNosGrupos } from '@/lib/turma';
+import { carregarTreinos } from '@/lib/ferramentas/useHistorico';
+import { falar, vozDisponivel } from '@/lib/ferramentas/vozCoach';
+import { fraseKm, melhorRitmo, vantagemFantasma } from '@/lib/geniais';
 
 type Tipo = 'corrida' | 'caminhada' | 'bike';
 const TIPOS: { id: Tipo; nome: string; icone: string }[] = [
@@ -68,11 +71,30 @@ export default function Corrida() {
   };
   const pausar = () => { pararGps(); setEstado('pausado'); };
   const terminar = () => { pararGps(); setEstado('fim'); };
-  const novo = () => { setPontos([]); setSeg(0); setSalvo(false); setEstado('parado'); };
+  const novo = () => { setPontos([]); setSeg(0); setSalvo(false); setEstado('parado'); ultimoKm.current = 0; };
 
   const km = percurso(pontos);
   const min = seg / 60;
   const fc = useFC();
+
+  // Fantasma: você corre contra o seu melhor ritmo do mesmo tipo. Coach no fone: fala ritmo, batimento e o fantasma a cada km.
+  const [historico, setHistorico] = useState<{ cardio?: { tipo?: string; minutos?: number; km?: number }[] }[]>([]);
+  useEffect(() => { if (user) void carregarTreinos(user.id).then((t) => setHistorico(t as never)).catch(() => {}); }, [user]);
+  const nomeTipo = TIPOS.find((t) => t.id === tipo)?.nome ?? 'Corrida';
+  const ritmoFantasma = melhorRitmo(historico, nomeTipo);
+  const fantasmaM = ritmoFantasma && seg > 20 ? vantagemFantasma(km, seg, ritmoFantasma) : null;
+  const [fone, setFone] = useState(vozDisponivel());
+  const ultimoKm = useRef(0);
+  const fcMax = 220 - (Number((profile?.onboarding as Record<string, unknown> | undefined)?.age) || 30);
+  useEffect(() => {
+    if (estado !== 'rodando') return;
+    const k = Math.floor(km);
+    if (k > ultimoKm.current && k >= 1) {
+      ultimoKm.current = k;
+      try { navigator.vibrate?.(60); } catch { /* sem vibração */ }
+      if (fone) falar(fraseKm(k, (seg / km), { fc: fc.conectado ? fc.bpm : null, fcMax, fantasmaM }), true);
+    }
+  }, [km, estado, fone, seg, fc.conectado, fc.bpm, fcMax, fantasmaM]);
   // Com monitor cardíaco conectado, as calorias vêm dos batimentos; sem ele, da distância.
   const kcal = fc.conectado && fc.kcal > 0 ? Math.round(fc.kcal) : kcalPercurso(km, peso, tipo);
 
@@ -110,6 +132,24 @@ export default function Corrida() {
       )}
 
       <MonitorCardiaco compacto />
+      <button type="button" onClick={() => setFone((f) => !f)} aria-pressed={fone} data-testid="coach-fone" className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left ${fone ? 'border-primary-500/60 bg-primary-500/10' : 'border-background-200 bg-background-50'}`}>
+        <i className={`ri-headphone-line text-2xl ${fone ? 'text-primary-500' : 'text-foreground-500'}`}></i>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground-950">Coach no fone {fone ? 'ligado' : 'desligado'}</span><span className="block text-xs text-foreground-600">A cada km: ritmo, batimento e se você está na frente do seu recorde.</span></span>
+      </button>
+      {ritmoFantasma != null && (
+        <div className="rounded-2xl border border-violet-400/40 bg-violet-500/10 p-3" data-testid="fantasma">
+          <div className="flex items-center justify-between text-sm"><span className="font-bold text-foreground-950">👻 Você vs. seu recorde</span><span className="text-xs text-foreground-600">recorde {formatarMin(ritmoFantasma / 60)} /km</span></div>
+          {fantasmaM == null ? <p className="mt-1 text-xs text-foreground-600">Comece a correr: o fantasma sai junto, no seu melhor ritmo.</p> : (
+            <>
+              <div className="relative mt-2 h-3 rounded-full bg-background-200">
+                <span className="absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-violet-400" style={{ left: `${Math.min(92, Math.max(0, 46 - fantasmaM / 3))}%` }} title="Fantasma" />
+                <span className="absolute top-1/2 h-4 w-4 -translate-y-1/2 rounded-full bg-primary-500" style={{ left: '46%' }} title="Você" />
+              </div>
+              <p className={`mt-1 text-center text-sm font-bold ${fantasmaM >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fantasmaM >= 0 ? `${fantasmaM} m na frente do recorde!` : `${-fantasmaM} m atrás do recorde`}</p>
+            </>
+          )}
+        </div>
+      )}
       <Card>
         <div className="grid grid-cols-2 gap-3 text-center">
           <div><p className="font-heading text-4xl font-bold text-foreground-950">{km.toFixed(2)}</p><p className="text-xs text-foreground-500">km</p></div>

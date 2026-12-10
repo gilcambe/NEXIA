@@ -6,6 +6,7 @@ import { chatApi, type Contato, type Mensagem } from '@/lib/chat';
 import DesafioCard from './Desafio';
 import GravadorVideo from '@/components/feature/GravadorVideo';
 import EstadoVazio from '@/components/base/EstadoVazio';
+import { perguntar } from '@/lib/coachAI';
 
 function BolhaVideo({ id }: { id: string }) {
   const [src, setSrc] = useState('');
@@ -54,6 +55,7 @@ export default function Chat() {
   const [aberto, setAberto] = useState<Contato | null>(null);
   const [msgs, setMsgs] = useState<Mensagem[]>([]);
   const [texto, setTexto] = useState('');
+  const [clonando, setClonando] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -147,6 +149,20 @@ export default function Chat() {
     } catch (e) { setErro((e as Error).message); }
     finally { setEnviando(false); }
   };
+  // Clone do coach: a IA aprende o jeito de falar do coach pelas mensagens dele e escreve a próxima resposta.
+  // Nada é enviado sozinho: o texto cai na caixa e o coach revisa e aperta enviar.
+  const clonar = async () => {
+    if (!aberto || clonando || !msgs.length) return;
+    setClonando(true); setErro('');
+    try {
+      const minhas = msgs.filter((m) => m.de === user?.id && m.texto).slice(-12).map((m) => m.texto.slice(0, 200));
+      const historico = msgs.filter((m) => m.texto).slice(-10).map((m) => ({ role: (m.de === user?.id ? 'assistant' : 'user') as 'assistant' | 'user', content: m.texto }));
+      const r = await perguntar('personal', 'Escreva a minha próxima resposta para o aluno, do meu jeito.', { estilo: minhas.length ? minhas : ['(sem exemplos ainda: tom próximo, curto e motivador)'], aluno: aberto.nome }, undefined, historico, 'clone');
+      const limpo = r.trim().replace(/^["“]|["”]$/g, '').slice(0, 1500);
+      if (limpo) setTexto(limpo);
+    } catch (e) { setErro((e as Error).message); }
+    finally { setClonando(false); }
+  };
 
   if (papel === undefined) return <p className="py-10 text-center text-sm text-foreground-500">Carregando conversa…</p>;
 
@@ -228,7 +244,8 @@ export default function Chat() {
           </div>
           <form onSubmit={(e) => { e.preventDefault(); void enviar(); }} className="flex gap-2 border-t border-background-200 bg-background-50 p-2">
             <button type="button" onClick={() => setGravando(true)} aria-label="Gravar e enviar vídeo" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-background-200 text-foreground-600"><i className="ri-video-add-line"></i></button>
-            <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={1500} placeholder="Escreva uma mensagem" aria-label="Mensagem" className="min-w-0 flex-1 rounded-full border border-background-200 bg-background-50 px-4 py-2 text-sm outline-none focus:border-primary-300" />
+            {papel === 'coach' && <button type="button" onClick={() => void clonar()} disabled={clonando || !msgs.length} aria-label="Escrever no meu estilo com IA" title="Clone do coach: a IA escreve como você" data-testid="clone-coach" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-violet-400/50 text-violet-400 disabled:opacity-40"><i className={clonando ? 'ri-loader-4-line animate-spin' : 'ri-magic-line'}></i></button>}
+            <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={1500} placeholder={clonando ? 'Escrevendo no seu estilo…' : 'Escreva uma mensagem'} aria-label="Mensagem" className="min-w-0 flex-1 rounded-full border border-background-200 bg-background-50 px-4 py-2 text-sm outline-none focus:border-primary-300" />
             <button type="submit" disabled={!texto.trim() || enviando} aria-label="Enviar mensagem" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-background-50 disabled:opacity-40"><i className="ri-send-plane-fill"></i></button>
           </form>
         </div>

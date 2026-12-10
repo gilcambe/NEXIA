@@ -47,6 +47,10 @@ const RaioXPrato = carregar(() => import('./RaioXPrato'));
 const CorpoVivo = carregar(() => import('./CorpoVivo'));
 const Futuro = carregar(() => import('./Futuro'));
 const Disputas = carregar(() => import('./Disputas'));
+const DesafioCidade = carregar(() => import('./DesafioCidade'));
+const Gemeo = carregar(() => import('./Gemeo'));
+const AntesDepois = carregar(() => import('./AntesDepois'));
+const AgenteLesao = carregar(() => import('./AgenteLesao'));
 const Hyrox = carregar(() => import('./Hyrox'));
 const IdadeCorpo = carregar(() => import('./IdadeCorpo'));
 const Personais = carregar(() => import('./Personais'));
@@ -56,6 +60,10 @@ const AulaAoVivo = carregar(() => import('./AulaAoVivo'));
 export const FERRAMENTAS = [
   // Superpoderes (09/12/2026): o que só o Body Coach faz. Ficam no topo de cada aba e na tela Hoje.
   { id: 'disputas', grupo: 'Treino', nome: 'Disputas com amigos', desc: 'Quem treina mais em 30 dias: placar, feed com km e calorias e palmas', icone: 'ri-trophy-line', el: Disputas },
+  { id: 'cidade', grupo: 'Treino', nome: 'Desafio da cidade', desc: 'Quem treina mais na sua cidade neste mês', icone: 'ri-building-4-line', el: DesafioCidade },
+  { id: 'gemeo', grupo: 'Evolução', nome: 'Gêmeo digital', desc: 'E se eu dormir mais, cortar o açúcar, treinar 4x? Veja o efeito no seu corpo', icone: 'ri-user-shared-line', el: Gemeo },
+  { id: 'antes-depois', grupo: 'Evolução', nome: 'Antes e depois', desc: 'Duas fotos viram um post pronto, com o que a IA viu mudar', icone: 'ri-contrast-2-line', el: AntesDepois },
+  { id: 'dor', grupo: 'Treino', nome: 'Doeu? Fala comigo', desc: 'Conte onde dói: a IA troca os exercícios de hoje e avisa o seu coach', icone: 'ri-first-aid-kit-line', el: AgenteLesao },
   { id: 'hyrox', grupo: 'Treino', nome: 'Hyrox', desc: 'Simulado cronometrado, a prova explicada e plano de 8 semanas', icone: 'ri-fire-line', el: Hyrox },
   { id: 'idade-corpo', grupo: 'Evolução', nome: 'Idade do corpo', desc: 'Quantos anos tem o seu corpo e como rejuvenescer', icone: 'ri-hourglass-2-line', el: IdadeCorpo },
   { id: 'personais', grupo: 'Loja e comunidade', nome: 'Encontre um personal', desc: 'Profissionais por cidade e especialidade', icone: 'ri-user-search-line', el: Personais },

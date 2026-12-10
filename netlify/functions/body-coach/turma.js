@@ -42,6 +42,30 @@ async function guardarMeus(db, uid, lista) {
   await db.collection('bc_grupo_membros').doc(uid).set({ grupos: lista.slice(0, 20) }, { merge: true });
 }
 
+// Desafio da cidade: um placar por cidade e por mês (1 ponto por dia treinado). Só o primeiro nome + inicial aparece.
+const MAX_CIDADE = 400;
+const chaveCidade = (c) => semAcento(c).replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+const nomeCurto = (n) => { const p = String(n || 'Atleta').trim().split(/\s+/); return p.length > 1 ? `${p[0]} ${p[p.length - 1].charAt(0)}.` : p[0]; };
+async function pontuarCidade(db, uid, nome, cidade, minutos, agora = Date.now()) {
+  const k = chaveCidade(cidade);
+  if (!k) return false;
+  const ref = db.collection('bc_cidades').doc(`${diaBR(agora).slice(0, 7)}_${k.replace(/ /g, '-')}`);
+  const c = (await ref.get()).data?.() || {};
+  const m = c.membros || {};
+  if (!m[uid] && Object.keys(m).length >= MAX_CIDADE) return false;
+  const eu = m[uid] || { dias: [], minutos: 0 };
+  const dia = diaBR(agora);
+  m[uid] = { nome: nomeCurto(nome), dias: eu.dias.includes(dia) ? eu.dias : [...eu.dias, dia].slice(-31), minutos: Math.min(99999, (eu.minutos || 0) + minutos) };
+  await ref.set({ cidade: limpa(cidade, 40) || c.cidade || k, membros: m }, { merge: true });
+  return true;
+}
+function rankingCidade(membros, uid) {
+  const linhas = Object.entries(membros || {}).map(([u, v]) => ({ uid: u, nome: v.nome, pontos: (v.dias || []).length, minutos: v.minutos || 0 }))
+    .sort((a, b) => b.pontos - a.pontos || b.minutos - a.minutos);
+  const pos = linhas.findIndex((l) => l.uid === uid);
+  return { top: linhas.slice(0, 20).map((l, i) => ({ pos: i + 1, nome: l.nome, pontos: l.pontos, minutos: l.minutos, eu: l.uid === uid })), total: linhas.length, minhaPos: pos >= 0 ? pos + 1 : 0, meusPontos: pos >= 0 ? linhas[pos].pontos : 0 };
+}
+
 async function acoesTurma(body, uid, db, eu) {
   const acao = body.acao;
   const nomeEu = (eu && eu.nome) || limpa(body.nome, 40) || 'Atleta';
@@ -82,6 +106,7 @@ async function acoesTurma(body, uid, db, eu) {
       await ativ.add({ ...base, grupo: c });
       n += 1;
     }
+    if (body.cidade) await pontuarCidade(db, uid, nomeEu, body.cidade, base.minutos, agora).catch(() => {});
     return [200, { postados: n }];
   }
   if (acao === 'grupo_palmas') {
@@ -136,6 +161,15 @@ async function acoesTurma(body, uid, db, eu) {
       return [200, { ok: true }];
     }
     return [400, { error: 'Pedido inválido.' }];
+  }
+
+  // ── Desafio da cidade ──
+  if (acao === 'cidade_ranking') {
+    const k = chaveCidade(body.cidade);
+    if (!k) return [400, { error: 'Diga a sua cidade.' }];
+    const mes = diaBR(Date.now()).slice(0, 7);
+    const c = (await db.collection('bc_cidades').doc(`${mes}_${k.replace(/ /g, '-')}`).get()).data?.() || {};
+    return [200, { cidade: c.cidade || limpa(body.cidade, 40), mes, ...rankingCidade(c.membros, uid) }];
   }
 
   // ── Notas das academias (id do mapa aberto OpenStreetMap) ──
@@ -197,4 +231,4 @@ async function acoesTurma(body, uid, db, eu) {
   return null;
 }
 
-module.exports = { acoesTurma, placar };
+module.exports = { acoesTurma, placar, rankingCidade, chaveCidade };

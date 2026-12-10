@@ -5,8 +5,9 @@ import Card from '@/components/base/Card';
 import { painelAlunos, sumiu, type LinhaAluno, type Painel } from '@/lib/coach/alunos';
 import AgenteCarteira from './components/AgenteCarteira';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
+import { riscoDesistir } from '@/lib/geniais';
 
-type Filtro = 'todos' | 'sumiram' | 'semficha' | 'naopagou';
+type Filtro = 'todos' | 'sumiram' | 'semficha' | 'naopagou' | 'risco';
 
 function quando(a: LinhaAluno): string {
   if (a.treinouHoje) return 'Treinou hoje';
@@ -31,11 +32,14 @@ export default function MeusAlunos() {
     naopagou: alunos.filter((a) => !a.pago && a.vinculo !== 'parceiro').length,
   };
   const atencao = quemPrecisaDeAtencao(alunos);
+  // Previsão de desistência: quem tem mais chance de largar nas próximas 2 semanas.
+  const risco = new Map(alunos.map((a) => [a.uid, riscoDesistir(a, p?.cobra !== false)]));
+  const emRisco = alunos.filter((a) => risco.get(a.uid)?.nivel === 'alto');
   const lista = alunos
-    .filter((a) => filtro === 'todos' || (filtro === 'sumiram' ? sumiu(a) : filtro === 'semficha' ? !a.temFicha : !a.pago && a.vinculo !== 'parceiro'))
+    .filter((a) => filtro === 'todos' || (filtro === 'risco' ? risco.get(a.uid)?.nivel === 'alto' : filtro === 'sumiram' ? sumiu(a) : filtro === 'semficha' ? !a.temFicha : !a.pago && a.vinculo !== 'parceiro'))
     .sort((x, y) => Number(sumiu(y)) - Number(sumiu(x)) || (y.diasSemTreinar ?? 999) - (x.diasSemTreinar ?? 999) || x.nome.localeCompare(y.nome));
 
-  const tituloFiltro = filtro === 'sumiram' ? 'Quem precisa de atenção hoje' : filtro === 'semficha' ? 'Sem ficha do coach' : filtro === 'naopagou' ? 'Não pagaram' : '';
+  const tituloFiltro = filtro === 'risco' ? 'Podem desistir nas próximas 2 semanas' : filtro === 'sumiram' ? 'Quem precisa de atenção hoje' : filtro === 'semficha' ? 'Sem ficha do coach' : filtro === 'naopagou' ? 'Não pagaram' : '';
   const escolher = (f: Filtro) => setFiltro((atual) => (atual === f ? 'todos' : f));
 
   // Tudo numa tela: 4 números que também filtram, e uma linha curta por aluno (o detalhe abre no toque).
@@ -59,6 +63,16 @@ export default function MeusAlunos() {
       {alunos.length > 0 && (
         <>
           <AgenteCarteira alunos={alunos} />
+          {emRisco.length > 0 && (
+            <button type="button" onClick={() => escolher('risco')} data-testid="previsao-desistencia" className="flex w-full items-center gap-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-3 text-left">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-xl text-rose-400"><i className="ri-radar-line"></i></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-foreground-950">Previsão: {emRisco.length === 1 ? '1 aluno pode desistir' : `${emRisco.length} alunos podem desistir`}</span>
+                <span className="block truncate text-xs text-foreground-600">{emRisco.slice(0, 3).map((a) => a.nome.split(' ')[0]).join(', ')} · aja antes que aconteça</span>
+              </span>
+              <i className="ri-arrow-right-s-line text-foreground-500"></i>
+            </button>
+          )}
           <div className="grid grid-cols-4 gap-1.5" data-testid="resumo-alunos">
             <Resumo valor={`${conta.hoje}/${alunos.length}`} rotulo="treinaram hoje" cor="text-accent-700" ativo={filtro === 'todos'} onClick={() => setFiltro('todos')} />
             <Resumo valor={conta.sumiram} rotulo="sumiram (3+ dias)" cor={conta.sumiram ? 'text-red-600' : 'text-foreground-950'} ativo={filtro === 'sumiram'} onClick={() => escolher('sumiram')} />
@@ -91,6 +105,7 @@ export default function MeusAlunos() {
                     {a.foto ? <img src={a.foto} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-100 font-heading text-sm font-bold text-primary-700">{(a.nome || '?').charAt(0).toUpperCase()}</span>}
                     <div className="min-w-0 flex-1 leading-tight">
                       <p className="truncate text-sm font-semibold text-foreground-950">{a.nome}</p>
+                      {risco.get(a.uid)?.nivel === 'alto' && <p className="truncate text-[11px] font-semibold text-rose-500">🔮 risco de desistir: {risco.get(a.uid)?.motivos.slice(0, 2).join(', ')}</p>}
                       <p className={`truncate text-xs ${a.treinouHoje ? 'text-accent-700' : alerta ? 'text-red-600' : 'text-foreground-500'}`}>
                         {a.treinouHoje ? '✅ ' : alerta ? '⚠️ ' : ''}{quando(a)}
                       </p>

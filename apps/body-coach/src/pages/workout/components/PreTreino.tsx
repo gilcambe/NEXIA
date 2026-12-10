@@ -64,7 +64,8 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [today?.check_in_date, today?.readiness_score]);
   const [tempoMin, setTempoMin] = useState<number>(tempoDoPerfil(respostas));
-  const [dores, setDores] = useState<string>('');
+  // "Doeu? Fala comigo" guarda a dor de hoje: o pré-treino já começa com ela preenchida.
+  const [dores, setDores] = useState<string>(() => { try { const d = JSON.parse(localStorage.getItem('bc_dor_hoje') || 'null'); return d && d.dia === new Date().toISOString().slice(0, 10) ? String(d.texto || '') : ''; } catch { return ''; } });
 
   const diasDaDivisaoAtual = DIVISOES[divisao].dias;
 

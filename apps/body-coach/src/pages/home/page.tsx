@@ -8,6 +8,7 @@ import TodayCard from './components/TodayCard';
 import AvisoAnamnese from './components/AvisoAnamnese';
 import AgenteDia from './components/AgenteDia';
 import ChegouAcademia from './components/ChegouAcademia';
+import ChamadaCoach from './components/ChamadaCoach';
 
 const SUPER = [
   { to: '/ferramentas/contador', nome: 'Personal pela câmera', desc: 'Corrige sua postura falando', icone: 'ri-user-voice-line', fundo: 'linear-gradient(140deg,#f97316,#c2410c)' },
@@ -18,6 +19,9 @@ const SUPER = [
   { to: '/workout?bolso=1', nome: 'Modo bolso', desc: 'Treine só pela voz', icone: 'ri-headphone-line', fundo: 'linear-gradient(140deg,#334155,#0f172a)' },
   { to: '/ferramentas/disputas', nome: 'Disputas', desc: 'Quem treina mais em 30 dias?', icone: 'ri-trophy-line', fundo: 'linear-gradient(140deg,#7c3aed,#db2777)' },
   { to: '/ferramentas/idade-corpo', nome: 'Idade do corpo', desc: 'Quantos anos tem seu corpo?', icone: 'ri-hourglass-2-line', fundo: 'linear-gradient(140deg,#6366f1,#1e1b4b)' },
+  { to: '/ferramentas/gemeo', nome: 'Gêmeo digital', desc: 'E se eu...? Veja no corpo', icone: 'ri-user-shared-line', fundo: 'linear-gradient(140deg,#14b8a6,#0f766e)' },
+  { to: '/ferramentas/cidade', nome: 'Desafio da cidade', desc: 'O mais ativo da cidade', icone: 'ri-building-4-line', fundo: 'linear-gradient(140deg,#0ea5e9,#6366f1)' },
+  { to: '/ferramentas/antes-depois', nome: 'Antes e depois', desc: 'Post pronto da sua mudança', icone: 'ri-contrast-2-line', fundo: 'linear-gradient(140deg,#f43f5e,#9f1239)' },
   { to: '/ferramentas/hyrox', nome: 'Hyrox', desc: 'Simulado e plano da prova', icone: 'ri-fire-line', fundo: 'linear-gradient(140deg,#f59e0b,#b91c1c)' },
 ] as const;
 import AvisoFotos from './components/AvisoFotos';
@@ -119,6 +123,7 @@ export default function Home() {
       </div>
       {fazendoCheckin && !hasCheckedToday && <DailyCheckIn />}
 
+      <ChamadaCoach />
       <ChegouAcademia treinouHoje={semana.some((d) => d.hoje && d.feito)} />
       <AgenteDia />
 
