@@ -23,6 +23,7 @@ export interface TreinoAndamento {
   cardioFeito: CardioAtividade[];
   origem: Origem;
   extras?: Extra[]; // feito no intervalo (ex.: abdominal no descanso)
+  descansoAte?: number; // fim do descanso em andamento (milissegundos, relógio): voltar de tela apagada retoma de onde parou
 }
 
 const chave = (uid: string) => `bc_treino_andamento_${uid}`;
