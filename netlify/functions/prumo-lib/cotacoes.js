@@ -1,7 +1,8 @@
 'use strict';
 /**
  * Kernex Finance (#3304): cotação ao vivo grátis (FIIs, ações, ETFs da B3) e índices (CDI, Selic, IPCA).
- * Fontes sem chave, em ordem, com troca automática: Yahoo Finance → brapi.dev (token grátis opcional) → Google Finance.
+ * Fontes em ordem, com troca automática: bolsai (chave grátis, 200 req/dia) → Yahoo Finance → brapi.dev (token grátis opcional) → Google Finance.
+ * Sem a chave BOLSAI_API_KEY, a bolsai é pulada em silêncio e a ordem antiga vale.
  * Se todas falharem: última cotação guardada, marcada "desatualizada". Nunca inventa preço.
  * Índices: Banco Central (SGS), grátis e sem chave.
  */
@@ -25,6 +26,23 @@ async function pegarJson(f, url) {
 }
 
 const FONTES = {
+  /** bolsai (api.usebolsai.com): primeira fonte, só com BOLSAI_API_KEY. Sem chave, pula em silêncio.
+   * FII (ticker terminado em 11) usa /fiis/{ticker}; ação usa /stocks/{ticker}/quote.
+   * 429/500 cai no erro e a cadeia segue para Yahoo → Brapi → Google; nunca repete a chamada. */
+  async bolsai(tk, f, env) {
+    const chave = env && env.BOLSAI_API_KEY;
+    if (!chave) throw new Error('sem chave');
+    const url = /11$/.test(tk)
+      ? `https://api.usebolsai.com/api/v1/fiis/${tk}`
+      : `https://api.usebolsai.com/api/v1/stocks/${tk}/quote`;
+    const r = await comTempo(f(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; KernexFinance/1.0)', Accept: 'application/json', 'X-API-Key': chave } }), 8000);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    const preco = Number(j && j.close);
+    if (!(preco > 0)) throw new Error('sem preço');
+    const d = j.trade_date ? new Date(j.trade_date) : null;
+    return { preco, anterior: null, data_hora: d && !Number.isNaN(d.getTime()) ? d.toISOString() : null };
+  },
   async yahoo(tk, f) {
     const j = await pegarJson(f, `https://query1.finance.yahoo.com/v8/finance/chart/${tk}.SA?range=1d&interval=1d`);
     const m = j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].meta;
