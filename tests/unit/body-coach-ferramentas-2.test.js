@@ -121,5 +121,5 @@ test('saúde: pressão, glicemia e dica do dia; loja recomenda pelo perfil', asy
   assert.ok(rec.some((p) => p.id === 'whey') && rec.some((p) => p.id === 'vitd'));
   assert.ok(!rec.some((p) => p.id === 'creatina'));
   assert.match(l.linkAmazon('whey protein'), /^https:\/\/www\.amazon\.com\.br\/s\?k=whey\+protein&tag=gilcambe-20$/);
-  assert.match(l.linkMercadoLivre('whey protein'), /lista\.mercadolivre\.com\.br\/whey-protein$/);
+  assert.match(l.linkMercadoLivre('whey protein'), /lista\.mercadolivre\.com\.br\/whey-protein\?matt_word=gildivanbezerra&matt_tool=96374820$/);
 });

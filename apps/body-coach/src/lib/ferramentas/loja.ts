@@ -4,7 +4,8 @@ import { CATALOGO } from './lojaCatalogo';
 
 export const AFILIADOS = {
   amazon: 'gilcambe-20', // tag do Amazon Associados, ex.: "nexia-20"
-  mercadolivre: '', // código do Mercado Livre Afiliados (vai no parâmetro "matt_tool")
+  mercadolivre: '96374820', // Mercado Livre Afiliados: parâmetro "matt_tool"
+  mercadolivreNome: 'gildivanbezerra', // Mercado Livre Afiliados: parâmetro "matt_word"
 };
 
 export type CategoriaLoja = 'Suplementos' | 'Vitaminas e saúde' | 'Acessórios de treino' | 'Corrida e bike' | 'Natação e luta' | 'Yoga e recuperação' | 'Treino em casa' | 'Relógios e cintas' | 'Roupas e tênis' | 'Cozinha fit';
@@ -112,7 +113,8 @@ export function linkAmazon(busca: string): string {
 }
 export function linkMercadoLivre(busca: string): string {
   const base = `https://lista.mercadolivre.com.br/${encodeURIComponent(busca.replace(/\s+/g, '-'))}`;
-  return AFILIADOS.mercadolivre ? `${base}?matt_tool=${encodeURIComponent(AFILIADOS.mercadolivre)}` : base;
+  if (!AFILIADOS.mercadolivre) return base;
+  return `${base}?matt_word=${encodeURIComponent(AFILIADOS.mercadolivreNome)}&matt_tool=${encodeURIComponent(AFILIADOS.mercadolivre)}`;
 }
 
 // Recomenda pelo objetivo, pelas modalidades, pelos suplementos que o aluno já usa e pelos exames.
