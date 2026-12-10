@@ -1,11 +1,13 @@
 // Loja do Body Coach: catálogo com links de afiliado (Amazon Associados e Mercado Livre Afiliados).
 // A NEXIA ganha comissão em cada compra, sem custo para o aluno. Preencha os códigos quando as contas forem aprovadas.
+import { CATALOGO } from './lojaCatalogo';
+
 export const AFILIADOS = {
   amazon: 'gilcambe-20', // tag do Amazon Associados, ex.: "nexia-20"
   mercadolivre: '', // código do Mercado Livre Afiliados (vai no parâmetro "matt_tool")
 };
 
-export type CategoriaLoja = 'Suplementos' | 'Acessórios de treino' | 'Treino em casa' | 'Relógios e cintas' | 'Roupas e tênis' | 'Cozinha fit';
+export type CategoriaLoja = 'Suplementos' | 'Vitaminas e saúde' | 'Acessórios de treino' | 'Corrida e bike' | 'Natação e luta' | 'Yoga e recuperação' | 'Treino em casa' | 'Relógios e cintas' | 'Roupas e tênis' | 'Cozinha fit';
 export interface ProdutoLoja { id: string; nome: string; categoria: CategoriaLoja; busca: string; porque: string; icone: string; tags: string[] }
 
 const BASE: ProdutoLoja[] = [
@@ -99,7 +101,9 @@ const EXTRA: ProdutoLoja[] = [
   p('cadeira-massagem', 'Almofada de massagem', 'Treino em casa', 'almofada massageadora', 'Relaxa depois do treino pesado.', 'ri-refresh-line', ['recuperacao']),
 ];
 
-export const PRODUTOS: ProdutoLoja[] = [...BASE, ...EXTRA];
+// Sem repetir: o catálogo grande só entra com nomes que a lista curada ainda não tem.
+const NOMES = new Set([...BASE, ...EXTRA].map((x) => x.nome.toLowerCase()));
+export const PRODUTOS: ProdutoLoja[] = [...BASE, ...EXTRA, ...CATALOGO.filter((x) => !NOMES.has(x.nome.toLowerCase()))];
 
 export function linkAmazon(busca: string): string {
   const p = new URLSearchParams({ k: busca });

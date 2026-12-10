@@ -42,7 +42,7 @@ export default function Loja() {
   return (
     <div className="tela">
       <form onSubmit={(e) => { e.preventDefault(); if (busca.trim()) window.open(linkAmazon(busca.trim()), '_blank', 'noopener'); }} className="flex gap-2">
-        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar produto (ex.: whey, tênis)" className="min-w-0 flex-1 rounded-xl border border-background-200 bg-background-50 px-3 py-2 text-sm" aria-label="Buscar produto" />
+        <input value={busca} onChange={(e) => { setBusca(e.target.value); if (e.target.value.trim()) setParte('catalogo'); }} placeholder="Buscar entre centenas de produtos" className="min-w-0 flex-1 rounded-xl border border-background-200 bg-background-50 px-3 py-2 text-sm" aria-label="Buscar produto" />
         <button type="submit" className="rounded-xl bg-primary-500 px-4 text-background-50 dark:text-foreground-950" aria-label="Buscar"><i className="ri-search-line"></i></button>
       </form>
 
@@ -63,7 +63,8 @@ export default function Loja() {
           <div className="-mx-1 mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1">
             {cats.map((c) => <button key={c} type="button" onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${cat === c ? 'bg-primary-500 text-background-50 dark:text-foreground-950' : 'border border-background-200 bg-background-50 text-foreground-600'}`}>{c}</button>)}
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{PRODUTOS.filter((p) => p.categoria === cat).map((p) => <Produto key={p.id} p={p} />)}</div>
+          <p className="mb-2 text-xs text-foreground-500">{PRODUTOS.length} produtos{busca.trim() ? ` · buscando "${busca.trim()}"` : ''}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(busca.trim() ? PRODUTOS.filter((p) => `${p.nome} ${p.busca} ${p.porque}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').includes(busca.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))) : PRODUTOS.filter((p) => p.categoria === cat)).map((p) => <Produto key={p.id} p={p} />)}</div>
         </section>
       )}
 

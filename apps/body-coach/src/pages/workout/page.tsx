@@ -35,6 +35,7 @@ import { anotarDoTexto, resumoSeries, setTreinoAtivo } from '@/lib/treinoAtivo';
 import { comandoDaFrase, ouvirUmaFrase, temMicrofone } from '@/lib/ouvir';
 import { ehRecorde } from '@/lib/recorde';
 import CompartilharCartao from '@/components/feature/CompartilharCartao';
+import { postarNosGrupos } from '@/lib/turma';
 import MonitorCardiaco from '@/components/feature/MonitorCardiaco';
 import { estadoFC, kcalMusculacao, zerarSessaoFC } from '@/lib/ferramentas/frequencia';
 import type { DadosCartao } from '@/lib/ferramentas/cartao';
@@ -282,6 +283,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
   useTelaLigada(phase !== 'SESSION_COMPLETE');
 
   const addSet = (newSet: NewSet) => {
+    try { navigator.vibrate?.(18); } catch { /* sem vibração */ }
     const prev = setsByEx[exercise.id] ?? [];
     const setLog: SetLog = {
       id: `${exercise.id}-${Date.now()}`,
@@ -994,6 +996,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
               ],
               destaque: rec ? `Novo recorde: ${rec.name}` : undefined,
             });
+            void postarNosGrupos({ tipo: 'treino', titulo: session.title, minutos: durationMin, kcal: kcalTreino });
             falar(fraseFim(durationMin, kcalTreino));
             void enviarStatusDupla({ exercicio: 'Treino concluído', series: totalSets, recado: 'Terminei! 💪' }, true);
             setPhase('SESSION_COMPLETE');
@@ -1072,7 +1075,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             <Confete />
             <p className="text-xs font-semibold uppercase tracking-wide text-accent-700">Treino concluído · {new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'short' })}</p>
             <h2 className="mt-1 font-heading text-2xl font-bold text-foreground-950">{cartao?.titulo ?? 'Sessão concluída!'}</h2>
-            {cartao?.destaque && <p className="mx-auto mt-2 inline-block rounded-full bg-amber-200 px-3 py-1 text-sm font-bold text-amber-900">🏆 {cartao.destaque}</p>}
+            {cartao?.destaque && <p className="bc-surgir bc-brilho mx-auto mt-2 inline-block rounded-full bg-amber-200 px-3 py-1 text-sm font-bold text-amber-900">🏆 {cartao.destaque}</p>}
             {cartao && (
               <div className="mx-auto mt-4 grid max-w-md grid-cols-2 gap-px overflow-hidden rounded-2xl bg-background-200 text-left">
                 {cartao.itens.map((it) => (

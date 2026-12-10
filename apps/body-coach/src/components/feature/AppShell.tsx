@@ -156,6 +156,7 @@ const CRIAR = [
   { to: '/coach/convites', label: 'Convidar aluno', desc: 'Link para o WhatsApp', icon: 'ri-user-add-line' },
   { to: '/coach/programas', label: 'Programa para vender', desc: 'Na sua loja', icon: 'ri-store-2-line' },
   { to: '/feed', label: 'Aviso para a equipe', desc: 'Todos os alunos veem', icon: 'ri-megaphone-line' },
+  { to: '/ferramentas/aula', label: 'Aula ao vivo', desc: 'Vídeo para todos os alunos', icon: 'ri-live-line' },
 ];
 
 function BottomTabs() {

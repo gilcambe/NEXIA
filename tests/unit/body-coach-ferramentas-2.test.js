@@ -10,7 +10,7 @@ const { pathToFileURL } = require('node:url');
 async function carregar() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bc-ferr2-'));
   const arqs = { dietPlan: '../../apps/body-coach/src/lib/dietPlan.ts', cargaSugerida: '../../apps/body-coach/src/lib/cargaSugerida.ts' };
-  for (const n of ['calculadoras', 'conquistas', 'periodizacao', 'historicoCarga', 'treinosProntos', 'oQueComer', 'contadorReps', 'retrospectiva', 'dicas', 'loja']) arqs[n] = `../../apps/body-coach/src/lib/ferramentas/${n}.ts`;
+  for (const n of ['calculadoras', 'conquistas', 'periodizacao', 'historicoCarga', 'treinosProntos', 'oQueComer', 'contadorReps', 'retrospectiva', 'dicas', 'loja', 'lojaCatalogo']) arqs[n] = `../../apps/body-coach/src/lib/ferramentas/${n}.ts`;
   for (const [nome, rel] of Object.entries(arqs)) {
     const src = fs.readFileSync(path.join(__dirname, rel), 'utf8');
     let out = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;

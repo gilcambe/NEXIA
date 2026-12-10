@@ -288,6 +288,9 @@ export function linkIndicacao(uid: string): string {
 // Guarda quem indicou (vem no link ?ref=) para gravar no perfil depois do cadastro.
 export function capturarIndicacao(): void {
   try {
+    // Convite de disputa (/disputa/CODIGO): guarda o código até a pessoa entrar na conta.
+    const d = /\/disputa\/([A-Za-z0-9]{4,8})/.exec(window.location.pathname);
+    if (d) localStorage.setItem('bc_disputa_pendente', d[1].toUpperCase());
     const ref = new URLSearchParams(window.location.search).get('ref');
     if (ref && /^[A-Za-z0-9]{6,40}$/.test(ref)) localStorage.setItem('bc_indicado_por', ref);
     // ?cupom=: desconto do convite, aplicado sozinho na tela de pagamento

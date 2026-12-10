@@ -6,6 +6,8 @@ import { setUserDoc } from '@/lib/userData';
 import { useWakeLock } from '@/lib/useWakeLock';
 import { formatarMin } from '@/lib/ferramentas/calculadoras';
 import { kcalPercurso, percurso, type Ponto } from '@/lib/ferramentas/gps';
+import CompartilharCartao from '@/components/feature/CompartilharCartao';
+import { postarNosGrupos } from '@/lib/turma';
 
 type Tipo = 'corrida' | 'caminhada' | 'bike';
 const TIPOS: { id: Tipo; nome: string; icone: string }[] = [
@@ -91,6 +93,8 @@ export default function Corrida() {
     } catch { /* sem armazenamento local */ }
     await setUserDoc(user.id, 'workouts', `gps-${Date.now()}`, w).catch(() => {});
     setSalvo(true);
+    // Feed estilo Strava: vai para as disputas da pessoa (se ela estiver em alguma).
+    void postarNosGrupos({ tipo: tipo === 'bike' ? 'pedal' : tipo, titulo: `${nome} de ${km.toFixed(1).replace('.', ',')} km`, minutos: Math.round(min), km: Math.round(km * 100) / 100, kcal, ritmo: km > 0.05 ? formatarMin(min / km) : '' });
   };
 
   return (
@@ -133,7 +137,8 @@ export default function Corrida() {
               <button type="button" onClick={novo} className="rounded-xl border border-background-300 px-4 py-3.5 text-sm font-semibold text-foreground-600">Descartar</button>
             </>)}
         </div>
-        {salvo && <p className="mt-2 text-center text-sm font-medium text-emerald-700"><i className="ri-check-line mr-1"></i>Salvo! Já conta nas conquistas e no relatório da semana.</p>}
+        {salvo && <p className="mt-2 text-center text-sm font-medium text-emerald-700"><i className="ri-check-line mr-1"></i>Salvo! Já conta nas conquistas, no relatório e nas suas disputas.</p>}
+        {estado === 'fim' && km > 0.05 && <div className="mt-3"><CompartilharCartao rotulo="Postar meu percurso" texto={`${km.toFixed(2).replace('.', ',')} km no Body Coach 🏃`} dados={{ titulo: TIPOS.find((t) => t.id === tipo)?.nome ?? 'Corrida', data: new Date(), destaque: `${km.toFixed(2).replace('.', ',')} km`, itens: [{ rotulo: 'tempo', valor: formatarMin(min) }, { rotulo: 'ritmo /km', valor: formatarMin(min / km) }, { rotulo: 'kcal', valor: String(kcal) }, { rotulo: 'km', valor: km.toFixed(2).replace('.', ',') }] }} /></div>}
       </Card>
       <p className="text-center text-xs text-foreground-400">Deixe a tela ligada durante o percurso: o navegador pausa o GPS com a tela apagada.</p>
     </div>

@@ -6,6 +6,8 @@ import { useNutrition } from '@/components/feature/NutritionContext';
 import DailyCheckIn from './components/DailyCheckIn';
 import TodayCard from './components/TodayCard';
 import AvisoAnamnese from './components/AvisoAnamnese';
+import AgenteDia from './components/AgenteDia';
+import ChegouAcademia from './components/ChegouAcademia';
 
 const SUPER = [
   { to: '/ferramentas/contador', nome: 'Personal pela câmera', desc: 'Corrige sua postura falando', icone: 'ri-user-voice-line', fundo: 'linear-gradient(140deg,#f97316,#c2410c)' },
@@ -14,6 +16,9 @@ const SUPER = [
   { to: '/ferramentas/corpo-vivo', nome: 'Corpo vivo', desc: 'Músculos prontos e cansados', icone: 'ri-body-scan-line', fundo: 'linear-gradient(140deg,#a855f7,#6d28d9)' },
   { to: '/ferramentas/futuro', nome: 'Você em 12 semanas', desc: 'Seu corpo projetado', icone: 'ri-time-line', fundo: 'linear-gradient(140deg,#ec4899,#be185d)' },
   { to: '/workout?bolso=1', nome: 'Modo bolso', desc: 'Treine só pela voz', icone: 'ri-headphone-line', fundo: 'linear-gradient(140deg,#334155,#0f172a)' },
+  { to: '/ferramentas/disputas', nome: 'Disputas', desc: 'Quem treina mais em 30 dias?', icone: 'ri-trophy-line', fundo: 'linear-gradient(140deg,#7c3aed,#db2777)' },
+  { to: '/ferramentas/idade-corpo', nome: 'Idade do corpo', desc: 'Quantos anos tem seu corpo?', icone: 'ri-hourglass-2-line', fundo: 'linear-gradient(140deg,#6366f1,#1e1b4b)' },
+  { to: '/ferramentas/hyrox', nome: 'Hyrox', desc: 'Simulado e plano da prova', icone: 'ri-fire-line', fundo: 'linear-gradient(140deg,#f59e0b,#b91c1c)' },
 ] as const;
 import AvisoFotos from './components/AvisoFotos';
 import BaixarApp from '@/components/feature/BaixarApp';
@@ -32,6 +37,8 @@ export default function Home() {
   const { hasCheckedToday, result } = useReadiness();
   const { totals, targets, water, waterGoal, addWater } = useNutrition();
   const navigate = useNavigate();
+  // Chegou por convite de disputa antes de entrar na conta: leva direto para a disputa.
+  useEffect(() => { try { if (localStorage.getItem('bc_disputa_pendente')) navigate('/ferramentas/disputas'); } catch { /* sem armazenamento */ } }, [navigate]);
   const [fazendoCheckin, setFazendoCheckin] = useState(false);
 
   // Quem ainda não montou o plano vai uma vez para o passo a passo de 1 minuto.
@@ -111,6 +118,9 @@ export default function Home() {
         </button>
       </div>
       {fazendoCheckin && !hasCheckedToday && <DailyCheckIn />}
+
+      <ChegouAcademia treinouHoje={semana.some((d) => d.hoje && d.feito)} />
+      <AgenteDia />
 
       {/* Um aviso por vez: primeiro o plano; depois anamnese ou fotos (cada um só aparece quando falta). */}
       {profile && !profile.onboarding ? (

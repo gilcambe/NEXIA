@@ -46,10 +46,20 @@ const Aparelho = carregar(() => import('./Aparelho'));
 const RaioXPrato = carregar(() => import('./RaioXPrato'));
 const CorpoVivo = carregar(() => import('./CorpoVivo'));
 const Futuro = carregar(() => import('./Futuro'));
+const Disputas = carregar(() => import('./Disputas'));
+const Hyrox = carregar(() => import('./Hyrox'));
+const IdadeCorpo = carregar(() => import('./IdadeCorpo'));
+const Personais = carregar(() => import('./Personais'));
+const AulaAoVivo = carregar(() => import('./AulaAoVivo'));
 
 // Ferramentas extras do Body Coach, todas grátis e feitas no próprio aparelho.
 export const FERRAMENTAS = [
   // Superpoderes (09/12/2026): o que só o Body Coach faz. Ficam no topo de cada aba e na tela Hoje.
+  { id: 'disputas', grupo: 'Treino', nome: 'Disputas com amigos', desc: 'Quem treina mais em 30 dias: placar, feed com km e calorias e palmas', icone: 'ri-trophy-line', el: Disputas },
+  { id: 'hyrox', grupo: 'Treino', nome: 'Hyrox', desc: 'Simulado cronometrado, a prova explicada e plano de 8 semanas', icone: 'ri-fire-line', el: Hyrox },
+  { id: 'idade-corpo', grupo: 'Evolução', nome: 'Idade do corpo', desc: 'Quantos anos tem o seu corpo e como rejuvenescer', icone: 'ri-hourglass-2-line', el: IdadeCorpo },
+  { id: 'personais', grupo: 'Loja e comunidade', nome: 'Encontre um personal', desc: 'Profissionais por cidade e especialidade', icone: 'ri-user-search-line', el: Personais },
+  { id: 'aula', grupo: 'Loja e comunidade', nome: 'Aula ao vivo', desc: 'O coach dá aula em vídeo para todos os alunos', icone: 'ri-live-line', el: AulaAoVivo },
   { id: 'contador', grupo: 'Treino', nome: 'Personal pela câmera', desc: 'Conta as repetições, corrige a postura em voz alta e dá nota à execução', icone: 'ri-user-voice-line', el: ContadorReps },
   { id: 'aparelho', grupo: 'Treino', nome: 'Aponte para o aparelho', desc: 'Foto da máquina: qual é, como usar, erros comuns e a sua carga', icone: 'ri-camera-lens-line', el: Aparelho },
   { id: 'corpo-vivo', grupo: 'Treino', nome: 'Corpo vivo', desc: 'Seu corpo com cada músculo brilhando: cansado ou pronto para treinar', icone: 'ri-body-scan-line', el: CorpoVivo },

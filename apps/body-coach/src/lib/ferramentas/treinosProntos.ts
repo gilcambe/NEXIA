@@ -5,7 +5,7 @@ export interface Bloco { nome: string; seg: number; dica?: string; descanso?: bo
 export interface TreinoPronto {
   id: string;
   nome: string;
-  categoria: 'HIIT' | 'Abdômen' | 'Alongamento' | 'Yoga' | 'Mobilidade' | 'Em casa' | 'Cardio';
+  categoria: 'HIIT' | 'Abdômen' | 'Alongamento' | 'Yoga' | 'Mobilidade' | 'Em casa' | 'Cardio' | 'Hyrox' | '60+' | 'Gestante' | 'Recomeço' | 'Sentado' | 'Luta';
   nivel: 'Iniciante' | 'Intermediário' | 'Avançado';
   met: number; // gasto: MET × peso × horas
   desc: string;
@@ -308,9 +308,96 @@ export const TREINOS_PRONTOS: TreinoPronto[] = [
     desc: 'Remada: pernas empurram primeiro, depois puxe com os braços.',
     blocos: tiros([180, 'Ritmo leve, 20 remadas por minuto.'], 8, [30, 'Forte: 28-32 remadas por minuto.'], [60, 'Leve.'], [120, 'Leve.']),
   },
+  // ── Hyrox (8 km de corrida + 8 estações) ──
+  {
+    id: 'hyrox-base', nome: 'Hyrox base: corrida + estações', categoria: 'Hyrox', nivel: 'Iniciante', met: 9,
+    desc: 'Aprenda o ritmo da prova: 4 voltas de 500 m de corrida e uma estação adaptada (sem trenó, dá para fazer em qualquer academia).',
+    blocos: [
+      { nome: 'Aquecimento: trote leve', seg: 300, dica: 'Ritmo de conversa.' },
+      { nome: 'Corrida 500 m', seg: 180, dica: 'Ritmo de prova, confortável.' }, { nome: 'Remo ou bike forte', seg: 120, dica: 'Simula o SkiErg e o remo da prova.' }, D(45),
+      { nome: 'Corrida 500 m', seg: 180, dica: 'Mesmo ritmo da primeira.' }, { nome: 'Afundo andando com peso', seg: 90, dica: 'Simula os Sandbag Lunges. Joelho de trás quase no chão.' }, D(45),
+      { nome: 'Corrida 500 m', seg: 180, dica: 'Respire pelo nariz quando der.' }, { nome: 'Burpee com salto à frente', seg: 90, dica: 'Simula os Burpee Broad Jumps. Constante, sem parar.' }, D(45),
+      { nome: 'Corrida 500 m', seg: 180, dica: 'Última! Pode acelerar.' }, { nome: 'Wall ball (agachamento + arremesso)', seg: 120, dica: 'Bola na parede, agachamento completo.' },
+      { nome: 'Volta à calma', seg: 240, dica: 'Caminhe e alongue.' },
+    ],
+  },
+  {
+    id: 'hyrox-intervalado', nome: 'Hyrox intervalado 30 min', categoria: 'Hyrox', nivel: 'Intermediário', met: 10,
+    desc: 'Corrida comprometida (Compromised Running): correr cansado é o segredo da prova.',
+    blocos: [
+      { nome: 'Aquecimento', seg: 300, dica: 'Trote e mobilidade de quadril.' },
+      ...circuito([['Corrida 1 km', 'Ritmo de prova.'], ['Carregar halteres pesados (Farmers Carry)', 'Ombros para trás, passos curtos.'], ['Remo forte', 'Pernas primeiro.'], ['Wall ball', 'Ritmo constante.']], 150, 20, 2, 60),
+      { nome: 'Volta à calma', seg: 240, dica: 'Respiração lenta.' },
+    ],
+  },
+  {
+    id: 'hyrox-simulado-curto', nome: 'Meio Hyrox (simulado)', categoria: 'Hyrox', nivel: 'Avançado', met: 11,
+    desc: 'Metade da prova: 4 corridas de 1 km e 4 estações. Para medir a sua evolução.',
+    blocos: seq([['Aquecimento', 240, 'Trote + 3 tiros curtos.'], ['Corrida 1 km', 300, 'Ritmo de prova.'], ['SkiErg ou remo 500 m', 150, 'Braços e quadril juntos.'], ['Corrida 1 km', 300], ['Empurrar trenó / esteira desligada', 120, 'Corpo inclinado, passos curtos.'], ['Corrida 1 km', 300], ['Burpee com salto à frente 40 m', 180], ['Corrida 1 km', 300, 'Última, dê tudo.'], ['Wall ball 50 repetições', 180, 'Séries de 10, pausa curta.'], ['Volta à calma', 180, 'Caminhe e alongue.']]),
+  },
+  // ── 60+: força e equilíbrio para evitar quedas ──
+  {
+    id: 'senior-equilibrio', nome: '60+: equilíbrio e força', categoria: '60+', nivel: 'Iniciante', met: 3,
+    desc: 'Pernas fortes e equilíbrio para evitar quedas. Tenha uma cadeira firme por perto.',
+    blocos: [
+      { nome: 'Marcha parada', seg: 120, dica: 'Segure no encosto da cadeira se precisar.' },
+      ...circuito([['Sentar e levantar da cadeira', 'Devagar, sem usar as mãos se conseguir.'], ['Ficar na ponta dos pés', 'Segure na cadeira. Suba e desça devagar.'], ['Equilíbrio num pé só', 'Segure na cadeira. Troque de pé na metade.'], ['Andar em linha reta (calcanhar na ponta)', 'Olhe para a frente.']], 40, 30, 2, 60),
+      { nome: 'Alongamento sentado', seg: 180, dica: 'Respire fundo.' },
+    ],
+  },
+  {
+    id: 'senior-mobilidade', nome: '60+: mobilidade do dia a dia', categoria: '60+', nivel: 'Iniciante', met: 2.5,
+    desc: 'Movimentos que facilitam vestir, pegar coisas e subir escadas.',
+    blocos: seq([['Girar os ombros', 60, 'Para trás e para a frente.'], ['Elevar os braços sentado', 60], ['Girar o tronco sentado', 60, 'Mãos nos ombros.'], ['Estender o joelho sentado', 90, 'Uma perna por vez.'], ['Subir degrau com apoio', 90, 'Segure no corrimão.'], ['Respiração calma', 120]]),
+  },
+  // ── Gestante e pós-parto (sempre com liberação médica) ──
+  {
+    id: 'gestante-leve', nome: 'Gestante: treino leve', categoria: 'Gestante', nivel: 'Iniciante', met: 3,
+    desc: 'Só com liberação do seu médico. Pare se sentir dor, tontura, sangramento ou falta de ar.',
+    blocos: [
+      { nome: 'Caminhada parada', seg: 180, dica: 'Ritmo em que dá para conversar.' },
+      ...circuito([['Agachamento com apoio na cadeira', 'Pés afastados, desça só até onde for confortável.'], ['Remada com elástico', 'Costas retas.'], ['Ponte de glúteo (até o 4º mês)', 'Depois do 4º mês, faça em pé: elevar o quadril para trás.'], ['Respiração com assoalho pélvico', 'Solte o ar e contraia suavemente.']], 40, 30, 2, 60),
+      { nome: 'Alongamento suave', seg: 180 },
+    ],
+  },
+  {
+    id: 'pos-parto', nome: 'Pós-parto: volta segura', categoria: 'Gestante', nivel: 'Iniciante', met: 3,
+    desc: 'Depois da liberação médica (em geral 6 semanas). Foco em abdômen profundo e assoalho pélvico, sem abdominal tradicional.',
+    blocos: seq([['Respiração diafragmática', 120, 'Solte o ar contraindo o abdômen para dentro.'], ['Ativação do assoalho pélvico', 90], ['Ponte de glúteo', 90], ['Prancha na parede', 60], ['Bird dog (4 apoios)', 90, 'Braço e perna opostos.'], ['Caminhada parada', 180]]),
+  },
+  // ── Recomeço: acima do peso, joelho sensível, sem impacto ──
+  {
+    id: 'recomeco-sem-impacto', nome: 'Recomeço sem impacto', categoria: 'Recomeço', nivel: 'Iniciante', met: 4,
+    desc: 'Para quem está voltando ou acima do peso: nada de pulo, joelho protegido, tudo no seu ritmo.',
+    blocos: [
+      { nome: 'Marcha parada', seg: 180, dica: 'Braços acompanhando.' },
+      ...circuito([['Agachamento na cadeira', 'Encoste e levante.'], ['Flexão na parede', 'Corpo reto.'], ['Elevação lateral de joelho', 'Alterne as pernas.'], ['Soco no ar', 'Rápido e leve.']], 40, 25, 3, 60),
+      { nome: 'Alongamento', seg: 180 },
+    ],
+  },
+  // ── Cadeirante (sentado, membros superiores e tronco) ──
+  {
+    id: 'cadeirante-forca', nome: 'Cadeirante: força e cardio', categoria: 'Sentado', nivel: 'Iniciante', met: 3.5,
+    desc: 'Tudo sentado. Freie a cadeira antes de começar. Use elástico ou garrafas de água como peso.',
+    blocos: [
+      { nome: 'Aquecer ombros', seg: 120, dica: 'Círculos com os braços.' },
+      ...circuito([['Soco alternado rápido', 'Cardio sentado.'], ['Remada com elástico', 'Cotovelos para trás.'], ['Desenvolvimento com garrafas', 'Acima da cabeça, sem travar.'], ['Rotação de tronco', 'Segure o peso no peito.'], ['Elevar o corpo nos apoios (dip)', 'Só se for seguro; senão, aperte as mãos uma na outra.']], 35, 25, 3, 60),
+      { nome: 'Alongamento de peito e ombros', seg: 150 },
+    ],
+  },
+  // ── Luta (condicionamento de luta) ──
+  {
+    id: 'luta-condicionamento', nome: 'Luta: condicionamento em rounds', categoria: 'Luta', nivel: 'Intermediário', met: 9,
+    desc: 'Rounds de 3 min como numa luta: boxe no ar, sprawl e esquiva. Serve para muay thai, boxe, jiu-jitsu e MMA.',
+    blocos: [
+      { nome: 'Pular corda (ou simular)', seg: 180, dica: 'Na ponta dos pés.' },
+      ...circuito([['Round 1: jab, direto, gancho', 'Gire o quadril em cada golpe.'], ['Round 2: sprawl + 3 socos', 'Jogue as pernas para trás e volte rápido.'], ['Round 3: esquiva + joelhada', 'Guarda sempre alta.']], 180, 60, 1),
+      { nome: 'Abdômen: prancha', seg: 60 }, { nome: 'Alongamento', seg: 180 },
+    ],
+  },
 ];
 
-export const CATEGORIAS_PRONTOS = ['HIIT', 'Abdômen', 'Alongamento', 'Yoga', 'Mobilidade', 'Em casa', 'Cardio'] as const;
+export const CATEGORIAS_PRONTOS = ['Hyrox', 'HIIT', 'Abdômen', 'Alongamento', 'Yoga', 'Mobilidade', 'Em casa', 'Cardio', '60+', 'Gestante', 'Recomeço', 'Sentado', 'Luta'] as const;
 
 export function duracaoMin(t: TreinoPronto): number {
   return Math.round(t.blocos.reduce((s, b) => s + b.seg, 0) / 60);

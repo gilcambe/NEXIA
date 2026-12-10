@@ -3,6 +3,7 @@ import BaixarApp from '@/components/feature/BaixarApp';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import { painelAlunos, sumiu, type LinhaAluno, type Painel } from '@/lib/coach/alunos';
+import AgenteCarteira from './components/AgenteCarteira';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
 
 type Filtro = 'todos' | 'sumiram' | 'semficha' | 'naopagou';
@@ -57,6 +58,7 @@ export default function MeusAlunos() {
 
       {alunos.length > 0 && (
         <>
+          <AgenteCarteira alunos={alunos} />
           <div className="grid grid-cols-4 gap-1.5" data-testid="resumo-alunos">
             <Resumo valor={`${conta.hoje}/${alunos.length}`} rotulo="treinaram hoje" cor="text-accent-700" ativo={filtro === 'todos'} onClick={() => setFiltro('todos')} />
             <Resumo valor={conta.sumiram} rotulo="sumiram (3+ dias)" cor={conta.sumiram ? 'text-red-600' : 'text-foreground-950'} ativo={filtro === 'sumiram'} onClick={() => escolher('sumiram')} />

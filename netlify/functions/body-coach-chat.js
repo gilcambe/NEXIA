@@ -242,6 +242,11 @@ async function executar(body, uid, db, ctx = {}) {
   if (['avaliar', 'avaliacoes_ver', 'avaliacao_aprovar'].includes(acao)) return acoesAvaliacoes(body, uid, db, ctx, eu);
   // Loja: ofertas fitness do robô de afiliados (só leitura de um arquivo público, com cache de 1 h).
   if (acao === 'loja_ofertas') return [200, await require('./body-coach/ofertas').lojaOfertas()];
+  // Turma (disputas com amigos, feed, academias, personal, aula ao vivo): grátis para todos, é o que traz gente nova.
+  if (typeof acao === 'string' && /^(grupo|academia|personais|aula)_/.test(acao)) {
+    const r = await require('./body-coach/turma').acoesTurma(body, uid, db, eu);
+    if (r) return r;
+  }
   if (!LIVRES.includes(acao) && await estaBloqueado(db, uid, { ...ctx, papel: eu && eu.papel, coachUid: eu && eu.papel === 'aluno' ? eu.coachUid || '' : '' })) {
     return [402, { error: 'Seu período grátis acabou. Pague para continuar usando o app.', bloqueado: true }];
   }

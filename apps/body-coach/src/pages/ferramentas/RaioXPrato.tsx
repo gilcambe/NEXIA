@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Card from '@/components/base/Card';
+import CompartilharCartao from '@/components/feature/CompartilharCartao';
 import { useNutrition } from '@/components/feature/NutritionContext';
 import { compressImageToDataUrl } from '@/lib/userData';
 import { perguntar } from '@/lib/coachAI';
@@ -116,6 +117,7 @@ export default function RaioXPrato() {
             <h3 className="flex items-center gap-2 font-heading text-base font-bold text-foreground-950"><i className="ri-magic-line text-primary-500"></i>Ajuste para a sua meta</h3>
             <ul className="mt-2 space-y-1.5" data-testid="raiox-dicas">{dicas.map((d) => <li key={d} className="text-sm text-foreground-800">{d}</li>)}</ul>
           </Card>
+          <CompartilharCartao rotulo="Postar o raio-X do prato" texto="Fiz o raio-X do meu prato no Body Coach 🍽️" dados={{ titulo: 'Raio-X do prato', data: new Date(), destaque: `${t.kcal} kcal · ${t.p} g de proteína`, itens: itens.slice(0, 4).map((i) => ({ rotulo: i.nome.toLowerCase(), valor: `${i.gramas} g` })) }} />
           <button type="button" onClick={() => void registrar()} disabled={salvo} className="w-full rounded-2xl border border-primary-500 py-3.5 text-sm font-bold text-primary-500 disabled:opacity-60">{salvo ? 'Refeição registrada' : 'Registrar esta refeição'}</button>
         </>
       )}

@@ -6,6 +6,7 @@ import SoPapel from "../components/feature/SoPapel";
 import Home from "../pages/home/page";
 import Auth from "../pages/auth/page";
 import { carregar } from "./carregar";
+import { Navigate } from "react-router-dom";
 
 // Telas carregadas só quando o aluno abre (app abre mais rápido no 4G). Hoje e Entrar vêm junto.
 const Workout = carregar(() => import("../pages/workout/page"));
@@ -130,6 +131,8 @@ const routes: RouteObject[] = [
     children: [
       { index: true, element: <SoPapel papel="aluno"><Home /></SoPapel> },
       { path: "workout", element: <SoPapel papel="aluno"><Workout /></SoPapel> },
+      // Convite de disputa (o código já foi guardado em capturarIndicacao): abre as disputas, que entram sozinhas.
+      { path: "disputa/:codigo", element: <Navigate to="/ferramentas/disputas" replace /> },
       { path: "nutrition", element: <SoPapel papel="aluno"><Nutrition /></SoPapel> },
       { path: "evolution", element: <SoPapel papel="aluno"><Evolution /></SoPapel> },
       { path: "plan", element: <SoPapel papel="aluno"><Plan /></SoPapel> },

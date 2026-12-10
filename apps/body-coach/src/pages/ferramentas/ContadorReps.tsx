@@ -7,6 +7,7 @@ import { EXERCICIOS_CAMERA, anguloDoExercicio, estadoInicial, passo, type Estado
 import { detectorVideo } from '@/lib/ferramentas/poseVideo';
 import { Falador, checarForma, mediaNotas, notaDaRep, rotuloNota } from '@/lib/ferramentas/formaExercicio';
 import { Link } from 'react-router-dom';
+import CompartilharCartao from '@/components/feature/CompartilharCartao';
 
 const FRASES: Record<string, string> = { tronco: 'peito para cima', joelhoFrente: 'quadril para trás', quadril: 'quadril alinhado', cotovelo: 'cotovelo colado', embalo: 'sem embalar o tronco', assimetria: 'braços juntos', troncoAfundo: 'tronco reto', curta: 'descer mais' };
 const LIGACOES: [number, number][] = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
@@ -201,6 +202,7 @@ export default function ContadorReps() {
               {Object.keys(falhasSerie).length > 0 && <p className="mt-2 text-xs text-foreground-600">Para a próxima: {Object.entries(falhasSerie).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([id]) => FRASES[id] || id).join(' · ')}</p>}
             </div>
           )}
+          {notas.length > 0 && <div className="mt-2"><CompartilharCartao rotulo="Postar minha nota" texto="O personal da câmera do Body Coach avaliou a minha execução 🎯" dados={{ titulo: ex.nome, data: new Date(), destaque: `Nota de execução: ${mediaNotas(notas)}/100`, itens: [{ rotulo: 'repetições', valor: String(estado.reps) }, { rotulo: 'nota', valor: String(mediaNotas(notas)) }, { rotulo: 'perfeitas', valor: String(notas.filter((n) => n >= 90).length) }, { rotulo: 'carga (kg)', valor: carga || '—' }] }} /></div>}
           <Link to="/chat?video=1" className="mt-2 block w-full rounded-xl border border-background-200 py-2.5 text-center text-sm font-semibold text-foreground-800"><i className="ri-video-upload-line mr-1"></i>Gravar 10 s e mandar ao coach</Link>
           <div className="mt-3 flex gap-2">
             <input inputMode="decimal" type="number" placeholder="Carga (kg)" value={carga} onChange={(e) => setCarga(e.target.value)} className="w-28 rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm" aria-label="Carga usada" />

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
+import CompartilharCartao from '@/components/feature/CompartilharCartao';
 import CorpoRealista from '@/pages/evolution/corpo3d/CorpoRealista';
 import { gorduraFutura, medidasFuturas, projetar } from '@/lib/superpoderes';
 import { useCorpoBase } from './useCorpoBase';
@@ -48,6 +49,7 @@ export default function Futuro() {
             {p.limitada && <p className="mt-2 text-xs text-amber-700">Seu ritmo das últimas semanas foi rápido demais para manter com saúde; a projeção usa um ritmo seguro.</p>}
             <p className="mt-2 text-xs text-foreground-500">Pelas suas {p.pontosUsados} pesagens das últimas 8 semanas. É uma estimativa; cada corpo responde de um jeito.</p>
           </Card>
+          <CompartilharCartao rotulo="Postar a minha meta" texto="Meu corpo daqui a 12 semanas, pelo Body Coach. Me cobra! 💪" dados={{ titulo: 'Eu daqui a 12 semanas', data: new Date(), destaque: p.dataAlvo && goalWeight ? `Meta de ${kg(goalWeight)} até ${dataBr(p.dataAlvo)}` : `${kg(p.kgFinal)} em 12 semanas`, itens: [{ rotulo: 'hoje', valor: kg(p.kgHoje) }, { rotulo: 'em 12 semanas', valor: kg(p.kgHoje + p.porSemana * 12) }, { rotulo: 'por semana', valor: `${String(p.porSemana).replace('.', ',')} kg` }, { rotulo: 'pesagens', valor: String(p.pontosUsados) }] }} />
         </>
       )}
     </div>
