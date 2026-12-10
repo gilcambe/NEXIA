@@ -42,14 +42,23 @@ const PostInstagram = carregar(() => import('./PostInstagram'));
 const Desafio30 = carregar(() => import('./Desafio30'));
 const Cardio = carregar(() => import('./Cardio'));
 const AvaliarFoto = carregar(() => import('./AvaliarFoto'));
+const Aparelho = carregar(() => import('./Aparelho'));
+const RaioXPrato = carregar(() => import('./RaioXPrato'));
+const CorpoVivo = carregar(() => import('./CorpoVivo'));
+const Futuro = carregar(() => import('./Futuro'));
 
 // Ferramentas extras do Body Coach, todas grátis e feitas no próprio aparelho.
 export const FERRAMENTAS = [
+  // Superpoderes (09/12/2026): o que só o Body Coach faz. Ficam no topo de cada aba e na tela Hoje.
+  { id: 'contador', grupo: 'Treino', nome: 'Personal pela câmera', desc: 'Conta as repetições, corrige a postura em voz alta e dá nota à execução', icone: 'ri-user-voice-line', el: ContadorReps },
+  { id: 'aparelho', grupo: 'Treino', nome: 'Aponte para o aparelho', desc: 'Foto da máquina: qual é, como usar, erros comuns e a sua carga', icone: 'ri-camera-lens-line', el: Aparelho },
+  { id: 'corpo-vivo', grupo: 'Treino', nome: 'Corpo vivo', desc: 'Seu corpo com cada músculo brilhando: cansado ou pronto para treinar', icone: 'ri-body-scan-line', el: CorpoVivo },
+  { id: 'futuro', grupo: 'Evolução', nome: 'Você em 12 semanas', desc: 'Seu corpo projetado pela sua balança de verdade', icone: 'ri-time-line', el: Futuro },
+  { id: 'raio-x', grupo: 'Nutrição', nome: 'Raio-X do prato', desc: 'Aponte para o prato: gramas e calorias de cada comida e o ajuste para a meta', icone: 'ri-scan-2-line', el: RaioXPrato },
   { id: 'treinos-prontos', grupo: 'Treino', nome: 'Treinos prontos', desc: 'HIIT, abdômen, yoga, alongamento, casa e corrida, guiados por voz', icone: 'ri-play-circle-line', el: TreinosProntos },
   { id: 'exercicios', grupo: 'Treino', nome: 'Exercícios da comunidade', desc: 'Exercícios criados pelos usuários: veja, crie, edite e apague os seus', icone: 'ri-group-line', el: ExerciciosComunidade },
   { id: 'teste-fisico', grupo: 'Treino', nome: 'Teste físico do mês', desc: 'Flexões, agachamentos, abdominais, prancha e 1 km: compare mês a mês', icone: 'ri-medal-line', el: TesteFisico },
   { id: 'semana-pico', grupo: 'Treino', nome: 'Semana de pico', desc: 'Foto, campeonato ou praia: o que fazer em cada um dos 7 dias antes', icone: 'ri-calendar-event-line', el: SemanaPico },
-  { id: 'contador', grupo: 'Treino', nome: 'Contador por câmera', desc: 'A câmera conta suas repetições e avisa a amplitude', icone: 'ri-camera-lens-line', el: ContadorReps },
   { id: 'relogio', grupo: 'Treino', nome: 'Relógio e batimentos', desc: 'Cinta/relógio ao vivo e importar treino (GPX/TCX)', icone: 'ri-heart-pulse-line', el: Relogio },
   { id: 'cardio', grupo: 'Treino', nome: 'Cardio por foto', desc: 'Foto do painel da esteira, bike ou escada: lê tempo, km e calorias e soma na semana', icone: 'ri-camera-lens-line', el: Cardio },
   { id: 'corrida', grupo: 'Treino', nome: 'Corrida com GPS', desc: 'Distância, ritmo e percurso pelo celular', icone: 'ri-run-line', el: Corrida },

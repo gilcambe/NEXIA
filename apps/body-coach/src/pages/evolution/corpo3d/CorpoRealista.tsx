@@ -14,11 +14,17 @@ const ANTIGA: Record<Exclude<VistaCorpo, 'frente'>, string> = {
   lado: `${BASE}imagens/bt-real-lado.jpg`,
   costas: `${BASE}imagens/bt-real-costas.jpg`,
 };
+// Largura do brilho de cada parte (% da foto): o corpo fica centrado em todas as fotos.
+const LARGURA_BRILHO: Record<ParteCorpo, number> = { ombro: 44, torax: 34, cintura: 30, quadril: 34, coxa: 34, panturrilha: 26 };
 const PADRAO: Ancora = { cx: 0.5, b: 0.28, y: ALTURA_NA_FOTO };
 
 // O Body Twin realista moldado com as medidas do aluno (fita métrica + peso e altura).
 // O aluno escolhe o corpo base: homem ou mulher, tom de pele e biotipo.
-export default function CorpoRealista({ valores, sexo, altura, gordura, onSalvarMedida, legenda, avatar: avatarSalvo, onMudarAvatar }: {
+export default function CorpoRealista({ valores, sexo, altura, gordura, onSalvarMedida, legenda, avatar: avatarSalvo, onMudarAvatar, brilho, semMarcas, alto }: {
+  // Corpo vivo: cor brilhando sobre cada parte (recuperação). semMarcas esconde as medidas; alto = foto maior.
+  brilho?: Partial<Record<ParteCorpo, string>>;
+  semMarcas?: boolean;
+  alto?: boolean;
   valores: Record<string, number>;
   sexo: Sexo | null | undefined;
   altura: number | null;
@@ -77,9 +83,13 @@ export default function CorpoRealista({ valores, sexo, altura, gordura, onSalvar
   return (
     <div>
       {/* Frente/Lado/Costas e Personalizar ficam por cima do corpo (no alto da foto): cabe numa tela sem rolar. */}
-      <div className="relative mx-auto aspect-[592/800] h-[min(35vh,392px)] max-w-full overflow-hidden rounded-2xl bg-[#d9d6d2]" data-testid="corpo-realista" data-corpo={chave ?? 'padrao'}>
+      <div className={`relative mx-auto aspect-[592/800] ${alto ? 'h-[min(58vh,520px)]' : 'h-[min(35vh,392px)]'} max-w-full overflow-hidden rounded-2xl bg-[#d9d6d2]`} data-testid="corpo-realista" data-corpo={chave ?? 'padrao'}>
         <canvas ref={canvas} className="h-full w-full" aria-label="Seu corpo realista com as suas medidas" role="img" />
-        {vista === 'frente' && (Object.keys(ALTURA_NA_FOTO) as ParteCorpo[]).map((p) => {
+        {vista !== 'lado' && brilho && (Object.keys(brilho) as ParteCorpo[]).map((p) => (
+          <span key={`b-${p}`} aria-hidden className="pointer-events-none absolute block -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{ left: '50%', top: `${ancora.y[p] * 100}%`, width: `${LARGURA_BRILHO[p]}%`, height: p === 'coxa' ? '13%' : '8%', background: `radial-gradient(closest-side, ${brilho[p]}, transparent)`, filter: 'blur(5px)', opacity: 0.8 }} />
+        ))}
+        {vista === 'frente' && !semMarcas && (Object.keys(ALTURA_NA_FOTO) as ParteCorpo[]).map((p) => {
           const ativo = parte === p;
           const m = forma.partes[p].medida;
           return (

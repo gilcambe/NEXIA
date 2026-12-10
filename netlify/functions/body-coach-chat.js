@@ -684,6 +684,23 @@ async function executar(body, uid, db, ctx = {}) {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach vê a presença do aluno.' }];
     return [200, { nome: dOutro.nome || 'Aluno', treinos: presenca.ultimos(dOutro, 60), ultimoTreino: Number(dOutro.ultimoTreino) || null }];
   }
+  // Ajuste semanal (superpoder do coach): o resumo das 2 últimas semanas do aluno, em números, para a IA sugerir o ajuste.
+  // Só treinos, check-ins e pesos; nada de conversa nem fotos.
+  if (acao === 'ajuste_dados') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach vê os dados do aluno.' }];
+    const base = db.collection('bodycoach_users').doc(outro);
+    const desde = Date.now() - 14 * 86400000;
+    const w = await base.collection('workouts').orderBy('done_at', 'desc').limit(20).get().catch(() => null);
+    const treinos = (w ? w.docs.map((x) => x.data()) : []).filter((t) => tempo(t.done_at) >= desde).map((t) => ({
+      dia: String(t.done_at || '').slice(0, 10), titulo: limpa(t.title, 60), minutos: Number(t.duration_min) || 0,
+      melhores: Object.fromEntries(Object.entries(t.melhores || {}).slice(0, 8).map(([k, v]) => [limpa(k, 40), { kg: Number(v && v.weight) || 0, reps: Number(v && v.reps) || 0 }])),
+    }));
+    const r = await base.collection('daily_readiness').orderBy('check_in_date', 'desc').limit(7).get().catch(() => null);
+    const checkins = (r ? r.docs.map((x) => x.data()) : []).map((c) => ({ dia: c.check_in_date, sono_h: c.sleep_hours, energia: c.energy, cansaco: c.fatigue, dor_muscular: c.soreness, dor: c.pain_level, estresse: c.stress, nota: limpa(c.notes, 120) }));
+    const p = await base.collection('progress_entries').orderBy('taken_at', 'desc').limit(6).get().catch(() => null);
+    const pesos = (p ? p.docs.map((x) => x.data()) : []).filter((e) => e.weight_kg != null).map((e) => ({ dia: String(e.taken_at || '').slice(0, 10), kg: Number(e.weight_kg) }));
+    return [200, { nome: dOutro.nome || 'Aluno', treinos, checkins, pesos }];
+  }
   // Ficha e dieta do aluno montadas pelo coach: o coach lê o questionário do aluno e grava no perfil dele.
   if (acao === 'prescricao_ver') {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach monta a ficha do aluno.' }];

@@ -57,7 +57,8 @@ export default function Chat() {
   const [codigo, setCodigo] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [gravando, setGravando] = useState(false);
+  // ?video=1 (vindo do Personal pela câmera ou da dúvida no exercício): já abre o gravador.
+  const [gravando, setGravando] = useState(() => new URLSearchParams(window.location.search).get('video') === '1');
   const fim = useRef<HTMLDivElement>(null);
   const [params] = useSearchParams();
   const comParam = params.get('com');
@@ -73,6 +74,7 @@ export default function Chat() {
       if (pedido) setAberto((a) => a ?? pedido);
       if (pedido && textoParam) setTexto((t) => t || textoParam.slice(0, 1500));
       if (r.papel === 'aluno' && r.contatos[0]) setAberto((a) => a ?? r.contatos[0]);
+      if (r.papel === 'aluno' && r.contatos[0] && textoParam) setTexto((t) => t || textoParam.slice(0, 1500));
     } catch (e) {
       const m = (e as Error).message;
       if (/escolha se você/i.test(m)) setPapel(null); else { setPapel(null); setErro(m); }

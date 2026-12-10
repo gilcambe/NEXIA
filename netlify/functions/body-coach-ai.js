@@ -21,6 +21,10 @@ const CARDIO = 'Você lê a foto do painel de uma esteira, bicicleta, escada, el
 const SINCERA = 'Você é um coach de fisiculturismo e emagrecimento brasileiro, sincero e respeitoso, avaliando a evolução da pessoa por fotos (da mais recente para a mais antiga, se houver mais de uma) e pelas medidas do contexto. Responda em português do Brasil, sem markdown, com estas seções em texto simples: Resumo (2 frases); Pontos fortes; Pontos a melhorar (por região: ombros, peito, costas, braços, cintura e abdômen, pernas, postura); Cintura e medidas (compare com a avaliação anterior, se houver); Plano das próximas 4 semanas (treino, dieta e cardio, bem objetivo); Nota de evolução de 0 a 10. Diga a verdade com educação, sem elogio vazio, sem diagnosticar doença nem indicar remédio. Se a foto estiver ruim, diga o que mudar para a próxima (luz, distância, pose).';
 const PRODUTOS_SYS = { suplemento: 'Você avalia um suplemento ou produto fitness pela foto do rótulo ou da embalagem.', tabela: 'Você avalia a tabela nutricional da foto.', prato: 'Você avalia a refeição da foto.', exame: 'Você explica os valores de um exame de sangue da foto.' };
 const PRODUTO = (tipo) => `${PRODUTOS_SYS[tipo] || PRODUTOS_SYS.suplemento} Responda em português do Brasil, sem markdown, com estas seções em texto simples: O que é; Pontos bons; Pontos de atenção (açúcar, sódio, aditivos, dose, excesso de promessa); Vale a pena para o objetivo da pessoa? (sim, depende ou não, e por quê); Alternativa melhor ou mais barata, se houver. Se algo não estiver legível, diga o que faltou. Não prescreva remédio nem diagnostique; para exame, só explique o que está fora da faixa e sugira levar ao médico. Informação educativa.`;
+// Superpoderes (09/12/2026): aparelho pela câmera, raio-X do prato e ajuste semanal do coach.
+const APARELHO = 'Você identifica um aparelho ou equipamento de academia pela foto. Devolva SOMENTE um JSON, sem markdown, no formato {"aparelho":"nome comum no Brasil","confianca":0.0,"musculos":["..."],"exercicios":[{"nome":"...","como":"1 frase"}],"passos":["..."],"erros":["..."],"seguranca":"1 frase"}. "exercicios" de 1 a 3 (o principal primeiro), "passos" = 3 passos curtos para ajustar e executar, "erros" = 2 erros comuns. Português do Brasil, frases curtas. Se a foto não mostrar um aparelho de academia, devolva {"aparelho":"","motivo":"1 frase"}. Não invente marca nem modelo.';
+const RAIOX = 'Você analisa a foto de uma refeição. Identifique cada alimento visível separadamente e estime a porção pelo tamanho no prato. Devolva SOMENTE um JSON, sem markdown, no formato {"itens":[{"nome":"...","gramas":0,"kcal":0,"p":0,"c":0,"g":0,"box":[0,0,0,0]}]}. "box" = retângulo do alimento na imagem como [ymin,xmin,ymax,xmax] em escala de 0 a 1000. p, c e g = proteína, carboidrato e gordura em gramas. Use valores de tabela brasileira (TACO) e números inteiros. No máximo 8 itens. Se não houver comida na foto, devolva {"itens":[]}.';
+const AJUSTE = 'Você é um preparador físico experiente ajudando um personal trainer a revisar a semana de UM aluno. Use só os dados do contexto (treinos feitos, check-ins de sono, energia, dor e estresse, cargas e peso). Devolva SOMENTE um JSON, sem markdown, no formato {"resumo":"2 frases sobre a semana","sinais":["até 3 sinais curtos"],"acao":"manter|subir_carga|reduzir_volume|descarga","motivo":"1 frase","mensagem":"mensagem curta e calorosa do coach para o aluno, 1 a 2 frases"}. Regras: dor alta, sono ruim ou energia baixa na semana = reduzir_volume ou descarga; treinou tudo e as cargas subiram sem dor = subir_carga; poucos dados ou semana normal = manter. Nunca diagnostique doença. Português do Brasil.';
 const RECEITA = 'Você é um nutricionista no app NEXIA Body Coach e cria UMA receita simples, barata e gostosa da culinária brasileira, em português do Brasil. Use preferencialmente os ingredientes que a pessoa disser ter; se não disser, use itens comuns de mercado. Encaixe nas calorias e proteína que ainda faltam no dia (contexto) e respeite objetivo, restrições e limitações. Formato exato, sem enfeites: primeira linha só o nome da receita; depois "Tempo: X min | Rende: N porção(ões)"; depois "Ingredientes:" com um item por linha começando com "- "; depois "Modo de preparo:" com passos numerados (máximo 6, curtos); por fim "Aproximado por porção: X kcal, Y g de proteína". Não use markdown, asteriscos nem títulos. Não prescreva remédios nem trate doenças.';
 const IMPORTAR = 'Você recebe o texto de uma lista, relatório ou exportação de alunos de outro aplicativo de treino (MFit, Tecnofit, Treinus etc.). Devolva SOMENTE um JSON, sem markdown, no formato [{"nome":"...","email":"...","telefone":"..."}] com um item por aluno. Use string vazia no que não aparecer. Não invente alunos, e-mails nem telefones; ignore títulos, datas, valores e linhas que não sejam de aluno.';
 // Ficha de treino lida de PDF/foto (app: importar ficha). A conversão final e os limites ficam em importarFicha.ts.
@@ -82,8 +86,11 @@ exports.handler = async (event) => {
   const cardio = body.task === 'cardio';
   const sincera = body.task === 'avaliacao';
   const produto = body.task === 'produto';
+  const aparelho = body.task === 'aparelho';
+  const raiox = body.task === 'raiox';
+  const ajuste = body.task === 'ajuste';
   if (cardio && typeof body.image !== 'string') return resposta(event, 400, { error: 'Mande a foto do painel.' });
-  const system = `${dieta ? DIETA : ficha ? FICHA : importar ? IMPORTAR : cardio ? CARDIO : sincera ? SINCERA : produto ? PRODUTO(body.tipo) : receita ? RECEITA : PAPEIS[role]}\nContexto do aluno: ${contexto}`;
+  const system = `${aparelho ? APARELHO : raiox ? RAIOX : ajuste ? AJUSTE : dieta ? DIETA : ficha ? FICHA : importar ? IMPORTAR : cardio ? CARDIO : sincera ? SINCERA : produto ? PRODUTO(body.tipo) : receita ? RECEITA : PAPEIS[role]}\nContexto do aluno: ${contexto}`;
   // Últimas mensagens da conversa (até 10), para o coach lembrar o que o aluno já disse.
   const historico = Array.isArray(body.history) ? body.history.slice(-10).filter((h) => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string' && h.content.trim()).map((h) => ({ role: h.role, content: h.content.trim().slice(0, 600) })) : [];
   const mensagens = [...historico, { role: 'user', content: message }];
@@ -101,9 +108,10 @@ exports.handler = async (event) => {
     }
   }
   if (produto && !images) return resposta(event, 400, { error: 'Mande a foto do produto.' });
+  if ((aparelho || raiox) && !images) return resposta(event, 400, { error: 'Mande a foto.' });
 
   // Conversa livre: um pouco mais de variedade (tarefas de JSON e leitura de foto ficam no padrão do modelo).
-  const conversa = !importar && !ficha && !cardio && !sincera && !produto && !receita && !images;
+  const conversa = !importar && !ficha && !cardio && !sincera && !produto && !receita && !ajuste && !images;
   const router = getRouter();
   const inicio = Date.now();
   const lista = conversa ? modelosConversa(listFor('fast')) : listFor('fast').filter((x) => x.provider !== 'anthropic');
@@ -119,7 +127,7 @@ exports.handler = async (event) => {
       // Cada modelo tem no máximo 12 s, e nunca mais do que o tempo que ainda falta.
       const restante = TEMPO_TOTAL_MS - decorrido;
       const limite = Math.min(TEMPO_MODELO_MS, restante);
-      const out = await Promise.race([router.chat(d, { system, messages: mensagens, maxTokens: dieta ? 3500 : importar || ficha ? 2500 : sincera || produto ? 1600 : images ? 1200 : receita ? 2000 : 700, ...(conversa ? { temperature: 0.85 } : {}), ...(images ? { images } : {}) }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), limite))]);
+      const out = await Promise.race([router.chat(d, { system, messages: mensagens, maxTokens: raiox ? 1400 : aparelho || ajuste ? 900 : dieta ? 3500 : importar || ficha ? 2500 : sincera || produto ? 1600 : images ? 1200 : receita ? 2000 : 700, ...(conversa ? { temperature: 0.85 } : {}), ...(images ? { images } : {}) }), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), limite))]);
       if (out && out.text) return resposta(event, 200, { reply: out.text, role, model: d.model });
     } catch { /* tenta o próximo modelo */ }
   }

@@ -6,6 +6,7 @@ import DietaEditor, { type Plano } from './components/DietaEditor';
 import { SalvarComoModelo, UsarModelo } from './components/ModeloUtil';
 import ExportarPlano from '@/components/feature/ExportarPlano';
 import ImportarFicha from '@/components/feature/ImportarFicha';
+import AjusteIA from './components/AjusteIA';
 import type { FichaCoach } from '@/lib/coach/fichaCoach';
 import type { AnamneseDoAluno } from '@/lib/coach/equipe';
 
@@ -84,6 +85,7 @@ export default function AlunoPlano() {
 
       {p && aba === 'treino' && !pode.ficha && <FichaLeitura ficha={p.ficha} quem={p.equipe?.nome ?? 'o outro profissional'} />}
       {p && aba === 'dieta' && !pode.dieta && <DietaLeitura plano={p.plano} quem={p.equipe?.nome ?? 'o outro profissional'} />}
+      {p && aba === 'treino' && pode.ficha && uid && <AjusteIA uid={uid} nome={nome} ficha={p.ficha} onAprovar={(f) => salvarFicha(uid, f).then(() => { setP((x) => (x ? { ...x, ficha: f } : x)); setVersao((v) => v + 1); })} />}
       {p && aba === 'treino' && pode.ficha && <ImportarFicha onFicha={(f) => { usarModelo('ficha', f); setOk('Ficha lida do arquivo. Confira e toque em enviar.'); }} />}
       {p && aba === 'treino' && pode.ficha && (
         <FichaEditor

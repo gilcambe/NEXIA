@@ -5,7 +5,10 @@ import { setUserDoc } from '@/lib/userData';
 import { useWakeLock } from '@/lib/useWakeLock';
 import { EXERCICIOS_CAMERA, anguloDoExercicio, estadoInicial, passo, type EstadoReps, type ExercicioCamera, type P } from '@/lib/ferramentas/contadorReps';
 import { detectorVideo } from '@/lib/ferramentas/poseVideo';
+import { Falador, checarForma, mediaNotas, notaDaRep, rotuloNota } from '@/lib/ferramentas/formaExercicio';
+import { Link } from 'react-router-dom';
 
+const FRASES: Record<string, string> = { tronco: 'peito para cima', joelhoFrente: 'quadril para trás', quadril: 'quadril alinhado', cotovelo: 'cotovelo colado', embalo: 'sem embalar o tronco', assimetria: 'braços juntos', troncoAfundo: 'tronco reto', curta: 'descer mais' };
 const LIGACOES: [number, number][] = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
 
 function falar(t: string, ligado: boolean) {
@@ -28,7 +31,15 @@ export default function ContadorReps() {
   const loop = useRef<number | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const est = useRef(estado);
+  // Personal pela câmera: falhas da repetição atual, notas de cada repetição e a correção na tela.
+  const falador = useRef(new Falador());
+  const falhasRep = useRef(new Set<string>());
+  const [notas, setNotas] = useState<number[]>([]);
+  const [correcao, setCorrecao] = useState('');
+  const [falhasSerie, setFalhasSerie] = useState<Record<string, number>>({});
   useWakeLock(status === 'rodando');
+  const notasRef = useRef<number[]>([]);
+  useEffect(() => { notasRef.current = notas; }, [notas]);
 
   const parar = () => {
     if (loop.current) cancelAnimationFrame(loop.current);
@@ -41,6 +52,7 @@ export default function ContadorReps() {
   const iniciar = async () => {
     setErro(''); setSalvo(false);
     est.current = estadoInicial(); setEstado(est.current);
+    falador.current = new Falador(); falhasRep.current = new Set(); setNotas([]); setCorrecao(''); setFalhasSerie({});
     if (!navigator.mediaDevices?.getUserMedia) { setErro('Este navegador não libera a câmera.'); return; }
     setStatus('carregando');
     try {
@@ -68,8 +80,20 @@ export default function ContadorReps() {
             setAng(a);
             if (a != null) {
               const novo = passo(est.current, a, ex);
-              if (novo.reps !== est.current.reps) falar(String(novo.reps), voz);
-              else if (novo.parciais !== est.current.parciais) falar('Desça mais', voz);
+              const embaixo = novo.fase === 'baixo' || a < (ex.parcial + ex.flexionado) / 2;
+              const dita = falador.current.quadro(est.current.fase === 'cima' ? [] : checarForma(ex.id, pts, embaixo), t);
+              for (const id of falador.current.confirmadas()) falhasRep.current.add(id);
+              const fechou = novo.reps !== est.current.reps || novo.parciais !== est.current.parciais;
+              if (fechou) {
+                if (novo.parciais !== est.current.parciais) falhasRep.current.add('curta');
+                const nota = notaDaRep(falhasRep.current);
+                const ids = [...falhasRep.current];
+                setNotas((n) => [...n, nota]);
+                setFalhasSerie((m) => { const c = { ...m }; for (const id of ids) c[id] = (c[id] || 0) + 1; return c; });
+                falhasRep.current = new Set();
+                if (novo.reps !== est.current.reps) falar(nota >= 90 ? `${novo.reps}, perfeita` : String(novo.reps), voz);
+                else falar('Desça mais', voz);
+              } else if (dita) { falar(dita.frase, voz); setCorrecao(dita.frase); setTimeout(() => setCorrecao(''), 2200); }
               est.current = novo;
               setEstado(novo);
             }
@@ -106,7 +130,11 @@ export default function ContadorReps() {
     }
   };
 
-  const terminar = () => { parar(); setStatus('fim'); falar(`${est.current.reps} repetições. Muito bem!`, voz); };
+  const terminar = () => {
+    parar(); setStatus('fim');
+    const m = mediaNotas(notasRef.current);
+    falar(`${est.current.reps} repetições.${m ? ` Nota de execução ${m}. ${rotuloNota(m)}.` : ' Muito bem!'}`, voz);
+  };
   const salvar = async () => {
     if (!user || !estado.reps) return;
     const kg = Number(carga.replace(',', '.')) || 0;
@@ -137,20 +165,43 @@ export default function ContadorReps() {
           <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">{ex.nome}</span>
           {status === 'rodando' && <span className="rounded-full bg-black/60 px-3 py-1 text-xs text-white">{ang != null ? `${Math.round(ang)}°` : 'Apareça inteiro na tela'}</span>}
         </div>
+        {status === 'parado' && (
+          <div className="absolute inset-x-0 top-12 flex flex-col items-center gap-3 px-6 text-center text-white" data-testid="personal-intro">
+            <i className="ri-user-voice-line text-5xl text-[#fb923c]"></i>
+            <p className="font-heading text-2xl font-extrabold leading-tight">Um personal olhando<br />cada repetição</p>
+            <ul className="w-full space-y-2 text-left text-sm">
+              <li className="flex items-center gap-3 rounded-2xl bg-white/10 px-3 py-2.5"><span className="font-heading text-2xl font-extrabold text-[#fb923c]">12</span>Conta as repetições sozinho</li>
+              <li className="flex items-center gap-3 rounded-2xl bg-white/10 px-3 py-2.5"><span className="shrink-0 whitespace-nowrap rounded-xl bg-[#ffffff] px-2 py-1 text-xs font-bold text-[#c2410c]">Peito para cima</span>Corrige em voz alta, na hora</li>
+              <li className="flex items-center gap-3 rounded-2xl bg-white/10 px-3 py-2.5"><span className="font-heading text-xl font-extrabold text-emerald-400">92</span>Nota de execução de cada série</li>
+            </ul>
+          </div>
+        )}
         <div className="absolute inset-x-0 bottom-0 flex flex-col items-center p-4">
           {(status === 'rodando' || status === 'fim') && <span className="font-heading text-8xl font-bold text-white drop-shadow-lg">{estado.reps}</span>}
           {status === 'rodando' && estado.aviso && <span className="mt-1 rounded-full bg-amber-500 px-3 py-1 text-xs font-bold text-black">{estado.aviso}</span>}
+          {status === 'rodando' && correcao && <span data-testid="correcao" className="mt-2 rounded-2xl bg-[#ffffff] px-4 py-2 text-base font-bold text-[#c2410c] shadow-lg">{correcao}</span>}
+          {status === 'rodando' && notas.length > 0 && <span className="mt-2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">Última: {notas[notas.length - 1]}/100</span>}
           {status === 'parado' && <p className="max-w-xs text-center text-sm text-white/90">{ex.dica}</p>}
           {status === 'carregando' && <p className="text-sm text-white">Ligando a câmera e a inteligência…</p>}
         </div>
       </div>
       {erro && <p className="rounded-lg bg-red-50 p-2 text-xs text-red-700">{erro}</p>}
-      {status === 'parado' && <button type="button" onClick={() => void iniciar()} className="w-full rounded-xl bg-primary-500 py-3.5 font-semibold text-background-50 dark:text-foreground-950"><i className="ri-camera-line mr-1"></i>Começar a contar</button>}
+      {status === 'parado' && <button type="button" onClick={() => void iniciar()} className="w-full rounded-xl bg-primary-500 py-3.5 font-semibold text-background-50 dark:text-foreground-950"><i className="ri-camera-line mr-1"></i>Começar: conto e corrijo</button>}
       {status === 'rodando' && <button type="button" onClick={terminar} className="w-full rounded-xl bg-red-500 py-3.5 font-semibold text-white"><i className="ri-stop-fill mr-1"></i>Terminar série</button>}
       {status === 'fim' && (
         <Card>
           <p className="text-center font-heading text-lg font-bold text-foreground-950">{estado.reps} repetições completas{estado.parciais ? ` · ${estado.parciais} curtas` : ''}</p>
           {estado.parciais > 0 && <p className="mt-1 text-center text-xs text-amber-700">Nas repetições curtas, a amplitude não chegou ao fundo. Desça mais na próxima série.</p>}
+          {notas.length > 0 && (
+            <div data-testid="nota-execucao" className="mt-3 rounded-2xl bg-background-100 p-3 text-center">
+              <p className="text-xs font-semibold uppercase tracking-wide text-foreground-500">Nota de execução</p>
+              <p className="font-heading text-4xl font-extrabold text-primary-500">{mediaNotas(notas)}<span className="text-base text-foreground-400">/100</span></p>
+              <p className="text-sm font-semibold text-foreground-800">{rotuloNota(mediaNotas(notas))}</p>
+              <div className="mt-2 flex justify-center gap-1">{notas.map((n, i) => <span key={i} title={`Repetição ${i + 1}: ${n}`} className={`h-6 w-2 rounded-full ${n >= 90 ? 'bg-emerald-500' : n >= 70 ? 'bg-amber-400' : 'bg-red-500'}`} />)}</div>
+              {Object.keys(falhasSerie).length > 0 && <p className="mt-2 text-xs text-foreground-600">Para a próxima: {Object.entries(falhasSerie).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([id]) => FRASES[id] || id).join(' · ')}</p>}
+            </div>
+          )}
+          <Link to="/chat?video=1" className="mt-2 block w-full rounded-xl border border-background-200 py-2.5 text-center text-sm font-semibold text-foreground-800"><i className="ri-video-upload-line mr-1"></i>Gravar 10 s e mandar ao coach</Link>
           <div className="mt-3 flex gap-2">
             <input inputMode="decimal" type="number" placeholder="Carga (kg)" value={carga} onChange={(e) => setCarga(e.target.value)} className="w-28 rounded-lg border border-background-200 bg-background-50 px-3 py-2.5 text-sm" aria-label="Carga usada" />
             <button type="button" onClick={() => void salvar()} disabled={salvo || !estado.reps} className="flex-1 rounded-xl bg-foreground-900 py-2.5 text-sm font-semibold text-background-50 disabled:opacity-60">{salvo ? 'Salvo no histórico' : 'Salvar série'}</button>
@@ -159,7 +210,7 @@ export default function ContadorReps() {
           <button type="button" onClick={() => setStatus('parado')} className="mt-1 w-full py-2 text-sm text-foreground-500">Trocar exercício</button>
         </Card>
       )}
-      <button type="button" onClick={() => setVoz((v) => !v)} aria-pressed={voz} className="w-full py-1 text-xs font-medium text-foreground-500"><i className={voz ? 'ri-volume-up-line mr-1' : 'ri-volume-mute-line mr-1'}></i>{voz ? 'O app fala cada repetição' : 'Sem voz'}</button>
+      <button type="button" onClick={() => setVoz((v) => !v)} aria-pressed={voz} className="w-full py-1 text-xs font-medium text-foreground-500"><i className={voz ? 'ri-volume-up-line mr-1' : 'ri-volume-mute-line mr-1'}></i>{voz ? 'O personal fala as repetições e as correções' : 'Sem voz'}</button>
       <p className="text-xs text-foreground-400">A imagem é processada no seu celular e não é gravada nem enviada. Funciona melhor com boa luz e o corpo inteiro aparecendo.</p>
     </div>
   );
