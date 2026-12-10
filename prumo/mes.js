@@ -41,6 +41,7 @@
         ['cartoes', '💳', 'Cartões e faturas', 'Mande a fatura e veja quando vence'],
         ['contas', '🏦', 'Contas do banco', 'Saldo de cada conta'],
         ['documentos', '🧾', 'Lançamentos', 'Tudo que entrou e saiu, com editar e apagar'],
+        ['regras', '🏷️', 'Regras de categoria', 'Descrição → categoria nos próximos lançamentos'],
         ['orcamento', '💼', 'Salário e holerite', 'Adiantamento, 13º, horas extras'],
         ['gastos', '🛒', 'Gastos (aba antiga)', 'Compras no cartão por categoria'],
         ['fluxo', '📈', 'Fluxo de caixa', 'Quanto ainda entra e sai nos próximos meses'],

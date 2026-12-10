@@ -33,11 +33,27 @@ Regras:
 // "este estabelecimento = esta categoria" em config/categorias e usamos nos próximos documentos e extratos.
 const chaveCat = (l) => String((l && (l.estabelecimento || l.descricao)) || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\d+/g, '').replace(/[^a-z]+/g, ' ').trim().slice(0, 40);
 async function lerRegras(base) { const s = await base.collection('config').doc('categorias').get(); return (s && s.exists && s.data() && s.data().regras) || {}; }
+/** Texto que a pessoa digitou para cada regra (a chave é normalizada e não serve para mostrar). */
+async function lerRegrasTexto(base) { const s = await base.collection('config').doc('categorias').get(); return (s && s.exists && s.data() && s.data().regras_texto) || {}; }
 function aplicarRegras(itens, regras) { for (const l of itens) { const r = regras[chaveCat(l)]; if (r && CATEGORIAS_KF.includes(r)) l.categoria = r; } return itens; }
 async function aprender(base, l, categoria) {
   const k = chaveCat(l); if (!k || !CATEGORIAS_KF.includes(categoria)) return;
   const regras = await lerRegras(base); regras[k] = categoria;
-  await base.collection('config').doc('categorias').set({ regras });
+  const textos = await lerRegrasTexto(base);
+  if (!textos[k]) textos[k] = String((l && (l.estabelecimento || l.descricao)) || '').trim().slice(0, 120) || k;
+  await base.collection('config').doc('categorias').set({ regras, regras_texto: textos });
+}
+// Workstream 5 (10/12/2026): regra criada na tela "Regras de categoria" ("descrição → categoria").
+// Vale SÓ para os próximos lançamentos; criar, mudar ou apagar uma regra nunca toca no que já está gravado
+// (não há recategorização retroativa) e nunca troca uma categoria que a pessoa escolheu na hora de confirmar.
+function validarRegra(o) {
+  const textoRegra = texto(o && (o.texto || o.descricao || o.estabelecimento), 120);
+  if (!textoRegra) return { ok: false, erro: 'Escreva a descrição ou o estabelecimento da regra (ex.: Padaria do Zé).' };
+  const categoria = String((o && o.categoria) || '').trim().toLowerCase();
+  if (!CATEGORIAS_KF.includes(categoria)) return { ok: false, erro: 'Escolha uma categoria válida.' };
+  const chave = chaveCat({ estabelecimento: textoRegra });
+  if (!chave) return { ok: false, erro: 'Escreva a descrição ou o estabelecimento da regra.' };
+  return { ok: true, item: { chave, texto: textoRegra, categoria } };
 }
 
 function valorLido(v) {
@@ -171,7 +187,7 @@ const mesAnterior = (mes) => { const [a, m] = mes.split('-').map(Number); const 
 const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 1000) / 10 : null);
 
 async function agirDoc(acao, body, c) {
-  if (!['doc_ler', 'doc_confirmar', 'lanc_listar', 'lanc_apagar', 'lanc_editar', 'inicio_resumo'].includes(acao)) return null;
+  if (!['doc_ler', 'doc_confirmar', 'lanc_listar', 'lanc_apagar', 'lanc_editar', 'inicio_resumo', 'regras_listar', 'regras_salvar', 'regras_apagar'].includes(acao)) return null;
   const { base, listar, deps, agoraIso } = c;
   const col = base.collection('lancamentos');
   const hoje = prv.hojeDe(agoraIso);
@@ -266,6 +282,12 @@ async function agirDoc(acao, body, c) {
         if (repeteFaturaGravada(v.item, jaGravados)) { rejeitados.push({ descricao: texto(v.item.descricao, 60), motivo: 'fatura já gravada (mesmo valor)' }); continue; }
         (v.item.forcar ? forcados : normais).push(v.item);
       }
+      // Workstream 5 (10/12/2026): a regra criada depois da leitura (ou o lançamento digitado à mão sem
+      // categoria) entra com a categoria da regra. Só vale para item ainda em "outros": a categoria que a
+      // pessoa escolheu na tela de conferir ou no "digitar rápido" nunca é trocada, e o que já está gravado
+      // não muda (aqui só entram lançamentos novos, ainda não gravados).
+      const regrasConfirmar = await lerRegras(base);
+      for (const l of normais) if (l.categoria === 'outros') aplicarRegras([l], regrasConfirmar);
       const r = conciliar(normais);
       let gravados = 0; let jaExistiam = 0;
       const lote = 'lt' + novoId(); const doLote = []; // redesign fase 3: apagar o documento apaga o que veio dele
@@ -316,6 +338,30 @@ async function agirDoc(acao, body, c) {
       if (novoId !== id) await col.doc(id).delete();
       return [200, { ok: true, id: novoId }];
     }
+    case 'regras_listar': { // Workstream 5 (10/12/2026): tela "Regras de categoria" (descrição → categoria).
+      const regras = await lerRegras(base); const textos = await lerRegrasTexto(base);
+      const lista = Object.entries(regras).map(([chave, categoria]) => ({ chave, texto: textos[chave] || chave, categoria }))
+        .sort((a, b) => String(a.texto).localeCompare(String(b.texto), 'pt-BR'));
+      return [200, { regras: lista }];
+    }
+    case 'regras_salvar': {
+      const v = validarRegra(body);
+      if (!v.ok) return [400, { error: v.erro }];
+      const regras = await lerRegras(base); regras[v.item.chave] = v.item.categoria;
+      const textos = await lerRegrasTexto(base); textos[v.item.chave] = v.item.texto;
+      await base.collection('config').doc('categorias').set({ regras, regras_texto: textos });
+      return [200, { ok: true, ...v.item }];
+    }
+    case 'regras_apagar': {
+      const chave = texto(body.chave, 40);
+      if (!chave) return [400, { error: 'Diga qual regra apagar.' }];
+      const regras = await lerRegras(base);
+      if (!regras[chave]) return [404, { error: 'Essa regra já não existe.' }];
+      delete regras[chave];
+      const textos = await lerRegrasTexto(base); delete textos[chave];
+      await base.collection('config').doc('categorias').set({ regras, regras_texto: textos });
+      return [200, { ok: true }];
+    }
     case 'lanc_apagar': {
       const id = texto(body.id, 80);
       if (!id) return [400, { error: 'Diga qual lançamento apagar.' }];
@@ -358,4 +404,4 @@ em_dias <= 7).sort((a, b) => a.em_dias - b.em_dias);
   }
 }
 
-module.exports = { aplicarRegras, lerRegras, chaveCat, agirDoc, lerComVisao, normalizarLancamento, idDe, LER_DOC, CATEGORIAS_KF, TIPOS_LANC };
+module.exports = { aplicarRegras, lerRegras, lerRegrasTexto, validarRegra, chaveCat, agirDoc, lerComVisao, normalizarLancamento, idDe, LER_DOC, CATEGORIAS_KF, TIPOS_LANC };
