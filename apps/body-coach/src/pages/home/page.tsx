@@ -8,7 +8,6 @@ import TodayCard from './components/TodayCard';
 import AvisoAnamnese from './components/AvisoAnamnese';
 import AgenteDia from './components/AgenteDia';
 import ChegouAcademia from './components/ChegouAcademia';
-import ChamadaCoach from './components/ChamadaCoach';
 
 const SUPER = [
   { to: '/ferramentas/contador', nome: 'Personal pela câmera', desc: 'Corrige sua postura falando', icone: 'ri-user-voice-line', fundo: 'linear-gradient(140deg,#f97316,#c2410c)' },
@@ -122,8 +121,6 @@ export default function Home() {
         </button>
       </div>
       {fazendoCheckin && !hasCheckedToday && <DailyCheckIn />}
-
-      <ChamadaCoach />
       <ChegouAcademia treinouHoje={semana.some((d) => d.hoje && d.feito)} />
       <AgenteDia />
 
