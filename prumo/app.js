@@ -315,7 +315,11 @@
   }
 
   // Importa funções do Painel Executivo
-  const painelExec = require('./painel-exec.js');
+  // (Nota: o ambiente é PWA/Browser; o "require" real não funciona. Usamos import via script tag ou objeto global)
+  // Como o sistema já usa carregarScript, a função painelExec será injetada no window.MB.painelExec ou similar.
+  // Ajuste para carregar como módulo ou variável global após o script carregar.
+  // Por enquanto, assumindo que painel-exec.js define global MB.painelExec.
+  const painelExec = window.MB.painelExec;
 
   // Redesign fase 3: depois de gravar qualquer coisa que mexe nos números, um aviso mostra o que mudou
   // ("Pode gastar hoje: R$ X → R$ Y"). O "antes" é o último painel lido; as telas pegam um logo ao abrir.
