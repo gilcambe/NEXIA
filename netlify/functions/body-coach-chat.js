@@ -795,7 +795,8 @@ exports.handler = async (event) => {
       if (!db) return resposta(event, 503, { error: 'Indisponível agora.' });
       const [status, out] = await lojaVer(body, db);
       return resposta(event, status, out);
-    } catch {
+    } catch (e) {
+      console.error('body-coach-chat 503', { acao: body && body.acao, erro: (e && e.message) || e, stack: e && e.stack, payload: body });
       return resposta(event, 503, { error: 'Indisponível agora. Tente de novo.' });
     }
   }
@@ -806,7 +807,8 @@ exports.handler = async (event) => {
       if (!db) return resposta(event, 503, { error: 'Indisponível agora.' });
       const [status, out] = await depoimentosPublicos(db);
       return resposta(event, status, out);
-    } catch {
+    } catch (e) {
+      console.error('body-coach-chat 503', { acao: body && body.acao, erro: (e && e.message) || e, stack: e && e.stack, payload: body });
       return resposta(event, 503, { error: 'Indisponível agora. Tente de novo.' });
     }
   }
@@ -816,7 +818,8 @@ exports.handler = async (event) => {
       if (!db) return resposta(event, 503, { error: 'Indisponível agora.' });
       const [status, out] = await verCompartilhado(body, db);
       return resposta(event, status, out);
-    } catch {
+    } catch (e) {
+      console.error('body-coach-chat 503', { acao: body && body.acao, erro: (e && e.message) || e, stack: e && e.stack, payload: body });
       return resposta(event, 503, { error: 'Indisponível agora. Tente de novo.' });
     }
   }
@@ -833,8 +836,13 @@ exports.handler = async (event) => {
     const [status, out] = await executar(body, auth.uid, db, { master: auth.role === 'master', email: auth.email });
     return resposta(event, status, out);
   } catch (e) {
-    // Só o tipo e a mensagem do erro (sem dados do usuário), para achar a causa nos registros do Worker.
-    console.error('body-coach-chat 503', String(body.acao || '').slice(0, 40), (e && e.name) || 'Erro', String((e && e.message) || e).slice(0, 300));
+    const payload = body && typeof body === 'object' && body.video ? { ...body, video: '[video]' } : body;
+    console.error('body-coach-chat 503', {
+      acao: body && body.acao,
+      erro: (e && e.message) || e,
+      stack: e && e.stack,
+      payload,
+    });
     return resposta(event, 503, { error: 'Conversa indisponível agora. Tente de novo.' });
   }
 };
