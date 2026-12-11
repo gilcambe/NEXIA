@@ -7,15 +7,17 @@
   const ABAS = ['inicio', 'painel', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil'];
   
   // Painel Executivo (importado de painel-exec.js)
+  // O arquivo prumo/painel-exec.js será carregado dinamicamente via carregarScript('painel-exec')
+  // e registrará window.MB.painelExec.renderPainel.
   const painelExec = {
-    renderPainel: (alvo, transacoes, filtros) => {
-      // Carrega o script se não estiver disponível
-      if (!window.MB.painelExec) { 
-        console.error('Painel Executivo não carregado'); 
+    renderPainel: async (alvo, transacoes, filtros) => {
+      await carregarScript('painel-exec');
+      if (!window.MB.painelExec || typeof window.MB.painelExec.renderPainel !== 'function') { 
+        console.error('Painel Executivo não carregado ou função não encontrada'); 
         alvo.innerHTML = '<p class="em-breve">Aguardando carregamento do painel...</p>';
         return; 
       }
-      window.MB.painelExec.renderPainel(alvo, transacoes, filtros);
+      await window.MB.painelExec.renderPainel(alvo, transacoes, filtros);
     }
   };
   // Redesign fase 2: cada tela antiga "mora" numa das 5 abas de baixo (a aba fica acesa) ou no Perfil.
