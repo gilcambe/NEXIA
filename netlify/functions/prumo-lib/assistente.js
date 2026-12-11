@@ -237,6 +237,8 @@ async function agirAssistente(acao, body, c) {
     const cmd = parseComando(texto);
     if (cmd && cmd.erro) return [200, { tipo: 'recusa', resposta: cmd.erro }];
     if (cmd) return [200, { tipo: 'proposta', proposta: cmd, resposta: descreve(cmd), precisa_confirmar: true }];
+    // Dono 11/12/2026: dicas de dólar/euro (proteção no exterior e viagem) — educativas, sem recomendação personalizada.
+    if (/\b(dolar|dolares|euro|euros|cambio|exterior|moeda estrangeira|usd|eur)\b/.test(sem(texto))) return [200, { tipo: 'resposta', ...(await require('./cambio').responderAssistente(texto, c)) }];
     const mes = agoraIso.slice(0, 7);
     const prv = require('./previsto');
     const [[lancsTodos, contas, carteira, pontos, cts, gastos, dividas, pagamentos], cfgDiv, cfgCaixa] = await Promise.all([
