@@ -5,6 +5,7 @@ import { useReadiness } from '@/components/feature/ReadinessContext';
 import { useNutrition } from '@/components/feature/NutritionContext';
 import DailyCheckIn from './components/DailyCheckIn';
 import TodayCard from './components/TodayCard';
+import MeuPersonal from './components/MeuPersonal';
 import AvisoAnamnese from './components/AvisoAnamnese';
 import AgenteDia from './components/AgenteDia';
 import ChegouAcademia from './components/ChegouAcademia';
@@ -98,6 +99,7 @@ export default function Home() {
         </ol>
       </section>
 
+      <MeuPersonal />
       <TodayCard />
 
       <div className="grid grid-cols-3 gap-2" data-testid="atalhos-hoje">

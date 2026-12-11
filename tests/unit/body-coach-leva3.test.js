@@ -169,3 +169,25 @@ test('telas: Parcerias no coach, produtos no fim do treino, agenda nos avisos e 
   // aula e vídeo não mostram "semanas"
   assert.match(ler('pages/coach/Programas.tsx'), /p\.tipo === 'aula' \|\| p\.tipo === 'video' \? ''/);
 });
+
+test('perfil do personal para o aluno: foto, bio, cidade, especialidades e loja; sem Pix nem e-mail', async () => {
+  const { db } = await montar();
+  db.dados.bc_diretorio.coach1.foto = 'data:image/png;base64,AAA';
+  const [sm] = await executar({ acao: 'marca_salvar', nome: 'Gil Personal', cor: 'laranja', bio: 'Personal há 8 anos', cidade: 'Recife', especialidades: ['Emagrecimento', 'Força'], atendeOnline: true, whats: '(81) 99999-0000' }, 'coach1', db);
+  assert.equal(sm, 200);
+  await executar({ acao: 'programa_salvar', tipo: 'aula', titulo: 'Aula 1', preco: 10, video: 'https://youtu.be/x' }, 'coach1', db);
+  const [s1, r] = await executar({ acao: 'meu_personal' }, 'ana', db);
+  assert.equal(s1, 200);
+  assert.equal(r.personal.nome, 'Gil Personal');
+  assert.equal(r.personal.foto, 'data:image/png;base64,AAA');
+  assert.equal(r.personal.bio, 'Personal há 8 anos');
+  assert.equal(r.personal.cidade, 'Recife');
+  assert.deepEqual(r.personal.especialidades, ['Emagrecimento', 'Força']);
+  assert.equal(r.personal.alunos, 2); assert.equal(r.personal.programas, 1); assert.ok(r.personal.codigo);
+  assert.equal(r.personal.whats, '81999990000');
+  assert.ok(!JSON.stringify(r).includes('12345678909'), 'não manda a chave Pix');
+  assert.equal((await executar({ acao: 'meu_personal' }, 'eva', db))[1].personal, null, 'sem personal');
+  assert.equal((await executar({ acao: 'meu_personal' }, 'coach1', db))[1].personal, null, 'coach não vê');
+  const home = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/home/page.tsx'), 'utf8');
+  assert.match(home, /<MeuPersonal \/>/);
+});
