@@ -34,6 +34,7 @@
         <button class="btn sec" type="button" data-ir="cartoes">Ver cartões</button></section>
       ${H.lista([
         ['viagens', '🧳', 'Viagens', 'Planejar com milhas'],
+        ['voos', '✈️', 'Radar de voos', 'Rotas salvas, preço em reais e milhas, aviso quando cai'],
         ['economizar', '💡', 'Economizar', 'Onde dá para gastar menos'],
         ['impostos', '🧾', 'Impostos', 'IR, IPVA, IPTU'],
         ['conversa', '💬', 'Conversa', 'Mande texto, áudio, foto ou nota'],

@@ -244,6 +244,8 @@ async function agirExtra(acao, body, c) {
   if (imp) return imp;
   const mei = await require('./mei').agirMei(acao, body, c); // dono 04/12/2026: MEI e notas fiscais
   if (mei) return mei;
+  const voo = await require('./voos').agirVoos(acao, body, c); // 3ª leva: radar de voos (F71)
+  if (voo) return voo;
   const dsf = await require('./desafios').agirDesafios(acao, body, c); // 3ª leva: desafio de economia (F52)
   if (dsf) return dsf;
   const vnd = await require('./vender').agirVender(acao, body, c); // 3ª leva: vender o que não usa (F50, F78, F79)
