@@ -29,7 +29,7 @@ export default function Programas() {
   const salvar = async () => {
     if (!editando) return;
     setSalvando(true); setErro('');
-    try { await salvarPrograma(editando); setEditando(null); setMsg('Programa salvo. Ele já aparece na sua loja.'); await carregar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    try { await salvarPrograma(editando); setEditando(null); setMsg(`${editando.tipo === 'aula' ? 'Aula salva' : editando.tipo === 'video' ? 'Vídeo salvo' : editando.tipo === 'desafio' ? 'Desafio salvo' : 'Programa salvo'}. Já aparece na sua loja.`); await carregar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     catch (e) { setErro((e as Error).message); } finally { setSalvando(false); }
   };
 
@@ -67,8 +67,8 @@ export default function Programas() {
           <label className="block text-xs font-semibold text-foreground-600">Nome<input value={editando.titulo} onChange={(e) => setEditando({ ...editando, titulo: e.target.value })} maxLength={60} placeholder="ex.: Verão em 8 semanas" className={`${campo} mt-1`} /></label>
           <label className="block text-xs font-semibold text-foreground-600">Descrição<textarea value={editando.descricao} onChange={(e) => setEditando({ ...editando, descricao: e.target.value })} maxLength={600} rows={3} placeholder="Para quem é, o que vem, resultado esperado" className={`${campo} mt-1`} /></label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="text-xs font-semibold text-foreground-600">Preço (R$)<input type="number" inputMode="decimal" min={1} step="0.01" value={editando.preco || ''} onChange={(e) => setEditando({ ...editando, preco: Number(e.target.value) })} className={`${campo} mt-1`} /></label>
-            <label className="text-xs font-semibold text-foreground-600">Duração (semanas)<input type="number" min={1} max={52} value={editando.semanas} onChange={(e) => setEditando({ ...editando, semanas: Number(e.target.value) })} className={`${campo} mt-1`} /></label>
+            <label className={`text-xs font-semibold text-foreground-600${editando.tipo && editando.tipo !== 'programa' ? ' col-span-2' : ''}`}>Preço (R$)<input type="number" inputMode="decimal" min={1} step="0.01" value={editando.preco || ''} onChange={(e) => setEditando({ ...editando, preco: Number(e.target.value) })} className={`${campo} mt-1`} /></label>
+            {(!editando.tipo || editando.tipo === 'programa') && <label className="text-xs font-semibold text-foreground-600">Duração (semanas)<input type="number" min={1} max={52} value={editando.semanas} onChange={(e) => setEditando({ ...editando, semanas: Number(e.target.value) })} className={`${campo} mt-1`} /></label>}
           </div>
           {(editando.tipo === 'aula' || editando.tipo === 'video') && <label className="block text-xs font-semibold text-foreground-600">Link do vídeo (YouTube não listado, Vimeo ou Drive)<input value={editando.video || ''} onChange={(e) => setEditando({ ...editando, video: e.target.value })} placeholder="https://..." className={`${campo} mt-1`} /><span className="font-normal text-foreground-500">O link só aparece para quem pagou, depois que você confirma o Pix.</span></label>}
           {editando.tipo === 'desafio' && <div className="grid grid-cols-2 gap-2"><label className="text-xs font-semibold text-foreground-600">Dias<input type="number" min={7} max={90} value={editando.dias || 30} onChange={(e) => setEditando({ ...editando, dias: Number(e.target.value) })} className={`${campo} mt-1`} /></label><label className="text-xs font-semibold text-foreground-600">Meta de treinos<input type="number" min={1} max={90} value={editando.metaTreinos || 20} onChange={(e) => setEditando({ ...editando, metaTreinos: Number(e.target.value) })} className={`${campo} mt-1`} /></label></div>}
@@ -89,7 +89,7 @@ export default function Programas() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-semibold text-foreground-950">{p.titulo}</p>
-                <p className="text-xs text-foreground-500">{TIPOS_VENDA[p.tipo || 'programa']} · {reais(p.preco)} · {p.tipo === 'desafio' ? `${p.metaTreinos} treinos em ${p.dias} dias` : `${p.semanas} semanas`} · {p.vendas || 0} venda{p.vendas === 1 ? '' : 's'}{p.ativo ? '' : ' · fora da loja'}</p>
+                <p className="text-xs text-foreground-500">{TIPOS_VENDA[p.tipo || 'programa']} · {reais(p.preco)} · {p.tipo === 'desafio' ? `${p.metaTreinos} treinos em ${p.dias} dias · ` : p.tipo === 'aula' || p.tipo === 'video' ? '' : `${p.semanas} semanas · `}{p.vendas || 0} venda{p.vendas === 1 ? '' : 's'}{p.ativo ? '' : ' · fora da loja'}</p>
               </div>
               <div className="flex gap-2 text-xs font-semibold">
                 {p.tipo === 'desafio' && <button type="button" onClick={() => void verParticipantes(p.id)} className="text-accent-700">Participantes</button>}

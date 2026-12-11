@@ -95,7 +95,8 @@ async function lojaVer(body, db) {
   const snap = await db.collection('bc_programas').where('coachUid', '==', c.id).limit(30).get();
   const progs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => p.ativo);
   const modelos = {};
-  await Promise.all(progs.map(async (p) => { const m = (await db.collection('bc_modelos').doc(p.ficha).get()).data?.(); if (m) modelos[p.ficha] = m; }));
+  // Aula, vídeo e desafio não têm ficha: o Firestore recusa doc('') e a loja inteira caía (503).
+  await Promise.all(progs.filter((p) => p.ficha).map(async (p) => { const m = (await db.collection('bc_modelos').doc(p.ficha).get()).data?.(); if (m) modelos[p.ficha] = m; }));
   const d = c.data();
   // Página pública do coach: só dados que ele mesmo escolheu mostrar (nada de e-mail nem de alunos, só quantos são).
   const alunos = (await db.collection('bc_diretorio').where('coachUid', '==', c.id).limit(500).get().catch(() => ({ docs: [] }))).docs.length;
@@ -270,7 +271,7 @@ async function negocio(body, uid, db, eu, util) {
     // entra na equipe (a conversa passa a funcionar) e recebe a ficha e a dieta do programa
     await dir.doc(x.comprador).set({ papel: 'aluno', nome: (comprador && comprador.nome) || x.nome, coachUid: uid, programa: { id: x.programa, titulo: x.titulo, em: Date.now() } }, { merge: true });
     const p = (await programas.doc(x.programa).get()).data?.() || {};
-    const mf = (await db.collection('bc_modelos').doc(p.ficha || '').get()).data?.();
+    const mf = p.ficha ? (await db.collection('bc_modelos').doc(p.ficha).get()).data?.() : null;
     if (mf && mf.coachUid === uid) await util.gravarPrescricao(x.comprador, 'ficha', { ...mf.dados, nome: x.titulo });
     const md = p.dieta ? (await db.collection('bc_modelos').doc(p.dieta).get()).data?.() : null;
     if (md && md.coachUid === uid) await util.gravarPrescricao(x.comprador, 'dieta', { ...md.dados, arquivo: `Plano de ${eu.nome || 'seu coach'}`, importado_em: new Date().toISOString(), do_coach: true });

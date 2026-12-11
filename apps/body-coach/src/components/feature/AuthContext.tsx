@@ -182,6 +182,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         unsubscribe = onAuthStateChanged(fb.auth, (fbUser) => {
           if (!mounted) return;
           const appUser = fbUser ? toAppUser(fbUser) : null;
+          // Outra conta entrou neste aparelho: esquece o papel guardado da anterior. Antes a conta nova herdava
+          // "coach" no aparelho, pulava a escolha do papel e o servidor respondia "escolha aluno ou coach".
+          if (appUser) {
+            try {
+              if (localStorage.getItem('bc_papel_uid') !== appUser.id) {
+                localStorage.removeItem('bc_papel');
+                localStorage.setItem('bc_papel_uid', appUser.id);
+              }
+            } catch { /* sem armazenamento */ }
+          }
           setUser(appUser);
           setLoading(false);
           if (appUser) fetchProfile(appUser.id);
