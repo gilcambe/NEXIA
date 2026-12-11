@@ -36,6 +36,7 @@ export default function PainelAdmin() {
       }
     } catch (e) {
       setMsg((e as Error).message);
+      throw e;
     }
   };
 

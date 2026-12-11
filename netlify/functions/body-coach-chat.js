@@ -235,7 +235,9 @@ async function verCompartilhado(body, db) {
 async function executar(body, uid, db, ctx = {}) {
   const dir = db.collection('bc_diretorio');
   const eu = (await dir.doc(uid).get()).data?.() || null;
-  const acao = body.acao;
+  const acao = body.acao || body.action;
+  if (body.action && !body.acao) body.acao = body.action;
+
   // Acesso: teste grátis, aviso e bloqueio no servidor (o admin libera quando confirma o Pix).
   // cupom_*, dono_* e promo_salvar também moram em acesso.js (antes caíam em "Pedido inválido").
   if (typeof acao === 'string' && (/^(acesso|cupom|dono)_/.test(acao) || acao === 'promo_salvar')) return acoesAcesso(body, uid, db, ctx, eu);
@@ -841,7 +843,7 @@ exports.handler = async (event) => {
   } catch (e) {
     const payload = body && typeof body === 'object' && body.video ? { ...body, video: '[video]' } : body;
     console.error('body-coach-chat 503', {
-      acao: body && body.acao,
+      acao: body && (body.acao || body.action),
       erro: (e && e.message) || e,
       stack: e && e.stack,
       payload,
