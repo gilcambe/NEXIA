@@ -56,6 +56,7 @@
         ['metas', '🏁', 'Metas do mês', 'Quanto guardar'],
         ['mercado', '📰', 'Mercado', 'Cotações do dia'],
         ['robos', '🤖', 'Robôs', 'Avisos automáticos de investimentos'],
+        ['leiloes', '🔨', 'Leilões', 'Carros e imóveis: custo total, nota e teto de lance'],
       ])}
       <p class="sub kh-larga" style="text-align:center">${H.esc(r.aviso)}</p>
     </div>`;
