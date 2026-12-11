@@ -49,7 +49,7 @@ if (typeof window !== 'undefined') (function () {
     itens.forEach((i) => { const b = i.banco || 'Não informado'; bancos[b] = (bancos[b] || 0) + i.valor; });
     const tipos = Object.entries(por_tipo).sort((a, b) => b[1] - a[1]);
     el.innerHTML = `
-      <div class="card"><div class="fraco">Patrimônio total</div><div class="grande" id="total-vivo">${brl(total)}</div><div class="fraco" id="selo-vivo">Buscando cotações ao vivo…</div><button class="btn sec" id="atualizar-vivo" style="margin-top:6px">🔄 Atualizar agora</button><div id="assessor-vivo" style="margin-top:10px"></div>
+      <div class="card"><div class="fraco">Patrimônio total</div><div class="grande" id="total-vivo">${brl(total)}</div><div class="fraco" id="selo-vivo">Buscando cotações ao vivo…</div><div id="evolucao-vivo"></div><button class="btn sec" id="atualizar-vivo" style="margin-top:6px">🔄 Atualizar agora</button><div id="assessor-vivo" style="margin-top:10px"></div>
         ${tipos.map(([t, v]) => `<div style="margin-top:8px"><div class="item" style="padding:0;border:0"><span>${esc(TIPOS[t] || t)}</span><span>${brl(v)}</span></div>${barra(total ? (v / total) * 100 : 0)}</div>`).join('')}
       </div>
       <div class="linha" style="margin-bottom:12px"><button class="btn sec" id="add">✍️ Preencher</button><button class="btn" id="print">📷 Só mandar os prints</button></div>
@@ -117,6 +117,24 @@ if (typeof window !== 'undefined') (function () {
     const minutos = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 1 ? 'agora' : `há ${m} min`; };
     let timer = null; let aporte = 0;
     const pctTxt = (v) => (v == null ? '—' : (v > 0 ? '+' : '') + String(v).replace('.', ',') + '%');
+    // F05 (10/12/2026): selo por ativo (atualizado hoje / desatualizado há N dias) e gráfico do total por dia.
+    const seloDia = (v) => {
+      if (!v || !v.data_hora) return '';
+      const hojeBr = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+      const dBr = new Date(Date.parse(v.data_hora) - 3 * 3600000).toISOString().slice(0, 10);
+      const n = Math.round((Date.parse(hojeBr) - Date.parse(dBr)) / 86400000);
+      if (n <= 0 && !v.desatualizada) return '<b style="color:#58d68d">✓ atualizado hoje</b>';
+      return '<b style="color:#f5b041">desatualizado' + (n > 0 ? ' há ' + n + ' dia(s)' : '') + '</b>';
+    };
+    const graficoEvolucao = (pts) => {
+      if (pts.length < 2) return pts.length ? '<div class="fraco" style="margin-top:6px">📈 Evolução: o gráfico aparece a partir do 2º dia com cotação.</div>' : '';
+      const W = 300, H = 70, vs = pts.map((p) => p.total), mn = Math.min(...vs), mx = Math.max(...vs), dv = mx - mn || 1;
+      const xy = pts.map((p, i) => [Math.round((i / (pts.length - 1)) * W), Math.round(H - 4 - ((p.total - mn) / dv) * (H - 8))]);
+      const dif = vs[vs.length - 1] - vs[0]; const cor = dif >= 0 ? '#58d68d' : '#ec7063';
+      const dm = (d) => d.slice(8, 10) + '/' + d.slice(5, 7);
+      return '<div style="margin-top:8px"><div class="fraco">📈 Evolução do total · ' + dm(pts[0].data) + ' a ' + dm(pts[pts.length - 1].data) + ' · <span style="color:' + cor + '">' + (dif >= 0 ? '+' : '−') + brl(Math.abs(dif)) + '</span></div>'
+        + '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img" aria-label="Evolução do total da carteira"><polyline fill="none" stroke="' + cor + '" stroke-width="2" points="' + xy.map((p) => p.join(',')).join(' ') + '"/></svg></div>';
+    };
     const rodar = async () => {
       if (!document.contains(el.querySelector('#selo-vivo'))) { clearInterval(timer); return; }
       el.querySelector('#selo-vivo').textContent = 'Atualizando cotações…';
@@ -126,13 +144,14 @@ if (typeof window !== 'undefined') (function () {
       const dif = r.variacao ? ` (${r.variacao > 0 ? '+' : ''}${brl(r.variacao)} desde o print)` : '';
       const velhas = r.itens.filter((i) => i.vivo && i.vivo.desatualizada).length;
       el.querySelector('#selo-vivo').innerHTML = `🟢 Ao vivo · atualizado ${esc(minutos(r.atualizado_em))}${esc(dif)}${r.em_pregao ? '' : ' · bolsa fechada (último preço)'}${velhas ? ` · <b style="color:#f5b041">${velhas} cotação(ões) desatualizada(s)</b>` : ''}${r.indices && r.indices.cdi_dia_pct ? ` · CDI ${esc(String(r.indices.cdi_dia_pct).replace('.', ','))}% ao dia` : ''}`;
+      const ev = el.querySelector('#evolucao-vivo'); if (ev) ev.innerHTML = graficoEvolucao(r.evolucao || []);
       for (const i of r.itens) {
         const linha = el.querySelector(`.item[data-id="${i.id}"]`); const info = el.querySelector(`[data-vivo="${i.id}"]`);
         if (!linha || !i.vivo) continue;
         linha.querySelector('.v').textContent = brl(i.vivo.valor);
         if (info) info.innerHTML = i.vivo.estimado
           ? `≈ pelo CDI, ${i.vivo.dias_uteis} dia(s) útil(eis) desde o print`
-          : `${brl(i.vivo.preco)}${i.vivo.variacao_dia_pct != null ? ` (${esc(pct(i.vivo.variacao_dia_pct))} hoje)` : ''}${i.vivo.ganho != null ? ` · <span style="color:${i.vivo.ganho >= 0 ? '#58d68d' : '#ec7063'}">${i.vivo.ganho >= 0 ? '↑' : '↓'} ${brl(Math.abs(i.vivo.ganho))}</span>` : ''} · ${esc(i.vivo.fonte || '')} ${esc(minutos(i.vivo.data_hora))}${i.vivo.desatualizada ? ' <b style="color:#f5b041">desatualizada</b>' : ''}`;
+          : `${brl(i.vivo.preco)}${i.vivo.variacao_dia_pct != null ? ` (${esc(pct(i.vivo.variacao_dia_pct))} hoje)` : ''}${i.vivo.ganho != null ? ` · <span style="color:${i.vivo.ganho >= 0 ? '#58d68d' : '#ec7063'}">${i.vivo.ganho >= 0 ? '↑' : '↓'} ${brl(Math.abs(i.vivo.ganho))}</span>` : ''} · ${esc(i.vivo.fonte || '')} ${esc(minutos(i.vivo.data_hora))} ${seloDia(i.vivo)}`;
       }
       const a = r.assessor || {};
       const box = el.querySelector('#assessor-vivo');
