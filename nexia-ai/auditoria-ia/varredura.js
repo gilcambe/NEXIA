@@ -127,5 +127,5 @@ function varrerProjeto(raiz, opcoes = {}) {
 
 module.exports = {
   varrerProjeto,
-  lerTexto
+  lerTexto,
 };
