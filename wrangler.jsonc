@@ -36,6 +36,10 @@
   },
   // ADR-FREE-02: tarefas longas (agentes, onboarding, retomada) rodam no GitHub Actions.
   "vars": {
+    // Login do Google pelo próprio domínio (#1013): só no Body Coach, que já tem o endereço
+    // https://bodycoach.kernex.com.br/__/auth/handler cadastrado no Google e o domínio autorizado no Firebase.
+    // Para desfazer: apagar esta linha. Para ligar outro domínio, cadastre-o antes e acrescente com vírgula.
+    "KERNEX_AUTH_PROPRIO": "bodycoach.kernex.com.br",
     "NEXIA_JOBS": "github",
     "NEXIA_JOBS_REPO": "gilcambe/nexia",
     "NEXIA_JOBS_REF": "develop"
