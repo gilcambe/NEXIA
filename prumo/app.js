@@ -111,8 +111,8 @@
 
   function renderPainel(transacoes, filtros, container) {
     const exec = obterPainelExec();
-    const el = container || (typeof document !== 'undefined' ? document.createElement('div') : null);
-    if (!exec || !el) return el;
+    const el = container || (typeof document !== 'undefined' ? document.createElement('div') : { innerHTML: '', toString() { return this.innerHTML; } });
+    if (!exec) return el;
     const f = Object.assign({}, exec.getFiltrosPadrao(), filtros || {});
     const txs = Array.isArray(transacoes) ? transacoes : [];
     const filtradas = exec.filtrarTransacoes(txs, f);
@@ -125,16 +125,26 @@
     const iconeStatus = (s) => (s === 'vermelho' ? '🔴' : s === 'amarelo' ? '🟡' : '🟢');
 
     const patrimonio = txs.reduce((acc, t) => acc + (t && t.tipo === 'entrada' ? Number(t.valor) || 0 : -(Number(t && t.valor) || 0)), 0);
-    const faturaCartoes = filtradas.filter((t) => t && t.tipo === 'saida' && t.cartao).reduce((acc, t) => acc + (Number(t.valor) || 0), 0);
+    const faturaCartoes = filtradas.filter((t) => t && t.tipo === 'saida' && (t.cartao || t.conta)).reduce((acc, t) => acc + (Number(t.valor) || 0), 0);
 
     const evolucao = exec.calcularEvolucao12Meses(txs, f.ano, f.mes);
     const ranking = exec.calcularRankingCategorias(filtradas, 10);
     const comp = exec.calcularComparativo(txs, f.ano, f.mes);
     const medias = typeof exec.calcularMedia3Meses === 'function' ? exec.calcularMedia3Meses(txs, f.ano, f.mes) : {};
+
+    const cartoesGasto = {};
+    for (const t of filtradas) {
+      if (t && t.tipo === 'saida' && (t.cartao || t.conta)) {
+        const c = t.cartao || t.conta;
+        cartoesGasto[c] = (cartoesGasto[c] || 0) + (Number(t.valor) || 0);
+      }
+    }
+    const listaCartoes = Object.keys(cartoesGasto).map((cartao) => ({ cartao, gasto: cartoesGasto[cartao] }));
+
     const semafors = exec.calcularSemafors(
       totais,
       ranking.map((r) => ({ categoria: r.categoria, total: r.total, media: medias[r.categoria] != null ? medias[r.categoria] : r.total })),
-      []
+      listaCartoes
     );
     const insights = exec.gerarInsights(totais, evolucao, ranking, comp, semafors);
 
@@ -155,7 +165,27 @@
       return el;
     }
 
-    // Gráfico de evolução (12 meses): colunas entradas x saídas + linha do saldo (HTML/CSS + SVG puro)
+    // Semáforos e Alertas (Categorias e Cartões alertados)
+    const catAlertadas = (semafors.categorias || []).filter((c) => c.status === 'amarelo' || c.status === 'vermelho');
+    const cartAlertados = (semafors.cartoes || []).filter((c) => c.status === 'amarelo' || c.status === 'vermelho');
+    if (catAlertadas.length || cartAlertados.length) {
+      html += '<div class="painel-card" style="margin-bottom:16px">'
+        + '<h4 style="margin:0 0 8px">Semáforos e Alertas</h4>'
+        + '<div style="display:flex;flex-direction:column;gap:6px">';
+      for (const c of catAlertadas) {
+        const bg = c.status === 'vermelho' ? '#fee2e2' : '#fef3c7';
+        const txt = c.status === 'vermelho' ? '#991b1b' : '#92400e';
+        html += `<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 10px;border-radius:6px;background:${bg};color:${txt}"><span>${iconeStatus(c.status)}</span><span><strong>${c.categoria}</strong>: ${c.status === 'vermelho' ? 'Gasto crítico (>30% acima da média)' : 'Atenção (>10% acima da média)'}</span></div>`;
+      }
+      for (const c of cartAlertados) {
+        const bg = c.status === 'vermelho' ? '#fee2e2' : '#fef3c7';
+        const txt = c.status === 'vermelho' ? '#991b1b' : '#92400e';
+        html += `<div style="display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 10px;border-radius:6px;background:${bg};color:${txt}"><span>${iconeStatus(c.status)}</span><span><strong>Cartão ${c.cartao}</strong>: ${c.status === 'vermelho' ? 'Limite ultrapassado' : 'Atenção (>80% do limite)'}</span></div>`;
+      }
+      html += '</div></div>';
+    }
+
+    // Gráfico e Tabela de evolução (12 meses): colunas Mês, Entradas, Saídas, Saldo
     const nMeses = evolucao.length || 1;
     const maxVal = Math.max(1, ...evolucao.map((e) => Math.max(Number(e.entradas) || 0, Number(e.saidas) || 0)));
     const saldos = evolucao.map((e) => Number(e.saldo) || 0);
@@ -178,6 +208,9 @@
       + '<div class="painel-barras">' + colunas + '</div>'
       + `<svg class="painel-linha" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pontosLinha}" fill="none" stroke="#3b82f6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`
       + '</div><div class="painel-meses">' + rotulos + '</div></div>'
+      + '<div class="painel-tabela-wrap" style="margin-top:12px"><table class="painel-tabela"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Saldo</th></tr></thead><tbody>'
+      + evolucao.map((e) => `<tr><td>${e.mesNome}</td><td style="color:#10b981">${fmtMoeda(e.entradas)}</td><td style="color:#ef4444">${fmtMoeda(e.saidas)}</td><td style="font-weight:600">${fmtMoeda(e.saldo)}</td></tr>`).join('')
+      + '</tbody></table></div>'
       + '</div>';
 
     // Ranking Top 10 Categorias
@@ -227,17 +260,17 @@
     if (!anos.includes(String(filtros.ano))) anos.unshift(String(filtros.ano));
 
     const cats = [...new Set(transacoes.map((t) => t && t.categoria).filter(Boolean))].sort();
-    const carts = [...new Set(transacoes.map((t) => t && t.cartao).filter(Boolean))].sort();
+    const carts = [...new Set(transacoes.map((t) => t && (t.cartao || t.conta)).filter(Boolean))].sort();
     const MESES_LABEL = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
     alvo.innerHTML = '<style>'
-      + '.painel-wrap{max-width:100%;box-sizing:border-box}'
+      + '.painel-wrap{max-width:100%;box-sizing:border-box;overflow-x:hidden}'
       + '.painel-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}'
-      + '.painel-filtros select{flex:1 1 120px;padding:8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font-size:14px}'
+      + '.painel-filtros select{flex:1 1 120px;min-width:0;padding:8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font-size:14px;box-sizing:border-box}'
       + '.painel-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}'
       + '.painel-card{padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;box-sizing:border-box}'
       + '.painel-tabela-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}'
-      + '.painel-tabela{width:100%;border-collapse:collapse;font-size:13px;min-width:320px}'
+      + '.painel-tabela{width:100%;border-collapse:collapse;font-size:13px;min-width:280px}'
       + '.painel-tabela th,.painel-tabela td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e8f0}'
       + '.painel-insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:16px}'
       + '.painel-grafico{margin-top:4px}'
@@ -256,14 +289,14 @@
       + '.painel-dot.entrada{background:#10b981}'
       + '.painel-dot.saida{background:#ef4444}'
       + '.painel-dot.linha{background:#3b82f6}'
-      + '@media(max-width:600px){.painel-cards{grid-template-columns:1fr}.painel-insights-grid{grid-template-columns:1fr}}'
+      + '@media(max-width:600px){.painel-cards{grid-template-columns:1fr}.painel-insights-grid{grid-template-columns:1fr}.painel-tabela{font-size:12px}.painel-filtros select{flex:1 1 100%}}'
       + '</style>'
       + '<div class="painel-wrap">'
       + '<div class="painel-filtros">'
-      + `<select id="pn-filtro-ano">${anos.map((a) => `<option value="${a}" ${Number(a) === filtros.ano ? 'selected' : ''}>${a}</option>`).join('')}</select>`
-      + `<select id="pn-filtro-mes">${MESES_LABEL.map((m, i) => `<option value="${i + 1}" ${i + 1 === filtros.mes ? 'selected' : ''}>${m}</option>`).join('')}</select>`
-      + `<select id="pn-filtro-cat"><option value="">Todas as categorias</option>${cats.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>`
-      + `<select id="pn-filtro-cartao"><option value="">Todos os cartões</option>${carts.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>`
+      + `<select id="pn-filtro-ano" aria-label="Ano">${anos.map((a) => `<option value="${a}" ${Number(a) === filtros.ano ? 'selected' : ''}>${a}</option>`).join('')}</select>`
+      + `<select id="pn-filtro-mes" aria-label="Mês">${MESES_LABEL.map((m, i) => `<option value="${i + 1}" ${i + 1 === filtros.mes ? 'selected' : ''}>${m}</option>`).join('')}</select>`
+      + `<select id="pn-filtro-cat" aria-label="Categoria"><option value="">Todas as categorias</option>${cats.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>`
+      + `<select id="pn-filtro-cartao" aria-label="Cartão ou Conta"><option value="">Todos os cartões/contas</option>${carts.map((c) => `<option value="${c}">${c}</option>`).join('')}</select>`
       + '</div>'
       + '<div id="pn-conteudo"></div>'
       + '</div>';
