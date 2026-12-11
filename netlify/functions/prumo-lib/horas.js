@@ -139,7 +139,7 @@ const br = (n) => (Math.round(Number(n || 0) * 100) / 100).toFixed(2).replace('.
 
 const ACOES = ['horas_config', 'horas_config_salvar', 'horas_cliente_salvar', 'horas_cliente_listar', 'horas_cliente_apagar',
   'horas_timer_iniciar', 'horas_timer_parar', 'horas_timer_ativo', 'horas_sessao_salvar', 'horas_sessao_apagar',
-  'horas_sessao_faturar', 'horas_sessao_pago', 'horas_resumo', 'horas_exportar'];
+  'horas_sessao_faturar', 'horas_sessao_pago', 'horas_resumo', 'horas_exportar', 'horas_relatorio', 'horas_nfse_salvar'];
 
 async function agirHoras(acao, body, c) {
   if (!ACOES.includes(acao)) return null;
@@ -262,6 +262,46 @@ async function agirHoras(acao, body, c) {
     return [200, { ok: true }];
   }
 
+  // F07 (10/12/2026): fechar o ciclo horas → nota → recebimento. Dados da última nota guardados por cliente
+  // (tomador, CNPJ, descrição, código do serviço); o app só monta o rascunho — quem emite é a pessoa, no site da prefeitura.
+  if (acao === 'horas_nfse_salvar') {
+    const id = texto(body.cliente_id, 60);
+    if (!id) return [400, { error: 'Diga qual cliente.' }];
+    const snap = await base.collection('horas_clientes').doc(id).get();
+    if (!snap || !snap.exists) return [404, { error: 'Cliente não encontrado.' }];
+    const nfse = { tomador: texto(body.tomador, 120) || null, documento: texto(body.documento, 20) || null, descricao: texto(body.descricao, 600) || null,
+      codigo_servico: texto(body.codigo_servico, 20) || null, municipio: texto(body.municipio, 60) || null, referencia: texto(body.referencia, 60) || null };
+    await base.collection('horas_clientes').doc(id).set({ ...snap.data(), nfse, atualizado_em: agoraIso });
+    return [200, { ok: true, nfse }];
+  }
+  if (acao === 'horas_relatorio') {
+    const mes = texto(body.mes, 7) || hoje.slice(0, 7);
+    const id = texto(body.cliente_id, 60);
+    if (!MES.test(mes)) return [400, { error: 'O mês precisa estar no formato AAAA-MM.' }];
+    if (!id) return [400, { error: 'Diga qual cliente.' }];
+    const [clientes, sessoes] = await Promise.all([lerClientes(), lerSessoes()]);
+    const cl = clientes.find((x) => x.id === id);
+    if (!cl) return [404, { error: 'Cliente não encontrado.' }];
+    const doMes = sessoes.filter((x) => x.cliente_id === id && String(x.data).startsWith(mes) && x.status !== 'em_andamento').sort((a, b) => String(a.data).localeCompare(String(b.data)));
+    const porDia = new Map();
+    for (const x of doMes) { const d = porDia.get(x.data) || { data: x.data, minutos: 0, bruto_cent: 0, descricoes: [] }; d.minutos += Number(x.minutos) || 0; d.bruto_cent += cent(x.valor_bruto); if (x.descricao) d.descricoes.push(x.descricao); porDia.set(x.data, d); }
+    const dias = [...porDia.values()].map((d) => ({ data: d.data, horas: fmtMin(d.minutos), minutos: d.minutos, bruto: reais(d.bruto_cent), descricao: [...new Set(d.descricoes)].join('; ') }));
+    const minutos = dias.reduce((t, d) => t + d.minutos, 0);
+    const totalCent = doMes.reduce((t, x) => t + cent(x.valor_bruto), 0);
+    const valoresHora = [...new Set(doMes.map((x) => Number(x.valor_hora) || 0))].filter((v) => v > 0);
+    const dm = (d) => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+    const brl = (v) => 'R$ ' + br(v);
+    const periodo = dias.length ? dm(dias[0].data) + ' a ' + dm(dias[dias.length - 1].data) : '—';
+    const vh = valoresHora.length === 1 ? brl(valoresHora[0]) + '/h' : valoresHora.length ? valoresHora.map((v) => brl(v)).join(', ') + ' por hora (varia por sessão)' : '—';
+    const texto_relatorio = [`Relatório de horas — ${cl.nome} — ${mes.slice(5)}/${mes.slice(0, 4)}`, `Período: ${periodo}`, '',
+      ...dias.map((d) => `${dm(d.data)}  ${d.horas}  ${brl(d.bruto)}${d.descricao ? '  — ' + d.descricao : ''}`), '',
+      `Total: ${fmtMin(minutos)} · valor/hora ${vh} · ${brl(reais(totalCent))}`].join('\n');
+    const n = cl.nfse || {};
+    const rascunho_nfse = { tomador: n.tomador || cl.nome, documento: n.documento || null, codigo_servico: n.codigo_servico || null, municipio: n.municipio || null,
+      valor: reais(totalCent), descricao: (n.descricao ? n.descricao + ' — ' : 'Serviços de consultoria — ') + `período ${periodo}: ${fmtMin(minutos)} × ${vh}${n.referencia ? ' — ' + n.referencia : ''}`,
+      aviso: 'Rascunho para conferir. O app não emite a nota: copie os dados no site da prefeitura.' };
+    return [200, { cliente: cl.nome, mes, periodo, dias, horas: fmtMin(minutos), minutos, total: reais(totalCent), valores_hora: valoresHora, texto: texto_relatorio, rascunho_nfse, nfse_salva: cl.nfse || null }];
+  }
   if (acao === 'horas_resumo' || acao === 'horas_exportar') {
     const mes = texto(body.mes, 7) || hoje.slice(0, 7);
     if (!MES.test(mes)) return [400, { error: 'O mês precisa estar no formato AAAA-MM.' }];
