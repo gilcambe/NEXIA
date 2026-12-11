@@ -35,13 +35,10 @@ export function Folha({ titulo, fechar, acao, children }: { titulo: string; fech
   fecharRef.current = fechar;
   const fechouPorVoltar = useRef(false);
   useEffect(() => {
-    // Adiciona ao histórico apenas se não estivermos voltando de um popstate
-    if (!fechouPorVoltar.current) {
-      history.pushState({ folha: titulo }, "");
-    }
+    // Adiciona ao histórico
+    history.pushState({ folha: titulo }, "");
 
-    const voltar = (event: PopStateEvent) => {
-      // Se fechou via botão ou gesto, chama o fechar do componente
+    const voltar = () => {
       fechouPorVoltar.current = true;
       fecharRef.current();
     };
@@ -53,8 +50,7 @@ export function Folha({ titulo, fechar, acao, children }: { titulo: string; fech
     return () => {
       window.removeEventListener("popstate", voltar);
       document.body.style.overflow = rolagem;
-      // Se saímos da folha, garante que o estado de navegação seja limpo
-      if (fechouPorVoltar.current) {
+      if (!fechouPorVoltar.current) {
         history.back();
       }
     };
