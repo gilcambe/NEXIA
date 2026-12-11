@@ -47,6 +47,28 @@ async function leva3(body, uid, db, eu) {
   const souCoach = eu && eu.papel === 'coach';
   const exigeCoach = () => (souCoach ? null : [403, { error: 'Só o coach.' }]);
 
+  // ── Perfil do personal para o aluno: foto, nome, bio, cidade, especialidades, quantos alunos e a loja ──
+  // Só o que o próprio personal preencheu para mostrar (nada de e-mail, Pix ou dados dos outros alunos).
+  if (acao === 'meu_personal') {
+    if (!eu || eu.papel !== 'aluno' || !eu.coachUid) return [200, { personal: null }];
+    const c = (await dir.doc(eu.coachUid).get()).data?.() || {};
+    if (c.papel !== 'coach') return [200, { personal: null }];
+    const alunos = (await dir.where('coachUid', '==', eu.coachUid).limit(500).get().catch(() => ({ docs: [] }))).docs.length;
+    const progs = (await db.collection('bc_programas').where('coachUid', '==', eu.coachUid).limit(30).get().catch(() => ({ docs: [] }))).docs.filter((d) => d.data().ativo).length;
+    const m = c.marca && typeof c.marca === 'object' ? c.marca : null;
+    return [200, { personal: {
+      nome: (m && m.nome) || c.nome || 'Seu personal',
+      foto: typeof c.foto === 'string' ? c.foto : '',
+      logo: (m && typeof m.logo === 'string' && m.logo) || '',
+      bio: limpa(c.bio, 300),
+      cidade: limpa(c.cidade, 60),
+      especialidades: Array.isArray(c.especialidades) ? c.especialidades.map((e) => limpa(e, 30)).filter(Boolean).slice(0, 6) : [],
+      atendeOnline: !!c.atendeOnline,
+      whats: String(c.whats || '').replace(/\D/g, '').slice(0, 15),
+      alunos, programas: progs, codigo: limpa(c.codigo, 10),
+    } }];
+  }
+
   // ── B42: produtos recomendados ──
   if (acao === 'produtos_salvar') {
     const x = exigeCoach(); if (x) return x;
