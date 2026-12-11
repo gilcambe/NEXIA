@@ -291,6 +291,10 @@
   window.MB.telas.painel = telaPainel;
   window.MB.renderPainel = renderPainel;
 
+  // Importar painel-exec (se existir) para usar no Painel
+  if (typeof window.MB.painelExec === 'undefined') {
+  try { window.MB.painelExec = require('./painel-exec.js'); } catch(e) { /* painel-exec não disponível */ } }
+
   // Dono 19/11 ("simplifique"): o botão único "Mandar documento" do Início deixa o arquivo aqui e abre a aba certa;
   // a aba pega o arquivo uma vez só (pegarPendente) e já começa a ler. Expira em 2 minutos.
   let pendente = null;
@@ -538,6 +542,10 @@
       }
     });
   }
+
+  // Importar painel-exec (se existir) para usar no Painel
+  if (typeof window.MB.painelExec === 'undefined') {
+  try { window.MB.painelExec = require('./painel-exec.js'); } catch(e) { /* painel-exec não disponível */ } }
 
   // Redesign fase 3: depois de gravar qualquer coisa que mexe nos números, um aviso mostra o que mudou
   // ("Pode gastar hoje: R$ X → R$ Y"). O "antes" é o último painel lido; as telas pegam um logo ao abrir.
