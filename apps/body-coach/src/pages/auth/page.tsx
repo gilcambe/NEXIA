@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/components/feature/AuthContext';
 import { sendPasswordResetEmail } from 'firebase/auth';
@@ -11,7 +11,7 @@ type Mode = 'login' | 'signup';
 
 export default function Auth() {
   const navigate = useNavigate();
-  const { signIn, signUp, signInGoogle } = useAuth();
+  const { signIn, signUp, signInGoogle, user, loading } = useAuth();
   const [interno] = useState(() => navegadorInterno());
   const location = useLocation();
   // Volta para onde a pessoa estava (ex.: a loja de um coach) depois de entrar.
@@ -32,8 +32,18 @@ export default function Auth() {
   const [info, setInfo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [google, setGoogle] = useState(false);
+  // Volta do login com Google por redirecionamento (quando a janelinha não abre): a página recarrega aqui já
+  // logada. Leva para dentro do app (o início manda quem é novo para o cadastro inicial). Não interfere quando a
+  // pessoa está entrando ou criando conta por aqui (cada botão já leva ao lugar certo).
+  const agindo = useRef(false);
+  const pedeCriar = ehPersonal || params.get('modo') === 'criar';
+  useEffect(() => {
+    if (pedeCriar) return; // abriu "criar conta" de propósito (ex.: "Sou personal"): fica aqui
+    if (!loading && user && !agindo.current) navigate(destino ?? '/', { replace: true });
+  }, [loading, user, destino, navigate, pedeCriar]);
 
   const handleGoogle = async () => {
+    agindo.current = true;
     setError(null);
     setInfo(null);
     setGoogle(true);
@@ -87,6 +97,7 @@ export default function Auth() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    agindo.current = true;
     setError(null);
     setInfo(null);
 
