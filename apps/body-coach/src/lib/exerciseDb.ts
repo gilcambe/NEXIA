@@ -184,20 +184,14 @@ export const IDS_COM_DEMO = new Set(['abdominal-na-maquina','abdominal-na-polia'
 // Exercícios de casa sem foto própria usam a foto do movimento mais parecido (mesmo padrão
 // de movimento, outro aparelho ou variação). É a demonstração mais próxima que o banco tem;
 // o movimento exato só aparece quando o coach grava a execução dele (VideoDoCoach).
-// Sem demonstração própria nem parecida: só "superman" (extensão lombar no solo) —
-// não há nenhum quadro de extensão de tronco no banco; precisa de foto nova ou vídeo do coach.
-const DEMO_PARECIDA: Record<string, string> = {
-  'supino-no-chao-com-halteres': 'supino-reto-com-halteres', 'flexao-inclinada-maos-no-sofa-ou-banco': 'flexao-de-bracos', 'flexao-diamante': 'flexao-de-bracos',
-  'remada-curvada-com-halteres': 'remada-unilateral-com-halter', 'agachamento-livre-sem-peso': 'agachamento-goblet', 'agachamento-bulgaro': 'afundo-com-halteres',
-  'subida-no-banco-com-halteres': 'afundo-com-halteres', 'stiff-unilateral-com-halter': 'stiff-com-halteres', 'elevacao-pelvica-com-halter': 'elevacao-pelvica-no-solo',
-  'elevacao-pelvica-unilateral': 'elevacao-pelvica-no-solo', 'ponte-de-posterior-no-solo': 'elevacao-pelvica-no-solo', 'panturrilha-em-pe-no-degrau': 'panturrilha-em-pe-na-maquina',
-  'rosca-concentrada': 'rosca-alternada-com-halteres', 'rosca-com-elastico': 'rosca-alternada-com-halteres',
-  'crucifixo-com-halteres': 'crucifixo-na-maquina', 'remada-invertida-na-mesa': 'remada-curvada-com-barra', 'flexao-pike': 'flexao-de-bracos',
-  'elevacao-frontal-com-halter': 'elevacao-lateral', 'crucifixo-inverso-com-halteres': 'crucifixo-inverso-na-maquina',
-  'triceps-coice-com-halter': 'triceps-frances-com-halter', 'abducao-de-quadril-deitada': 'abducao-de-quadril-na-maquina',
-  'coice-em-quatro-apoios': 'coice-na-polia', 'prancha-lateral': 'prancha', 'abdominal-curto-no-solo': 'abdominal-na-maquina',
+// B01 (10/12/2026): o "superman" ganhou demo própria (free-exercise-db, abaixo).
+const DEMO_PARECIDA: Record<string, string> = { 'flexao-diamante': 'flexao-de-bracos', 'stiff-unilateral-com-halter': 'stiff-com-halteres', 'elevacao-pelvica-com-halter': 'elevacao-pelvica-no-solo', 'panturrilha-em-pe-no-degrau': 'panturrilha-em-pe-na-maquina', 'rosca-com-elastico': 'rosca-alternada-com-halteres', 'flexao-pike': 'flexao-de-bracos', 'abducao-de-quadril-deitada': 'abducao-de-quadril-na-maquina',
 };
+// B01 (compilado de 10/12/2026): fotos de início e fim do banco aberto free-exercise-db (github.com/yuhonas/free-exercise-db,
+// domínio público / Unlicense), em JPG. Os que não existem lá continuam com a demo parecida acima.
+export const IDS_DEMO_JPG = new Set(['supino-no-chao-com-halteres', 'crucifixo-com-halteres', 'flexao-inclinada-maos-no-sofa-ou-banco', 'remada-curvada-com-halteres', 'remada-invertida-na-mesa', 'superman', 'elevacao-frontal-com-halter', 'crucifixo-inverso-com-halteres', 'rosca-concentrada', 'triceps-coice-com-halter', 'agachamento-livre-sem-peso', 'agachamento-bulgaro', 'subida-no-banco-com-halteres', 'elevacao-pelvica-unilateral', 'coice-em-quatro-apoios', 'prancha-lateral', 'abdominal-curto-no-solo', 'ponte-de-posterior-no-solo']);
 export const demoDoExercicio = (idPedido: string): [string, string] | null => {
+  if (IDS_DEMO_JPG.has(idPedido)) { const bj = `${import.meta.env.BASE_URL}exercicios/${idPedido}`; return [`${bj}-0.jpg`, `${bj}-1.jpg`]; }
   const id = IDS_COM_DEMO.has(idPedido) ? idPedido : DEMO_PARECIDA[idPedido] ?? idPedido;
   if (!IDS_COM_DEMO.has(id)) return null;
   const b = `${import.meta.env.BASE_URL}exercicios/${id}`;
