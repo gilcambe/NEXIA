@@ -18,11 +18,12 @@ export default function PainelAdmin() {
       const [r, c] = await Promise.all([chatApi<Resumo>({ acao: 'dono_resumo' }), chatApi<{ cupons: Cupom[] }>({ acao: 'cupom_lista' })]);
       setResumo(r); setCupons(c.cupons);
     } catch (e) {
-      // Não sobrescreve msg de sucesso caso já haja uma mensagem ou deixa o erro visível
       console.error(e);
     }
   };
+
   useEffect(() => { void carregar(); }, []);
+
   const fazer = async (corpo: Record<string, unknown>, ok: string) => {
     setMsg('');
     try {
@@ -31,17 +32,20 @@ export default function PainelAdmin() {
       try {
         await carregar();
       } catch (reloadErr) {
-        console.error(reloadErr);
-        // Mantém a mensagem de sucesso mesmo se o recarregamento falhar
+        console.error('Erro ao recarregar dados do painel:', reloadErr);
       }
+      return { ok: true, msg: ok };
     } catch (e) {
-      setMsg((e as Error).message);
+      const erroMsg = (e as Error).message;
+      setMsg(erroMsg);
+      return { ok: false, msg: erroMsg };
     }
   };
 
   const numero = (rotulo: string, valor: string | number) => (
     <Card><p className="text-xs text-foreground-500">{rotulo}</p><p className="font-heading text-xl font-bold text-foreground-950">{valor}</p></Card>
   );
+
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <h1 className="font-heading text-2xl font-bold text-foreground-950">Painel do dono</h1>
