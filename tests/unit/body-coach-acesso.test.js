@@ -95,13 +95,21 @@ test('coach: nunca bloqueia; sem pagar cobre 3 alunos; Parceiro não cobre; alun
   assert.equal(plano.plano, 'completo');
 });
 
-test('acesso: dono_presente libera plano e marca presente: true se existe, ou 404 se não existe', async () => {
+test('acesso: dono_presente libera plano se existe, ou guarda pendente se ainda não entrou', async () => {
   const db = fakeDb();
-  // Sem conta
-  const [st404] = await acoesAcesso({ acao: 'dono_presente', email: 'inexistente@x.com', dias: 30 }, 'adm', db, { master: true });
-  assert.equal(st404, 404);
+  // Sem conta ainda: em vez de 404, guarda pendente e aplica no primeiro login
+  const [stPendente, resPendente] = await acoesAcesso({ acao: 'dono_presente', email: 'inexistente@x.com', dias: 30 }, 'adm', db, { master: true });
+  assert.equal(stPendente, 200);
+  assert.equal(resPendente.ok, true);
+  assert.equal(resPendente.pendente, true);
 
-  // Com conta
+  // Quando o usuário finalmente entra pela primeira vez, recebe o presente guardado
+  const agora = Date.now();
+  const acNovo = await acessoDe(db, 'user_novo', { email: 'inexistente@x.com' }, agora);
+  assert.equal(acNovo.situacao, 'pago');
+  assert.ok(acNovo.pagoAte >= agora + 29 * DIA);
+
+  // Com conta já existente
   db.dados['bc_acesso'] = { user123: { email: 'contapresente@x.com', inicio: Date.now() } };
   const [st200, res] = await acoesAcesso({ acao: 'dono_presente', email: 'contapresente@x.com', dias: 45 }, 'adm', db, { master: true });
   assert.equal(st200, 200);
@@ -109,6 +117,24 @@ test('acesso: dono_presente libera plano e marca presente: true se existe, ou 40
   assert.equal(res.uid, 'user123');
   assert.equal(db.dados['bc_acesso']['user123'].presente, true);
   assert.ok(db.dados['bc_acesso']['user123'].pagoAte > Date.now());
+});
+
+test('acesso: isenção por e-mail para conta existente ou pendente para futuro login', async () => {
+  const db = fakeDb();
+  // Isenção para conta existente via e-mail
+  db.dados['bc_acesso'] = { userExistente: { email: 'aluno@x.com', inicio: Date.now() } };
+  const [st1] = await acoesAcesso({ acao: 'acesso_isento', email: 'aluno@x.com', isento: true }, 'adm', db, { master: true });
+  assert.equal(st1, 200);
+  assert.equal(db.dados['bc_acesso']['userExistente'].isento, true);
+
+  // Isenção pendente por e-mail para quem ainda não entrou
+  const [st2, r2] = await acoesAcesso({ acao: 'dono_isentar_email', email: 'futuro@x.com', isento: true }, 'adm', db, { master: true });
+  assert.equal(st2, 200);
+  assert.equal(r2.pendente, true);
+
+  // Quando entrar, já nasce isento
+  const acFuturo = await acessoDe(db, 'user_futuro', { email: 'futuro@x.com' }, Date.now());
+  assert.equal(acFuturo.situacao, 'isento');
 });
 
 test('painel do dono: resumo, uso diário, cupom e promoção', async () => {
