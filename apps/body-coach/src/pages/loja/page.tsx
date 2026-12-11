@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
 import { useAuth } from '@/components/feature/AuthContext';
-import { avisarCompra, comprar, minhasCompras, verLoja, type Compra, type ProgramaPublico } from '@/lib/coach/negocio';
+import { avisarCompra, comprar, minhasCompras, verLoja, TIPOS_VENDA, type Compra, type ProgramaPublico } from '@/lib/coach/negocio';
 import Topo from './Topo';
 import { codigoPix, reais, type TipoChave } from '@/lib/ferramentas/pix';
 
@@ -50,11 +50,16 @@ export default function LojaPage() {
             return (
               <li key={p.id} className="rounded-2xl border border-background-200 bg-white p-4 shadow-sm dark:bg-background-100" data-testid="loja-programa">
                 <h2 className="font-heading text-lg font-bold text-foreground-950">{p.titulo}</h2>
-                <p className="text-xs text-foreground-500">{p.semanas} semanas · {p.resumo}{p.temDieta ? ' · com dieta' : ''}</p>
+                <p className="text-xs text-foreground-500">{(p.tipo || 'programa') === 'programa' ? `${p.semanas} semanas · ${p.resumo}${p.temDieta ? ' · com dieta' : ''}` : p.tipo === 'desafio' ? `🏁 ${TIPOS_VENDA.desafio}: ${p.metaTreinos} treinos em ${p.dias} dias` : `🎬 ${TIPOS_VENDA[p.tipo || 'aula']}${p.tipo === 'aula' ? ' · sem assinatura' : ''}`}</p>
+                {p.tipo === 'desafio' && p.premio && <p className="mt-1 text-xs font-semibold text-accent-700">🏆 Prêmio de quem completar: {p.premio}</p>}
                 {p.descricao && <p className="mt-2 whitespace-pre-line text-sm text-foreground-700">{p.descricao}</p>}
                 <div className="mt-3 flex items-center justify-between gap-3">
                   <p className="font-heading text-2xl font-bold text-foreground-950">{reais(p.preco)}</p>
-                  {minha?.status === 'pago'
+                  {minha?.status === 'pago' && minha.video
+                    ? <a href={minha.video} target="_blank" rel="noopener noreferrer" data-testid="assistir" className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white">▶ Assistir</a>
+                    : minha?.status === 'pago' && minha.desafio
+                    ? <span data-testid="desafio-progresso" className="rounded-xl bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-800">{minha.desafio.feitos >= minha.desafio.meta ? '🏆 Completou!' : `${minha.desafio.feitos}/${minha.desafio.meta} treinos`}</span>
+                    : minha?.status === 'pago'
                     ? <Link to="/workout" className="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-semibold text-white">Já é seu: treinar</Link>
                     : <button type="button" disabled={!!ocupado || !loja.coach.recebePix} onClick={() => void iniciar(p)} className="rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{ocupado === p.id ? 'Abrindo...' : minha ? 'Ver o Pix de novo' : 'Comprar com Pix'}</button>}
                 </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import ProdutosFimTreino from './components/ProdutosFimTreino';
 import { marcarDiaTreino } from '@/lib/semanaTreinos';
 import { guardarMomento, listarMomentos } from '@/lib/momentos';
 import { Link, useNavigate } from 'react-router-dom';
@@ -1150,6 +1151,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             )}
             {cartao && <div className="mx-auto mt-3 max-w-xs"><CompartilharCartao dados={cartao} rotulo="Cartão com os números" /></div>}
             {cartao && <PostarNoFeed cartao={cartao} />}
+            <ProdutosFimTreino />
             <button
               onClick={() => navigate('/')}
               className="mt-6 rounded-xl bg-primary-500 px-6 py-3 text-sm font-semibold text-background-50 transition hover:bg-primary-600"

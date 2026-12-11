@@ -110,6 +110,7 @@ export default function Financeiro() {
         </ul>
       </section>
       <Link to="/coach/programas" className="block rounded-xl border border-background-200 bg-background-50 px-3 py-2.5 text-sm font-semibold text-foreground-900"><i className="ri-store-2-line mr-1 text-primary-600"></i>Vender programas na sua loja <i className="ri-arrow-right-s-line float-right text-lg text-foreground-400"></i></Link>
+      <Link to="/coach/parcerias" data-testid="link-parcerias" className="block rounded-2xl border border-background-200 bg-background-50 p-3 text-sm font-semibold text-primary-700"><i className="ri-handshake-line mr-1"></i>Parcerias, empresas e fidelidade</Link>
     </div>
   );
 }

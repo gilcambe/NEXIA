@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { verFidelidadeAluno, type Fidelidade } from '@/lib/coach/leva3';
 import { Link } from 'react-router-dom';
 import qrcode from 'qrcode-generator';
 import Card from '@/components/base/Card';
@@ -34,6 +35,8 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
 // Lado do aluno: valor, QR e "copia e cola" do Pix do coach, e o botão "já paguei" que avisa na conversa.
 function Aluno({ r, recarregar }: { r: Extract<Resposta, { papel: 'aluno' }>; recarregar: () => void }) {
   const [ocupado, setOcupado] = useState(false);
+  const [fid, setFid] = useState<Fidelidade | null>(null);
+  useEffect(() => { verFidelidadeAluno().then((x) => setFid(x.fidelidade)).catch(() => undefined); }, []);
   if (!r.pix) {
     return <Card><p className="text-sm text-foreground-700">{r.coach ? `${r.coach} ainda não cadastrou a chave Pix no app.` : 'Entre na equipe do seu coach para ver a mensalidade.'}</p>{!r.coach && <Link to="/chat" className="mt-3 inline-block rounded-xl bg-primary-500 px-4 py-2.5 text-sm font-semibold text-background-50">Entrar com o código</Link>}</Card>;
   }
@@ -42,6 +45,7 @@ function Aluno({ r, recarregar }: { r: Extract<Resposta, { papel: 'aluno' }>; re
   const avisar = async () => { setOcupado(true); try { await chatApi({ acao: 'pagamento_avisar' }); recarregar(); } finally { setOcupado(false); } };
   return (
     <div className="space-y-3">
+      {fid && <Card><p className="text-sm text-foreground-800" data-testid="fidelidade-aluno">💎 {fid.ganhou ? `Você ganhou o bônus de fidelidade: ${fid.bonus}! Fale com o seu coach.` : `${fid.seguidos} mês(es) pagos seguidos. Faltam ${fid.faltam} para ganhar: ${fid.bonus}.`}</p></Card>}
       <Card>
         <p className="text-xs font-semibold uppercase tracking-wide text-foreground-400">{nomeMes(r.mes)}</p>
         <p className="font-heading text-3xl font-bold text-foreground-950">{valor ? reais(valor) : 'Valor combinado'}</p>

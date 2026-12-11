@@ -70,6 +70,7 @@ export default function Avisos() {
         <div className="border-t border-background-200">
           <Chave on={prefs.treino.ativo} onChange={(v) => mudar({ ...prefs, treino: { ...prefs.treino, ativo: v } })} rotulo="Hora do treino" detalhe="Só nos dias sem treino"
             extra={prefs.treino.ativo && <input type="time" step={300} value={prefs.treino.hora} onChange={(e) => e.target.value && mudar({ ...prefs, treino: { ...prefs.treino, hora: e.target.value } })} aria-label="Horário do lembrete do treino" className={`ml-auto w-[5.5rem] ${campo} px-1 text-xs`} />} />
+          {prefs.treino.ativo && <AgendaTreino treino={prefs.treino} mudar={(treino) => mudar({ ...prefs, treino })} />}
         </div>
         <div className="border-t border-background-200">
           <Chave on={prefs.agua.ativo} onChange={(v) => mudar({ ...prefs, agua: { ...prefs.agua, ativo: v } })} rotulo="Beber água" />
@@ -111,6 +112,21 @@ export default function Avisos() {
           <button type="button" disabled={ocupado} onClick={() => void fazer(async () => { await desativarAvisos(); setLigado(false); }, 'Avisos desligados neste celular.')} className="rounded-xl border border-red-200 px-3 py-2.5 text-sm font-semibold text-red-600 disabled:opacity-50">Desligar</button>
         </div>
       )}
+    </div>
+  );
+}
+
+// B37 (3ª leva): dias do treino, aviso antes e remarcar sozinho se faltar (o coach fica sabendo).
+const DIAS_SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+function AgendaTreino({ treino, mudar }: { treino: PrefsAvisos['treino']; mudar: (t: PrefsAvisos['treino']) => void }) {
+  const dias = treino.dias && treino.dias.length ? treino.dias : [0, 1, 2, 3, 4, 5, 6];
+  const alterna = (d: number) => { const n = dias.includes(d) ? dias.filter((x) => x !== d) : [...dias, d].sort(); if (n.length) mudar({ ...treino, dias: n }); };
+  return (
+    <div className="space-y-2 rounded-xl bg-background-100 p-3" data-testid="agenda-treino">
+      <p className="text-xs font-semibold text-foreground-600">Dias do treino</p>
+      <div className="flex gap-1">{DIAS_SEMANA.map((l, d) => <button key={d} type="button" aria-pressed={dias.includes(d)} onClick={() => alterna(d)} className={`h-8 w-8 rounded-full text-xs font-bold ${dias.includes(d) ? 'bg-primary-500 text-white' : 'bg-background-50 text-foreground-600'}`}>{l}</button>)}</div>
+      <label className="flex items-center justify-between gap-2 text-xs text-foreground-700">Avisar<select value={treino.antes || 0} onChange={(e) => mudar({ ...treino, antes: Number(e.target.value) })} className="rounded-lg border border-background-200 bg-background-50 px-2 py-1 text-xs"><option value={0}>na hora</option><option value={30}>30 min antes</option><option value={60}>1 hora antes</option></select></label>
+      <label className="flex items-center gap-2 text-xs text-foreground-700"><input type="checkbox" checked={!!treino.remarcar} onChange={(e) => mudar({ ...treino, remarcar: e.target.checked })} className="h-4 w-4 accent-primary-500" />Se eu faltar, remarcar para o dia seguinte e avisar meu coach</label>
     </div>
   );
 }
