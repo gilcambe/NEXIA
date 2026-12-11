@@ -160,6 +160,10 @@ test('telas: Parcerias no coach, produtos no fim do treino, agenda nos avisos e 
   assert.match(ler('pages/chat/Convite.tsx'), /bc_parceiro/);
   // outra conta no mesmo aparelho não herda o papel da anterior
   assert.match(ler('components/feature/AuthContext.tsx'), /bc_papel_uid/);
+  // navegador do Instagram/Facebook: aviso para abrir no navegador (o Google bloqueia o login lá dentro)
+  assert.match(ler('pages/auth/page.tsx'), /aviso-navegador-interno/);
+  assert.match(ler('lib/navegadorInterno.ts'), /Instagram/);
+  assert.match(ler('lib/navegadorInterno.ts'), /FBAN/);
   // aula e vídeo não mostram "semanas"
   assert.match(ler('pages/coach/Programas.tsx'), /p\.tipo === 'aula' \|\| p\.tipo === 'video' \? ''/);
 });
