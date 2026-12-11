@@ -176,7 +176,15 @@ async function agirExtrato(acao, body, c) {
   const linhas = ehOFX ? lerOFX(conteudo) : ehQIF ? lerQIF(conteudo) : ehCAMT ? lerCAMT(conteudo) : lerCSV(conteudo);
   if (!linhas.length) return [400, { error: 'Não achei lançamentos neste arquivo. Confira se é o extrato em OFX, CSV, QIF, CAMT ou XLSX.' }];
   const doc = require('./documentos');
-  const existentes = new Set((await c.listar(c.base.collection('lancamentos'))).map((x) => x.id));
+  const gravados = await c.listar(c.base.collection('lancamentos'));
+  const existentes = new Set(gravados.map((x) => x.id));
+  // F02 (10/12/2026): o mesmo movimento lido antes por outra fonte (print, e-mail) tem outra descrição e escapava
+  // do id exato. Mesmo valor, mesmo sentido e data a até 1 dia de algo já gravado vai para conferir, não entra sozinho.
+  const porValor = new Map();
+  for (const g of gravados) { if (g.tipo !== 'despesa' && g.tipo !== 'receita' && g.tipo !== 'pagamento_fatura') continue; const k = Math.round(Math.abs(Number(g.valor) || 0) * 100); if (!porValor.has(k)) porValor.set(k, []); porValor.get(k).push(g); }
+  const dia = (d) => Date.parse(String(d).slice(0, 10) + 'T00:00:00Z') / 86400000;
+  const saida = (t) => t === 'despesa' || t === 'pagamento_fatura';
+  const pareceGravado = (it) => (porValor.get(Math.round(it.valor * 100)) || []).find((g) => saida(g.tipo) === saida(it.tipo) && Math.abs(dia(g.data) - dia(it.data)) <= 1);
   const prontos = []; const conferir = []; let jaLancados = 0; const vistos = new Set();
   const regras = await doc.lerRegras(c.base); // categorias que a pessoa já corrigiu
   for (const l of linhas) {
@@ -187,6 +195,8 @@ async function agirExtrato(acao, body, c) {
     if (existentes.has(id)) { jaLancados++; continue; }
     if (vistos.has(id)) continue; // mesma linha repetida no arquivo
     vistos.add(id);
+    const parecido = pareceGravado(v.item);
+    if (parecido) { conferir.push({ ...v.item, motivo: 'parece já lançado: ' + String(parecido.descricao || parecido.estabelecimento || 'lançamento').slice(0, 50) + ' em ' + String(parecido.data).slice(8, 10) + '/' + String(parecido.data).slice(5, 7) }); continue; }
     doc.aplicarRegras([v.item], regras);
     prontos.push(v.item);
   }
