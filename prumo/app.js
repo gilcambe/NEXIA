@@ -104,11 +104,15 @@
     return lista;
   }
 
-    function obterPainelExec() {
+      function obterPainelExec() {
 
-    return (typeof window !== 'undefined' && window.MB && window.MB.painelExec)
-      || (typeof require === 'function' ? (() => { try { return require('./painel-exec.js'); } catch { return null; } })() : null);
-  }
+  return (typeof window !== 'undefined' && window.MB && window.MB.painelExec)
+  || (typeof require === 'function' ? (() => { try { return require('./painel-exec.js'); } catch { return null; } })() : null);
+}
+
+  // Importar painel-exec (se existir) para usar no Painel
+  if (typeof window.MB.painelExec === 'undefined') {
+  try { window.MB.painelExec = require('./painel-exec.js'); } catch(e) { /* painel-exec não disponível */ } }
 
   function renderPainel(transacoes, filtros, container) {
     const exec = obterPainelExec();
