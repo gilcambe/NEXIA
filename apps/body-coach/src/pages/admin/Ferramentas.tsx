@@ -17,10 +17,10 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
 
   // Feedback local ao lado do botão clicado
   const [presenteandoDia, setPresenteandoDia] = useState<number | null>(null);
-  const [statusPresente, setStatusPresente] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
+  const [statusPresente, setStatusPresente] = useState<{ dia?: number; tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   const valido = emailValido(email);
-  const dicaEmail = valido ? '' : 'digite um e-mail válido';
+  const dicaEmail = !valido ? 'digite um e-mail válido' : undefined;
 
   async function handlePresentear(dias: number) {
     if (!valido) return;
@@ -28,10 +28,10 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
     setStatusPresente(null);
     try {
       await fazer({ acao: 'dono_presente', email: email.trim(), dias }, `Presente de ${dias} dias enviado para ${email.trim()}.`);
-      setStatusPresente({ tipo: 'ok', texto: `Presente de ${dias} dias enviado com sucesso!` });
+      setStatusPresente({ dia: dias, tipo: 'ok', texto: `Presente de ${dias} dias enviado com sucesso!` });
     } catch (err: unknown) {
       const msgErro = err instanceof Error ? err.message : 'Erro ao presentear';
-      setStatusPresente({ tipo: 'erro', texto: msgErro });
+      setStatusPresente({ dia: dias, tipo: 'erro', texto: msgErro });
     } finally {
       setPresenteandoDia(null);
     }
@@ -53,31 +53,41 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
           className={`${campo} mt-2`}
         />
 
-        <div className="mt-2 grid grid-cols-4 gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           {[7, 30, 90, 365].map((d) => (
-            <div key={d} title={dicaEmail} className="w-full">
+            <div key={d} title={dicaEmail} className="inline-flex items-center gap-2">
               <button
                 type="button"
+                title={dicaEmail}
                 disabled={!valido || presenteandoDia !== null}
                 onClick={() => void handlePresentear(d)}
-                className={`${botao} w-full`}
+                className={botao}
               >
                 {presenteandoDia === d ? 'Enviando...' : `${d} dias`}
               </button>
+              {statusPresente?.dia === d && (
+                <div
+                  className={`flex items-center gap-1.5 text-sm font-medium ${
+                    statusPresente.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                  }`}
+                >
+                  <i className={statusPresente.tipo === 'ok' ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'} />
+                  <span>{statusPresente.texto}</span>
+                </div>
+              )}
             </div>
           ))}
+          {statusPresente && !statusPresente.dia && (
+            <div
+              className={`flex items-center gap-1.5 text-sm font-medium ${
+                statusPresente.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+              }`}
+            >
+              <i className={statusPresente.tipo === 'ok' ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'} />
+              <span>{statusPresente.texto}</span>
+            </div>
+          )}
         </div>
-
-        {statusPresente && (
-          <div
-            className={`mt-2 flex items-center gap-1.5 text-sm font-medium ${
-              statusPresente.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
-            }`}
-          >
-            <i className={statusPresente.tipo === 'ok' ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'} />
-            <span>{statusPresente.texto}</span>
-          </div>
-        )}
       </Card>
       <Card>
         <h2 className="font-semibold text-foreground-900"><i className="ri-coupon-line mr-1"></i>Cupom de desconto</h2>
