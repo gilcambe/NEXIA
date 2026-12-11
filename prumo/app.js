@@ -10,7 +10,11 @@
   const painelExec = {
     renderPainel: (alvo, transacoes, filtros) => {
       // Carrega o script se não estiver disponível
-      if (!window.MB.painelExec) { console.error('Painel Executivo não carregado'); return; }
+      if (!window.MB.painelExec) { 
+        console.error('Painel Executivo não carregado'); 
+        alvo.innerHTML = '<p class="em-breve">Aguardando carregamento do painel...</p>';
+        return; 
+      }
       window.MB.painelExec.renderPainel(alvo, transacoes, filtros);
     }
   };
@@ -153,14 +157,18 @@
     const ok = await carregarScript(nome);
     if (vez !== abrindo) return; // a pessoa já tocou em outra aba
     const tela = window.MB.telas[nome];
-    if (!ok || typeof tela !== 'function') { el.innerHTML = '<p class="em-breve">Não consegui carregar esta aba. Feche e abra o app.</p>'; return; }
+    if (!ok || (typeof tela !== 'function' && nome !== 'painel')) { el.innerHTML = '<p class="em-breve">Não consegui carregar esta aba. Feche e abra o app.</p>'; return; }
     // Cada abertura desenha num quadro próprio: uma aba antiga que termina tarde não apaga a aba nova.
     const alvo = document.createElement('div');
     el.appendChild(alvo);
     try {
       // Mantém o "Carregando…" visível até a aba desenhar; no máximo 30 s.
-      const dadosPainel = nome === 'painel' ? await MB.api('painel_resumo') : null;
-      await Promise.race([tela(alvo, nome === 'painel' ? { painelExec, dadosPainel } : null), new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('A aba demorou demais para abrir.'), { mostrar: true })), 30000))]);
+      if (nome === 'painel') {
+        const dadosPainel = await MB.api('painel_resumo');
+        await painelExec.renderPainel(alvo, dadosPainel.transacoes, dadosPainel.filtros);
+      } else {
+        await Promise.race([tela(alvo), new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('A aba demorou demais para abrir.'), { mostrar: true })), 30000))]);
+      }
       if (vez !== abrindo) return;
       if (!alvo.textContent.trim() && !alvo.querySelector('img,svg,canvas,input,button')) throw Object.assign(new Error('A aba abriu vazia.'), { mostrar: true });
       const aviso = el.querySelector(':scope > .em-breve'); if (aviso) aviso.remove();
