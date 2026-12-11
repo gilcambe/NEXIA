@@ -44,8 +44,23 @@ async function acessoDe(db, uid, ctx = {}, agora = Date.now()) {
   const ref = db.collection('bc_acesso').doc(uid);
   let a = (await ref.get()).data?.();
   if (!a) {
+    const emailNorm = String(ctx.email || '').trim().toLowerCase();
+    let isento = false;
+    let pagoAte = 0;
+    if (emailNorm) {
+      const presDoc = await db.collection('bc_presentes_pendentes').doc(emailNorm).get().catch(() => null);
+      const pres = presDoc && presDoc.data ? presDoc.data() : null;
+      if (pres) {
+        if (pres.vitalicio || pres.dias === 0) isento = true;
+        else if (pres.dias > 0) pagoAte = agora + Math.round(pres.dias) * DIA;
+      }
+      const isentoDoc = await db.collection('bc_isentos_pendentes').doc(emailNorm).get().catch(() => null);
+      const isentoData = isentoDoc && isentoDoc.data ? isentoDoc.data() : null;
+      if (isentoData && isentoData.isento !== false) isento = true;
+    }
     const gratisAte = agora + (tipo === 'coach' ? cfg.diasGratisCoach : cfg.diasGratis) * DIA;
-    a = { inicio: agora, gratisAte, pagoAte: 0, fimDia: diaBR(gratisAte), email: String(ctx.email || '').toLowerCase(), tipo };
+    const fim = Math.max(gratisAte, pagoAte);
+    a = { inicio: agora, gratisAte, pagoAte, fimDia: diaBR(fim), email: emailNorm, tipo, ...(isento ? { isento: true } : {}) };
     await ref.set(a);
   } else if ((ctx.email && a.email !== String(ctx.email).toLowerCase()) || a.tipo !== tipo) {
     a.email = ctx.email ? String(ctx.email).toLowerCase() : a.email || '';
@@ -180,12 +195,20 @@ async function acoesAcesso(body, uid, db, ctx = {}, eu = null) {
   }
   if (acao === 'cupom_ver') {
     const c = await cupomValido(db, body.codigo);
-    return c ? [200, { pct: Number(c.pct) || 0, codigo: c.codigo, ...(c.diasGratis > 0 ? { dias: c.diasGratis } : {}) }] : [404, { error: 'Cupom inválido ou vencido.' }];
+    return c ? [200, { pct: Number(c.pct) || 0, codigo: c.codigo, ...(c.diasGratis > 0 ? { dias: c.diasGratis } : {}), ...(c.vitalicio ? { vitalicio: true } : {}) }] : [404, { error: 'Cupom inválido ou vencido.' }];
   }
-  // Convite de "dias grátis": soma os dias ao teste da conta, uma vez por conta. Cupom de % fica para o Pix.
+  // Convite de "dias grátis" ou "vitalício": soma os dias ao teste da conta ou deixa isento, uma vez por conta. Cupom de % fica para o Pix.
   if (acao === 'cupom_usar') {
     const c = await cupomValido(db, body.codigo);
     if (!c) return [404, { error: 'Convite inválido ou vencido.' }];
+    if (c.vitalicio) {
+      await acessoDe(db, uid, { ...ctx, coachUid, papel: eu && eu.papel });
+      const ref = db.collection('bc_acesso').doc(uid);
+      await ref.set({ isento: true, cupomVitalicio: c.codigo }, { merge: true });
+      await db.collection('bc_cupons').doc(c.codigo).set({ usos: (c.usos || 0) + 1 }, { merge: true });
+      cache.delete(uid);
+      return [200, { ok: true, vitalicio: true, codigo: c.codigo }];
+    }
     if (!(c.diasGratis > 0)) return [200, { ok: true, pct: Number(c.pct) || 0, codigo: c.codigo }];
     await acessoDe(db, uid, { ...ctx, coachUid, papel: eu && eu.papel });
     const ref = db.collection('bc_acesso').doc(uid);
@@ -282,7 +305,12 @@ async function acoesAdmin(body, db, ctx) {
     cache.clear(); // os alunos do coach mudam junto
     return [200, { ok: true, uid: alvo, pagoAte }];
   }
-  if (acao === 'acesso_isento') {
+  if (acao === 'acesso_isento' || acao === 'dono_isentar_email') {
+    const email = typeof body.email === 'string' && body.email.includes('@') ? body.email.trim().toLowerCase() : '';
+    if (!alvo && email) {
+      await db.collection('bc_isentos_pendentes').doc(email).set({ email, isento: body.isento !== false, em: Date.now() });
+      return [200, { ok: true, pendente: true, email }];
+    }
     if (!alvo) return [404, { error: 'Não achei essa conta.' }];
     await col.doc(alvo).set({ isento: body.isento === true }, { merge: true });
     cache.delete(alvo);
@@ -324,10 +352,19 @@ async function acoesAdmin(body, db, ctx) {
   if (acao === 'dono_presente') {
     const email = String(body.email || '').trim().toLowerCase();
     if (!email || !email.includes('@')) return [400, { error: 'E-mail inválido.' }];
-    const dias = Number(body.dias) > 0 ? Math.round(Number(body.dias)) : 30;
+    const vitalicio = body.vitalicio === true || body.tipo === 'vitalicio' || body.dias === 0 || body.dias === 'vitalicio';
+    const dias = vitalicio ? 0 : (Number(body.dias) > 0 ? Math.round(Number(body.dias)) : 30);
     const snap = await col.where('email', '==', email).limit(1).get();
-    if (!snap.docs[0]) return [404, { error: 'Essa pessoa ainda não entrou no app.' }];
+    if (!snap.docs[0]) {
+      await db.collection('bc_presentes_pendentes').doc(email).set({ email, dias, vitalicio, em: Date.now() });
+      return [200, { ok: true, pendente: true, email, dias, vitalicio }];
+    }
     const uidAlvo = snap.docs[0].id;
+    if (vitalicio) {
+      await col.doc(uidAlvo).set({ isento: true, presente: true }, { merge: true });
+      cache.delete(uidAlvo);
+      return [200, { ok: true, uid: uidAlvo, vitalicio: true }];
+    }
     const pagoAte = await liberarAcesso(db, uidAlvo, dias, Date.now(), { valor: 0 });
     await col.doc(uidAlvo).set({ presente: true }, { merge: true });
     cache.clear();
@@ -348,11 +385,12 @@ async function acoesAdmin(body, db, ctx) {
     await db.collection('bc_cupons').doc(codigo).set(cupom);
     return [200, { cupom }];
   }
-  // Convite com desconto em 2 toques: o dono escolhe "20%" ou "30 dias grátis" e o código nasce sozinho (1 uso, vale 30 dias).
+  // Convite com desconto em 2 toques: o dono escolhe "20%", "30 dias grátis" ou "vitalício" e o código nasce sozinho (1 uso, vale 30 dias).
   if (acao === 'cupom_convite') {
-    const dias = body.tipo === 'dias';
-    const valor = Math.round(Number(body.valor) || (dias ? 30 : 20));
-    if (dias ? !(valor >= 1 && valor <= 90) : !(valor >= 5 && valor <= 90)) return [400, { error: dias ? 'De 1 a 90 dias grátis.' : 'O desconto vai de 5% a 90%.' }];
+    const vitalicio = body.tipo === 'vitalicio' || body.vitalicio === true || body.valor === 'vitalicio' || (body.tipo === 'dias' && Number(body.valor) === 0);
+    const dias = body.tipo === 'dias' && !vitalicio;
+    const valor = vitalicio ? 0 : Math.round(Number(body.valor) || (dias ? 30 : 20));
+    if (!vitalicio && (dias ? !(valor >= 1 && valor <= 90) : !(valor >= 5 && valor <= 90))) return [400, { error: dias ? 'De 1 a 90 dias grátis.' : 'O desconto vai de 5% a 90%.' }];
     const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     let codigo = '';
     for (let i = 0; i < 4 && !codigo; i++) {
@@ -360,7 +398,7 @@ async function acoesAdmin(body, db, ctx) {
       if (!(await db.collection('bc_cupons').doc(tent).get()).data?.()) codigo = tent;
     }
     if (!codigo) return [500, { error: 'Tente de novo.' }];
-    const cupom = { codigo, pct: dias ? 0 : valor, ...(dias ? { diasGratis: valor } : {}), validoAte: Date.now() + 30 * DIA, maxUsos: 1, usos: 0, criadoEm: Date.now(), convite: true };
+    const cupom = { codigo, pct: dias || vitalicio ? 0 : valor, ...(dias ? { diasGratis: valor } : {}), ...(vitalicio ? { vitalicio: true } : {}), validoAte: Date.now() + 30 * DIA, maxUsos: 1, usos: 0, criadoEm: Date.now(), convite: true };
     await db.collection('bc_cupons').doc(codigo).set(cupom);
     return [200, { cupom }];
   }
