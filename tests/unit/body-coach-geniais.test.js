@@ -164,3 +164,10 @@ test('dicas do app: toda rota de dica existe no app (ferramenta ou tela)', () =>
     else assert.ok(rotas.includes(`path: "${p.slice(1)}"`), `tela ${p}`);
   }
 });
+
+test('a chamada do coach saiu do app (o dono não quis): a tela inicial não toca mais como ligação', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const home = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/home/page.tsx'), 'utf8');
+  assert.doesNotMatch(home, /ChamadaCoach/);
+  assert.ok(!fs.existsSync(path.join(__dirname, '../../apps/body-coach/src/pages/home/components/ChamadaCoach.tsx')));
+});
