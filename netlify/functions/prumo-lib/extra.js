@@ -35,13 +35,16 @@ function validarHolerite(o) {
 
 // ---------- Fase 2: programação do salário ----------
 function validarOrcamento(o) {
-  const fixas = [];
-  for (const f of Array.isArray(o && o.fixas) ? o.fixas.slice(0, 50) : []) {
+  // F06 (10/12/2026): fixa pausada fica em fixas_pausadas (nenhum cálculo lê essa lista); reativar devolve a fixas.
+  const lerFixas = (lista) => { const out = []; for (const f of Array.isArray(lista) ? lista.slice(0, 50) : []) {
     const nome = texto(f && f.nome, 60), valor = numero(f && f.valor), dia = Number(f && f.dia);
     if (!nome) continue;
-    if (!Number.isFinite(valor) || valor <= 0) return erro(`Valor inválido em "${nome}".`);
-    fixas.push({ nome, valor: dinheiro(valor), dia: Number.isInteger(dia) && dia >= 1 && dia <= 31 ? dia : null });
-  }
+    if (!Number.isFinite(valor) || valor <= 0) return { erro: `Valor inválido em "${nome}".` };
+    out.push({ nome, valor: dinheiro(valor), dia: Number.isInteger(dia) && dia >= 1 && dia <= 31 ? dia : null });
+  } return { lista: out }; };
+  const lf = lerFixas(o && o.fixas); if (lf.erro) return erro(lf.erro);
+  const lp = lerFixas(o && o.fixas_pausadas); if (lp.erro) return erro(lp.erro);
+  const fixas = lf.lista; const fixas_pausadas = lp.lista;
   const guardar = [];
   for (const g of Array.isArray(o && o.guardar) ? o.guardar.slice(0, 20) : []) {
     const valor = numero(g && g.valor);
@@ -54,7 +57,7 @@ function validarOrcamento(o) {
     if (CATEGORIAS.includes(k) && Number.isFinite(n) && n > 0) limites[k] = dinheiro(n);
   }
   const renda_extra = numero(o && o.renda_extra);
-  return { ok: true, item: { fixas, guardar, limites, renda_extra: Number.isFinite(renda_extra) && renda_extra > 0 ? dinheiro(renda_extra) : 0 } };
+  return { ok: true, item: { fixas, fixas_pausadas, guardar, limites, renda_extra: Number.isFinite(renda_extra) && renda_extra > 0 ? dinheiro(renda_extra) : 0 } };
 }
 function montarOrcamento(renda, orc, resumo) {
   const o = orc || { fixas: [], guardar: [], limites: {} };
