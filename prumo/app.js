@@ -150,7 +150,7 @@
     el.appendChild(alvo);
     try {
       // Mantém o "Carregando…" visível até a aba desenhar; no máximo 30 s.
-      await Promise.race([tela(alvo), new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('A aba demorou demais para abrir.'), { mostrar: true })), 30000))]);
+      await Promise.race([tela(alvo, nome === 'painel' ? painelExec : null), new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('A aba demorou demais para abrir.'), { mostrar: true })), 30000))]);
       if (vez !== abrindo) return;
       if (!alvo.textContent.trim() && !alvo.querySelector('img,svg,canvas,input,button')) throw Object.assign(new Error('A aba abriu vazia.'), { mostrar: true });
       const aviso = el.querySelector(':scope > .em-breve'); if (aviso) aviso.remove();
@@ -313,6 +313,9 @@
       }
     });
   }
+
+  // Importa funções do Painel Executivo
+  const painelExec = require('./painel-exec.js');
 
   // Redesign fase 3: depois de gravar qualquer coisa que mexe nos números, um aviso mostra o que mudou
   // ("Pode gastar hoje: R$ X → R$ Y"). O "antes" é o último painel lido; as telas pegam um logo ao abrir.
