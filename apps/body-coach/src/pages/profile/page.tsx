@@ -10,6 +10,7 @@ import { POR_ID } from '@/lib/exerciseDb';
 import Card, { CardHeader } from '@/components/base/Card';
 import SobreVoce from './components/SobreVoce';
 import CicloCard from './components/CicloCard';
+import MenopausaCard from './components/MenopausaCard';
 import ConviteCoach from './components/ConviteCoach';
 import { definirLetra, letraGuardada, TAMANHOS } from '@/lib/letra';
 import { definirTema, temaGuardado, TEMAS } from '@/lib/tema';
@@ -247,6 +248,7 @@ export default function Profile() {
       {aba === 'saude' && (
         <>
           <CicloCard />
+          <MenopausaCard />
           <Card padding="p-3" className="flex flex-col">
             <h2 className="font-heading text-sm font-semibold text-foreground-950"><i className="ri-heart-pulse-line mr-1 text-primary-500"></i>Saúde e segurança</h2>
             <p className="text-[11px] text-foreground-500">O app não diagnostica e não altera remédios.</p>
