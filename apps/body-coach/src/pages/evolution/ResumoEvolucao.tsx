@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import Card from '@/components/base/Card';
 import EstadoVazio from '@/components/base/EstadoVazio';
 import { alertas, dataBr, prever, recordes, simetria } from '@/lib/avaliacao/calculos';
+import { projetar90, treinosPorSemana } from '@/lib/previsao90';
+import { lerLocais } from '@/lib/historicoTreinos';
 import { MAX_FOTO_BYTES, salvarAvaliacao, type PerfilAvaliacao } from '@/lib/avaliacao/dados';
 import { hojeIso } from '@/lib/avaliacao/importar';
 import { compressImageToDataUrl, setUserDoc } from '@/lib/userData';
@@ -48,6 +50,12 @@ export default function ResumoEvolucao({
   const prevGordura = prever(pontosGordura.slice(-6), metaGordura);
   const pontosPeso = serie.filter((s) => s.m.peso != null).map((s) => ({ data: s.data, valor: s.m.peso }));
   const prevPeso = prever(pontosPeso.slice(-6), metaPeso);
+  // B36 (10/12/2026): em 90 dias no ritmo atual e o efeito de faltar 1 treino por semana (estimativa pela tendência).
+  const freq = treinosPorSemana(uid ? lerLocais(uid).map((w) => w.done_at) : []);
+  const proj = {
+    peso: projetar90(pontosPeso[pontosPeso.length - 1]?.valor, prevPeso?.porSemana, freq),
+    gordura: projetar90(pontosGordura[pontosGordura.length - 1]?.valor, prevGordura?.porSemana, freq),
+  };
   const lados = ult ? simetria(ult.av.valores, ult.av.segmental).filter((l) => l.atencao) : [];
   const diasDesde = ult ? Math.floor((Date.now() - new Date(`${ult.data}T12:00:00`).getTime()) / 86400000) : null;
 
@@ -210,6 +218,12 @@ export default function ResumoEvolucao({
             )}
             {prevPeso?.semanas != null && prevPeso.dataMeta && (
               <li className="flex gap-2 rounded-lg bg-background-100 px-3 py-2 text-foreground-800"><span>🎯</span><span>Peso meta de <b>{metaPeso} kg</b> em cerca de {prevPeso.semanas} semanas ({dataBr(prevPeso.dataMeta)}).</span></li>
+            )}
+            {(proj.peso || proj.gordura) && (
+              <li className="flex gap-2 rounded-lg bg-primary-50 px-3 py-2 text-foreground-800" data-testid="previsao-90"><span>🔮</span><span>
+                Em 90 dias, no seu ritmo atual{freq ? ` (${fmt(freq)} treino(s) por semana)` : ''}:{proj.peso && <> peso <b>{fmt(proj.peso.em90)} kg</b></>}{proj.peso && proj.gordura && ' e'}{proj.gordura && <> gordura <b>{fmt(proj.gordura.em90)}%</b></>}.
+                {(proj.peso?.seFaltar1 != null || proj.gordura?.seFaltar1 != null) && <> Faltando 1 treino por semana:{proj.peso?.seFaltar1 != null && <> {fmt(proj.peso.seFaltar1)} kg</>}{proj.peso?.seFaltar1 != null && proj.gordura?.seFaltar1 != null && ' e'}{proj.gordura?.seFaltar1 != null && <> {fmt(proj.gordura.seFaltar1)}%</>}.</>}
+                <span className="block text-[11px] text-foreground-500">Estimativa pela tendência das suas últimas medidas — não é promessa; o corpo não muda em linha reta.</span></span></li>
             )}
           </ul>
         </Card>

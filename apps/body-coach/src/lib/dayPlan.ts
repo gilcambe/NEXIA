@@ -129,6 +129,21 @@ export function faseDoCiclo(c: Ciclo | null | undefined, agora = new Date()): { 
   return { fase, dia };
 }
 
+// B21 (compilado de 10/12/2026): menopausa / perimenopausa (opcional, desligado por padrão; a aluna liga no Perfil).
+// O app só ajusta o dia pelos sintomas que ela marcar — não diagnostica nem substitui a médica ou o médico.
+export type SintomaMenopausa = 'fogacho' | 'sono' | 'articulacao' | 'cansaco';
+export interface Menopausa { ligado?: boolean; sintomas?: SintomaMenopausa[] }
+export function ajusteMenopausa(m: Menopausa | null | undefined): { rirExtra: number; avisos: string[] } | null {
+  if (!m?.ligado) return null;
+  const s = new Set(m.sintomas ?? []);
+  const avisos = ['Menopausa: musculação ajuda a manter massa muscular e ossos fortes — mantenha a força como base do treino.'];
+  let rirExtra = 0;
+  if (s.has('sono') || s.has('cansaco')) { rirExtra += 1; avisos.push('Sono ruim ou cansaço: deixei mais reserva hoje (pare 1 a 2 repetições antes da falha).'); }
+  if (s.has('articulacao')) avisos.push('Dor nas articulações: aqueça 5 a 8 minutos e prefira amplitude confortável. Se doer no movimento, pare.');
+  if (s.has('fogacho')) avisos.push('Calorões: treine em lugar ventilado, tenha água por perto e descanse um pouco mais entre as séries se precisar.');
+  return { rirExtra, avisos };
+}
+
 const AVISO_CICLO: Record<FaseCiclo, string> = {
   menstrual: 'Fase menstrual: se tiver cólica ou cansaço, pegue mais leve (deixei mais reserva nos primeiros dias). Treinar costuma até aliviar.',
   folicular: 'Fase folicular: muitas mulheres se sentem mais fortes agora. Boa hora para tentar subir a carga.',
@@ -281,6 +296,8 @@ export function montarTreinoDoDia(e: EntradaDoDia): TreinoDoDia {
   if (cadeirante) avisos.push('Treino adaptado para cadeirante: só exercícios feitos sentado, sem pernas em pé, esteira ou impacto.');
   for (const m of (Array.isArray(e.respostas.modality) ? (e.respostas.modality as string[]) : [])) if (DICAS_MODALIDADE[m] && !cadeirante) avisos.push(DICAS_MODALIDADE[m]);
   const ciclo = sexo === 'F' ? faseDoCiclo(e.respostas.ciclo as Ciclo | undefined) : null;
+  const meno = sexo === 'F' ? ajusteMenopausa(e.respostas.menopausa as Menopausa | undefined) : null;
+  if (meno) { rir += meno.rirExtra; avisos.push(...meno.avisos); }
   if (ciclo) {
     if (ciclo.fase === 'menstrual' && ciclo.dia <= 3) rir += 1;
     avisos.push(`Dia ${ciclo.dia} do ciclo. ${AVISO_CICLO[ciclo.fase]}`);
