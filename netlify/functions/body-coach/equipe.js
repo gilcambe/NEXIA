@@ -85,7 +85,8 @@ async function equipe(body, uid, db, eu, util) {
   if (acao === 'anamnese_salvar') {
     if (eu.papel !== 'coach') return [403, { error: 'Só o coach monta a anamnese.' }];
     const perguntas = perguntasLimpas(body.perguntas);
-    const anamnese = perguntas.length ? { versao: Date.now(), perguntas, titulo: limpa(body.titulo, 60) || 'Anamnese' } : null;
+    const versao = Math.max(Date.now(), ((eu.anamnese && eu.anamnese.versao) || 0) + 1); // nunca repete a versão (2 gravações no mesmo ms)
+    const anamnese = perguntas.length ? { versao, perguntas, titulo: limpa(body.titulo, 60) || 'Anamnese' } : null;
     await dir.doc(uid).set({ anamnese }, { merge: true });
     return [200, { anamnese }];
   }
