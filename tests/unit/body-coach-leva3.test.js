@@ -162,6 +162,8 @@ test('telas: Parcerias no coach, produtos no fim do treino, agenda nos avisos e 
   assert.match(ler('components/feature/AuthContext.tsx'), /bc_papel_uid/);
   // navegador do Instagram/Facebook: aviso para abrir no navegador (o Google bloqueia o login lá dentro)
   assert.match(ler('pages/auth/page.tsx'), /aviso-navegador-interno/);
+  // volta do login por redirecionamento: a tela de entrar leva para dentro do app
+  assert.match(ler('pages/auth/page.tsx'), /!loading && user && !agindo\.current/);
   assert.match(ler('lib/navegadorInterno.ts'), /Instagram/);
   assert.match(ler('lib/navegadorInterno.ts'), /FBAN/);
   // aula e vídeo não mostram "semanas"
