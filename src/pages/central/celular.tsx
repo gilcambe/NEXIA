@@ -50,9 +50,7 @@ export function Folha({ titulo, fechar, acao, children }: { titulo: string; fech
     return () => {
       window.removeEventListener("popstate", voltar);
       document.body.style.overflow = rolagem;
-      if (!fechouPorVoltar.current) {
-        history.back();
-      }
+      
     };
   }, [titulo]);
   return (
