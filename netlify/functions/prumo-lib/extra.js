@@ -244,6 +244,8 @@ async function agirExtra(acao, body, c) {
   if (imp) return imp;
   const mei = await require('./mei').agirMei(acao, body, c); // dono 04/12/2026: MEI e notas fiscais
   if (mei) return mei;
+  const ana = await require('./analise').agirAnalise(acao, body, c); // 2ª leva: análise do mês e dividir compra
+  if (ana) return ana;
   const sim = await require('./simuladores').agirSimuladores(acao, body, c); // 2ª leva: simuladores
   if (sim) return sim;
   const cam = await require('./cambio').agirCambio(acao, body, c); // dono 11/12/2026: dólar e euro
