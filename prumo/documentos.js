@@ -97,7 +97,7 @@
       ${pv ? pv.cartao(itensPrev, 'Previsto (ainda não aconteceu)') : ''}
       <div class="card" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1">📅 Mês: ${mes.slice(5)}/${mes.slice(0, 4)}${mes === mesAtual ? ' (atual)' : ''}</b><button class="btn sec mini" type="button" data-mes="-1" aria-label="Mês anterior">‹ Anterior</button>${mes !== mesAtual ? '<button class="btn sec mini" type="button" data-mes="0">Mês atual</button>' : ''}<input type="month" id="kf-mes" value="${mes}" max="${mesAtual}" aria-label="Escolher mês" style="width:auto;min-height:36px"></div>
       <div class="card"><div class="fraco">Lançamentos de ${mes.slice(5)}/${mes.slice(0, 4)} · entradas ${brl(rec.receitas)} · gastos ${brl(rec.despesas)}${rec.a_receber || rec.a_pagar ? ' · a receber ' + brl(rec.a_receber) + ' · a pagar ' + brl(rec.a_pagar) : ''}</div>
-        ${passados.map((l) => `<div class="item"><div><div class="n">${esc(l.descricao)}${l.parcela ? ` <span class="fraco">${l.parcela}/${l.parcelas_total || '?'}</span>` : ''}</div><div class="fraco">${l.data.slice(8, 10)}/${l.data.slice(5, 7)} · ${esc(TIPO[l.tipo] || l.tipo)}${l.instituicao ? ' · ' + esc(l.instituicao) : ''}</div></div><div><span class="v ${l.tipo === 'receita' ? 'verde' : ''}">${brl(l.valor)}</span> <button class="btn sec mini" data-editar="${esc(l.id)}" type="button" aria-label="Editar">✏️</button> <button class="btn perigo mini" data-apagar="${esc(l.id)}" type="button" aria-label="Apagar">✕</button></div></div>`).join('') || '<p class="fraco">Nenhum lançamento neste mês ainda.</p>'}</div>`;
+        ${passados.map((l) => `<div class="item"><div><div class="n">${esc(l.descricao)}${l.parcela ? ` <span class="fraco">${l.parcela}/${l.parcelas_total || '?'}</span>` : ''}</div><div class="fraco">${l.data.slice(8, 10)}/${l.data.slice(5, 7)} · ${esc(TIPO[l.tipo] || l.tipo)}${l.instituicao ? ' · ' + esc(l.instituicao) : ''}</div></div><div><span class="v ${l.tipo === 'receita' ? 'verde' : ''}">${brl(l.valor)}</span> <button class="btn sec mini" data-editar="${esc(l.id)}" type="button" aria-label="Editar">✏️</button>${l.tipo === 'despesa' && l.categoria !== 'fatura' ? ` <button class="btn sec mini" data-dividir="${esc(l.id)}" type="button" aria-label="Dividir em categorias">✂️</button>` : ''} <button class="btn perigo mini" data-apagar="${esc(l.id)}" type="button" aria-label="Apagar">✕</button></div></div>`).join('') || '<p class="fraco">Nenhum lançamento neste mês ainda.</p>'}</div>`;
     if (pv) pv.ligar(el);
     const irMes = (m) => { MB.mesLancamentos = m === mesAtual ? null : m; MB.abrirAba('documentos'); };
     el.querySelectorAll('[data-mes]').forEach((b) => { b.onclick = () => { if (b.dataset.mes === '0') return irMes(mesAtual); const [y, mm] = mes.split('-').map(Number); const d = new Date(Date.UTC(y, mm - 2, 1)); irMes(d.toISOString().slice(0, 7)); }; });
@@ -112,6 +112,16 @@
         { nome: 'tipo', rotulo: 'Tipo', opcoes: Object.entries(TIPO).map(([k, v]) => `<option value="${k}"${k === l.tipo ? ' selected' : ''}>${esc(v)}</option>`).join('') },
         { nome: 'categoria', rotulo: 'Categoria (eu aprendo e uso nas próximas vezes)', opcoes: Object.entries(CAT).map(([k, v]) => `<option value="${k}"${k === l.categoria ? ' selected' : ''}>${esc(v)}</option>`).join('') },
       ], (d) => MB.api('lanc_editar', { id: l.id, ...d, valor: Number(d.valor) }).then(() => ok('✅ Lançamento salvo.')), () => MB.api('lanc_apagar', { id: l.id }));
+    }; });
+    // F12 (2ª leva): dividir uma compra em até 3 categorias; a soma tem de bater com o valor.
+    el.querySelectorAll('[data-dividir]').forEach((b) => { b.onclick = () => {
+      const l = rec.lancamentos.find((x) => x.id === b.dataset.dividir); if (!l) return;
+      const op = (sel) => '<option value="">—</option>' + Object.entries(CAT).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(v)}</option>`).join('');
+      MB.ui.formulario('Dividir ' + brl(l.valor) + ' em categorias (a soma tem de dar o total)', [
+        { nome: 'c1', rotulo: 'Parte 1: categoria', opcoes: op(l.categoria) }, { nome: 'v1', rotulo: 'Parte 1: valor (R$)', tipo: 'number', valor: '' },
+        { nome: 'c2', rotulo: 'Parte 2: categoria', opcoes: op('') }, { nome: 'v2', rotulo: 'Parte 2: valor (R$)', tipo: 'number', valor: '' },
+        { nome: 'c3', rotulo: 'Parte 3 (opcional): categoria', opcoes: op('') }, { nome: 'v3', rotulo: 'Parte 3: valor (R$)', tipo: 'number', valor: '' },
+      ], (d) => MB.api('lanc_dividir', { id: l.id, partes: [1, 2, 3].map((i) => ({ categoria: d['c' + i], valor: d['v' + i] })).filter((p) => p.categoria || Number(p.valor) > 0) }).then(() => ok('✅ Compra dividida.')));
     }; });
     el.querySelectorAll('[data-apagar]').forEach((b) => { b.onclick = async () => { if (!confirm('Apagar este lançamento?')) return; await MB.api('lanc_apagar', { id: b.dataset.apagar }); MB.abrirAba('documentos'); }; });
 
