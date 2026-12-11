@@ -56,6 +56,7 @@
         ['metas', '🏁', 'Metas do mês', 'Quanto guardar'],
         ['mercado', '📰', 'Mercado', 'Cotações do dia'],
         ['robos', '🤖', 'Robôs', 'Avisos automáticos de investimentos'],
+        ['vender', '📦', 'Vender o que não usa', 'Foto vira anúncio e ajuda para responder o comprador'],
         ['datas', '📅', 'Proventos e promoções', 'Quanto cai por mês e as datas de oferta'],
         ['cambio', '💱', 'Dólar e euro', 'Proteção no exterior e cofres para viagem'],
         ['leiloes', '🔨', 'Leilões', 'Carros e imóveis: custo total, nota e teto de lance'],
