@@ -139,7 +139,7 @@ async function proventos12m(tk, f, agoraMs = Date.now()) {
   const ev = j && j.chart && j.chart.result && j.chart.result[0] && j.chart.result[0].events && j.chart.result[0].events.dividends;
   const lista = Object.values(ev || {}).map((d) => ({ valor: Number(d.amount), data: new Date(d.date * 1000).toISOString().slice(0, 10) }))
     .filter((d) => d.valor > 0).sort((a, b) => a.data.localeCompare(b.data));
-  const valor = { por_cota_12m: Math.round(lista.reduce((a, d) => a + d.valor, 0) * 10000) / 10000, pagamentos: lista.length, ultimo: lista[lista.length - 1] || null };
+  const valor = { lista, por_cota_12m: Math.round(lista.reduce((a, d) => a + d.valor, 0) * 10000) / 10000, pagamentos: lista.length, ultimo: lista[lista.length - 1] || null };
   provCache.set(tk, { em: agoraMs, valor });
   return valor;
 }

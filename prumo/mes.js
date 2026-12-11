@@ -41,6 +41,7 @@
         ['cartoes', '💳', 'Cartões e faturas', 'Mande a fatura e veja quando vence'],
         ['contas', '🏦', 'Contas do banco', 'Saldo de cada conta'],
         ['documentos', '🧾', 'Lançamentos', 'Tudo que entrou e saiu, com editar e apagar'],
+        ['boleto', '🧾', 'Lançar boleto', 'Cole a linha digitável ou use a câmera'],
         ['analise', '📊', 'Análise do mês', 'Comparar com o mês passado, previsão e gastos fora do normal'],
         ['simuladores', '🧮', 'Simuladores', 'Parcelar, empréstimo, carro, troco e renda extra'],
         ['regras', '🏷️', 'Regras de categoria', 'Descrição → categoria nos próximos lançamentos'],
