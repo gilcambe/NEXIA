@@ -199,7 +199,7 @@
       const hs = Math.round(((Number(e.saidas) || 0) / maxVal) * 100);
       return `<div class="painel-col" title="${e.mesNome}: entradas ${fmtMoeda(e.entradas)}, saídas ${fmtMoeda(e.saidas)}, saldo ${fmtMoeda(e.saldo)}"><div class="painel-par"><div class="painel-barra entrada" style="height:${he}%"></div><div class="painel-barra saida" style="height:${hs}%"></div></div></div>`;
     }).join('');
-    const rotulos = evolucao.map((e) => `<div class="painel-mes">${e.mesNome}</div>`).join('');
+    const rotulos = evolucao.map((e) => `<div class="painel-mes" title="${e.mesNome}">${String(e.mesNome).slice(0, 3)}</div>`).join('');
 
     html += '<div class="painel-card" style="margin-bottom:16px">'
       + '<h4 style="margin:0 0 8px">Evolução 12 Meses</h4>'
@@ -216,8 +216,8 @@
     // Ranking Top 10 Categorias
     html += '<div class="painel-card" style="margin-bottom:16px"><h4 style="margin:0 0 8px">Top 10 Categorias</h4><div style="display:flex;flex-direction:column;gap:8px">'
       + (ranking.length
-        ? ranking.map((r) => `<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${r.categoria}</span><span>${fmtMoeda(r.total)} (${fmtPct(r.pctDoTotal)})</span></div><div style="background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden"><div style="background:#3b82f6;height:100%;width:${Math.min(100, Number(r.pctDoTotal) || 0)}%"></div></div></div>`).join('')
-        : '<div style="font-size:13px;color:#64748b">Sem gastos no período.</div>')
+        ? ranking.map((r) => `<div><div style="display:flex;justify-content:space-between;font-size:13px"><span>${r.categoria}</span><span>${fmtMoeda(r.total)} (${fmtPct(r.pctDoTotal)})</span></div><div style="background:var(--borda);border-radius:4px;height:8px;overflow:hidden"><div style="background:#3b82f6;height:100%;width:${Math.min(100, Number(r.pctDoTotal) || 0)}%"></div></div></div>`).join('')
+        : '<div style="font-size:13px;color:var(--fraco)">Sem gastos no período.</div>')
       + '</div></div>';
 
     // Comparativo
@@ -266,16 +266,16 @@
     alvo.innerHTML = '<style>'
       + '.painel-wrap{max-width:100%;box-sizing:border-box;overflow-x:hidden}'
       + '.painel-filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}'
-      + '.painel-filtros select{flex:1 1 120px;min-width:0;padding:8px;border-radius:6px;border:1px solid #cbd5e1;background:#fff;font-size:14px;box-sizing:border-box}'
+      + '.painel-filtros select{flex:1 1 120px;min-width:0;padding:8px;border-radius:6px;border:1px solid var(--borda);background:var(--cartao);color:var(--texto);font-size:14px;box-sizing:border-box}'
       + '.painel-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}'
-      + '.painel-card{padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;box-sizing:border-box}'
+      + '.painel-card{padding:12px;border-radius:8px;background:var(--cartao);color:var(--texto);border:1px solid var(--borda);box-sizing:border-box}'
       + '.painel-tabela-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}'
       + '.painel-tabela{width:100%;border-collapse:collapse;font-size:13px;min-width:280px}'
-      + '.painel-tabela th,.painel-tabela td{padding:6px 8px;text-align:left;border-bottom:1px solid #e2e8f0}'
+      + '.painel-tabela th,.painel-tabela td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--borda)}'
       + '.painel-insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:16px}'
       + '.painel-grafico{margin-top:4px}'
       + '.painel-plot{position:relative;height:120px}'
-      + '.painel-barras{height:100%;display:flex;align-items:flex-end}'
+      + '.painel-barras{height:100%;display:flex;align-items:stretch}'
       + '.painel-col{flex:1;display:flex;align-items:flex-end;justify-content:center;min-width:0}'
       + '.painel-par{display:flex;align-items:flex-end;gap:2px;height:100%;width:100%;justify-content:center}'
       + '.painel-barra{width:40%;max-width:10px;border-radius:2px 2px 0 0}'
@@ -283,8 +283,8 @@
       + '.painel-barra.saida{background:#ef4444}'
       + '.painel-linha{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}'
       + '.painel-meses{display:flex;margin-top:4px}'
-      + '.painel-mes{flex:1;text-align:center;font-size:10px;color:#64748b;min-width:0;overflow:hidden}'
-      + '.painel-legenda{display:flex;align-items:center;gap:6px;font-size:12px;color:#475569;margin-bottom:6px;flex-wrap:wrap}'
+      + '.painel-mes{flex:1;text-align:center;font-size:10px;color:var(--fraco);min-width:0;overflow:hidden;white-space:nowrap}'
+      + '.painel-legenda{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fraco);margin-bottom:6px;flex-wrap:wrap}'
       + '.painel-dot{width:10px;height:10px;border-radius:2px;display:inline-block}'
       + '.painel-dot.entrada{background:#10b981}'
       + '.painel-dot.saida{background:#ef4444}'
