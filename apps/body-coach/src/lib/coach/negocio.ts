@@ -7,9 +7,12 @@ export interface MesFin { mes: string; mensalidades: number; vendas: number }
 export interface AlunoFin { uid: string; nome: string; valor: number; pago: boolean; avisou: boolean; dias: number; lembradoHoje: boolean }
 export interface Venda { id: string; programa: string; comprador: string; preco: number; status: 'pendente' | 'avisou' | 'pago'; em: number }
 export interface Financeiro { hoje: string; pix: PixCoach | null; historico: MesFin[]; alunos: AlunoFin[]; vendas: Venda[]; previsto: number }
-export interface Programa { id: string; titulo: string; descricao: string; preco: number; semanas: number; ficha: string; dieta: string | null; ativo: boolean; vendas?: number; apagado?: boolean }
-export interface ProgramaPublico { id: string; titulo: string; descricao: string; preco: number; semanas: number; resumo: string; temDieta: boolean; vendas: number }
-export interface Compra { id: string; programa: string; titulo: string; preco: number; status: 'pendente' | 'avisou' | 'pago' | 'recusado' }
+export type TipoVenda = 'programa' | 'aula' | 'video' | 'desafio';
+export const TIPOS_VENDA: Record<TipoVenda, string> = { programa: 'Programa (ficha e dieta)', aula: 'Aula avulsa em vídeo', video: 'Vídeo / conteúdo pago', desafio: 'Desafio pago com prêmio' };
+export interface Programa { id: string; tipo?: TipoVenda; video?: string | null; dias?: number | null; metaTreinos?: number | null; premio?: string; titulo: string; descricao: string; preco: number; semanas: number; ficha: string; dieta: string | null; ativo: boolean; vendas?: number; apagado?: boolean }
+export interface Participante { compra: string; nome: string; feitos: number; meta: number; completou: boolean; acabou: boolean; premioEntregue: boolean }
+export interface ProgramaPublico { id: string; tipo?: TipoVenda; dias?: number | null; metaTreinos?: number | null; premio?: string; temVideo?: boolean; titulo: string; descricao: string; preco: number; semanas: number; resumo: string; temDieta: boolean; vendas: number }
+export interface Compra { id: string; programa: string; tipo?: TipoVenda; titulo: string; preco: number; status: 'pendente' | 'avisou' | 'pago' | 'recusado'; video?: string | null; desafio?: { inicio: number; fim: number; meta: number; premio: string; feitos: number } }
 
 export const verFinanceiro = () => chatApi<Financeiro>({ acao: 'financeiro_ver' });
 export const lembrarPagamento = (aluno?: string) => chatApi<{ lembrados: number }>(aluno ? { acao: 'pagamento_lembrar', aluno } : { acao: 'pagamento_lembrar', todos: true });
@@ -18,6 +21,8 @@ export const confirmarVenda = (id: string, ok: boolean) => chatApi<{ status: str
 export const listarProgramas = () => chatApi<{ programas: Programa[]; codigo: string; recebePix: boolean }>({ acao: 'programa_listar' });
 export const salvarPrograma = (p: Partial<Programa>) => chatApi<{ id: string }>({ acao: 'programa_salvar', ...p });
 export const apagarPrograma = (id: string) => chatApi({ acao: 'programa_apagar', id });
+export const participantesDesafio = (programa: string) => chatApi<{ titulo: string; premio: string; participantes: Participante[] }>({ acao: 'desafio_participantes', programa });
+export const marcarPremio = (compra: string, ok = true) => chatApi({ acao: 'desafio_premio_entregue', compra, ok });
 export const comprar = (programa: string) => chatApi<{ compra: Compra; pix: Omit<PixCoach, 'valor' | 'vencimento'>; coach: string }>({ acao: 'compra_criar', programa });
 export const avisarCompra = (id: string) => chatApi<{ status: string }>({ acao: 'compra_avisar', id });
 export const minhasCompras = () => chatApi<{ compras: Compra[] }>({ acao: 'compras_minhas' }).then((r) => r.compras);

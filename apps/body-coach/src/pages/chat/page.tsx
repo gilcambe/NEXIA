@@ -96,6 +96,7 @@ export default function Chat() {
           try { await chatApi({ acao: 'contatos' }); }
           catch (e) { if (/escolha se você/i.test((e as Error).message)) await chatApi({ acao: 'perfil', papel: 'aluno', nome, foto: profile?.photo_data ?? '' }); else throw e; }
           await chatApi({ acao: 'vincular', codigo: codigoConvite, ...extra });
+          try { const parc = localStorage.getItem('bc_parceiro'); if (parc) { await chatApi({ acao: 'parceiro_registrar', codigo: parc }).catch(() => undefined); localStorage.removeItem('bc_parceiro'); } } catch { /* sem armazenamento */ }
           esquecerPapel();
         } catch (e) { if (vivo) setErro((e as Error).message); }
         try { localStorage.removeItem('bc_convite'); localStorage.removeItem('bc_convite_extra'); } catch { /* sem armazenamento */ }

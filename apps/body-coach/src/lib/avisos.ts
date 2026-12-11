@@ -6,7 +6,7 @@ import { aplicarAprendido, aprenderHorarios, type Aprendido } from './horariosAp
 
 export interface PrefsAvisos {
   mensagens: boolean;
-  treino: { ativo: boolean; hora: string };
+  treino: { ativo: boolean; hora: string; dias?: number[]; antes?: number; remarcar?: boolean };
   agua: { ativo: boolean; de: string; ate: string; cada: number };
   mensalidade: boolean;
   refeicao?: { ativo: boolean; horas: string[] };
