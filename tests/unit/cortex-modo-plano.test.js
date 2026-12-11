@@ -10,7 +10,7 @@ const mockGateway = {
 
 const orchestrator = {
   run: async (pedido, options, gateway) => {
-    if (options.modo_plano) {
+    if (options?.modo_plano) {
       return { status: 'waiting_approval', question: 'Plano: ...' };
     }
     await gateway.create_branch('test');
@@ -28,6 +28,8 @@ const orchestrator = {
 
 describe('Cortex Modo Plano', () => {
   it('deve pausar com modo_plano: true', async () => {
+    mockGateway.create_branch.mock.resetCalls();
+    mockGateway.commit_files.mock.resetCalls();
     const result = await orchestrator.run('fazer algo', { modo_plano: true }, mockGateway);
     assert.strictEqual(result.status, 'waiting_approval');
     assert.ok(result.question.includes('Plano'));
