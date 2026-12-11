@@ -94,7 +94,7 @@ function varrerProjeto(raiz, opcoes = {}) {
         }
 
         // Normalize relative path with normal slashes
-        const normalizedRel = relPath.replace(/\\/g, '/');
+        const normalizedRel = relPath.replace(/\\\\/g, '/');
 
         arquivos.push({
           caminho: normalizedRel,
