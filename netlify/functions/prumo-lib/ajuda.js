@@ -8,7 +8,7 @@
  */
 const COLECOES = ['auditoria', 'conversa', 'mei', 'notas', 'mei_receitas', 'mei_das', 'vales', 'lotes', 'carteira', 'cartoes', 'cofres', 'conexoes', 'config', 'contas', 'dividas', 'dividendos', 'gastos', 'historico', 'holerites',
   'lancamentos', 'lancamentos_arquivados', 'limites', 'listas', 'milhas_compras', 'milhas_promos', 'objetivos', 'orcamento', 'pontos', 'mensagens', 'auditoria',
-  'documentos', 'investimentos', 'familia', 'impostos', 'alertas', 'bancos', 'milhas', 'pagamentos', 'folhas_ponto', 'viagens', 'robos', 'robos_disparos', 'aposentadoria', 'scores', 'cortes_status', 'lixeira', 'horas_clientes', 'horas_sessoes', 'leiloes', 'leiloes_vendidos'];
+  'documentos', 'investimentos', 'familia', 'impostos', 'alertas', 'bancos', 'milhas', 'pagamentos', 'folhas_ponto', 'viagens', 'robos', 'robos_disparos', 'aposentadoria', 'scores', 'cortes_status', 'lixeira', 'horas_clientes', 'horas_sessoes', 'carteira_evolucao', 'leiloes', 'leiloes_vendidos'];
 const PLANOS = { gratis: 60, pro: 600, master: Infinity };
 const texto = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -49,6 +49,7 @@ async function agirAjuda(acao, body, c) {
       const colecoes = {};
       for (const n of COLECOES) { const l = await listar(base.collection(n)); if (l.length) colecoes[n] = l; }
       await auditar('exportou_dados');
+      await base.collection('config').doc('backup').set({ ultimo: agoraIso }); // F08: lembrete de 7 em 7 dias no Início
       return [200, { exportado_em: agoraIso, app: 'Kernex Finance', colecoes }];
     }
     case 'meus_dados_apagar': {

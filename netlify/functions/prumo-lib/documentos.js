@@ -194,7 +194,7 @@ const mesAnterior = (mes) => { const [a, m] = mes.split('-').map(Number); const 
 const pct = (a, b) => (b > 0 ? Math.round(((a - b) / b) * 1000) / 10 : null);
 
 async function agirDoc(acao, body, c) {
-  if (!['doc_ler', 'doc_confirmar', 'lanc_listar', 'lanc_apagar', 'lanc_editar', 'inicio_resumo', 'regras_listar', 'regras_salvar', 'regras_apagar'].includes(acao)) return null;
+  if (!['doc_ler', 'doc_confirmar', 'lanc_listar', 'lanc_apagar', 'lanc_editar', 'inicio_resumo', 'regras_listar', 'regras_salvar', 'regras_apagar', 'regras_aplicar_antigos', 'regras_desfazer_aplicacao'].includes(acao)) return null;
   const { base, listar, deps, agoraIso } = c;
   const col = base.collection('lancamentos');
   const hoje = prv.hojeDe(agoraIso);
@@ -354,7 +354,9 @@ async function agirDoc(acao, body, c) {
       if (!v.ok) return [400, { error: 'Não deu para salvar: ' + v.motivo + '.' }];
       if (body.categoria && body.categoria !== antigo.categoria) await aprender(base, v.item, body.categoria); // aprende a correção
       const novoId = idDe(v.item);
-      await col.doc(novoId).set({ ...antigo, ...v.item, id: novoId, editado_em: agoraIso });
+      const novo = { ...antigo, ...v.item, id: novoId, editado_em: agoraIso };
+      if (body.categoria) delete novo.categoria_por_regra; // F04: categoria escolhida à mão não é desfeita pelo 'desfazer regras'
+      await col.doc(novoId).set(novo);
       if (novoId !== id) await col.doc(id).delete();
       return [200, { ok: true, id: novoId }];
     }
@@ -363,6 +365,41 @@ async function agirDoc(acao, body, c) {
       const lista = Object.entries(regras).map(([chave, categoria]) => ({ chave, texto: textos[chave] || chave, categoria }))
         .sort((a, b) => String(a.texto).localeCompare(String(b.texto), 'pt-BR'));
       return [200, { regras: lista }];
+    }
+    // F04 (10/12/2026): aplicar as regras aos lançamentos JÁ gravados, só quando a pessoa pede. Sem aplicar: true
+    // é só prévia (quantos mudariam e para qual categoria). Só mexe em lançamento ainda em "outros" (a categoria
+    // escolhida à mão nunca muda) e guarda a lista para desfazer.
+    case 'regras_aplicar_antigos': {
+      const regras = await lerRegras(base);
+      const mudar = [];
+      for (const l of await listar(col)) {
+        if (l.tipo !== 'despesa' && l.tipo !== 'receita') continue;
+        if ((l.categoria || 'outros') !== 'outros') continue;
+        const para = regras[chaveCat(l)];
+        if (para && para !== 'outros' && CATEGORIAS_KF.includes(para)) mudar.push({ l, para });
+      }
+      const porCategoria = {};
+      for (const m of mudar) porCategoria[m.para] = (porCategoria[m.para] || 0) + 1;
+      const exemplos = mudar.slice(0, 10).map((m) => ({ descricao: texto(m.l.descricao || m.l.estabelecimento, 60), data: m.l.data, valor: m.l.valor, para: m.para }));
+      if (body.aplicar !== true) return [200, { mudariam: mudar.length, por_categoria: porCategoria, exemplos, aplicado: false }];
+      for (const m of mudar) await col.doc(m.l.id).set({ ...m.l, categoria: m.para, categoria_por_regra: true, atualizado_em: agoraIso });
+      await base.collection('config').doc('regras_aplicacao').set({ em: agoraIso, ids: mudar.map((m) => m.l.id) });
+      return [200, { mudariam: mudar.length, por_categoria: porCategoria, exemplos, aplicado: true }];
+    }
+    case 'regras_desfazer_aplicacao': {
+      const s0 = await base.collection('config').doc('regras_aplicacao').get();
+      const ids = (s0 && s0.exists && s0.data() && s0.data().ids) || [];
+      let voltaram = 0;
+      for (const id of ids) {
+        const d = await col.doc(id).get();
+        if (!d || !d.exists) continue;
+        const l = d.data();
+        if (!l.categoria_por_regra) continue; // a pessoa mudou depois: não desfaz
+        const { categoria_por_regra, ...resto } = l; // eslint-disable-line no-unused-vars
+        await col.doc(id).set({ ...resto, categoria: 'outros', atualizado_em: agoraIso }); voltaram++;
+      }
+      await base.collection('config').doc('regras_aplicacao').set({ em: agoraIso, ids: [] });
+      return [200, { ok: true, voltaram }];
     }
     case 'regras_salvar': {
       const v = validarRegra(body);
