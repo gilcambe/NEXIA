@@ -50,13 +50,9 @@ export function Folha({ titulo, fechar, acao, children }: { titulo: string; fech
     document.body.style.overflow = "hidden";
 
     return () => {
-      window.removeEventListener("popstate", voltar);
-      document.body.style.overflow = rolagem;
-      // Se fechou via botão próprio (X ou Voltar), não dispara histórico extra
-      if (!fechouPorVoltar.current) {
-        history.back();
-      }
-    };
+  window.removeEventListener("popstate", voltar);
+  document.body.style.overflow = rolagem;
+};
   }, [titulo]);
   return (
     <div className="fixed inset-0 z-50 bg-[#f5f7fb] flex flex-col" role="dialog" aria-modal="true" aria-label={titulo} data-testid="folha">
