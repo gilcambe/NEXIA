@@ -14,12 +14,14 @@ function fakeDb() {
   let n = 0;
   const lista = (p) => Object.entries(dados[p] || {}).map(([id, d]) => ({ id, data: () => d }));
   const col = (p) => ({
-    doc: (id) => ({
+    doc: (id) => {
+      if (id === '') throw new Error('Path must be a non-empty string'); // igual ao Firestore de verdade
+      return {
       get: async () => ({ id, exists: !!(dados[p] || {})[id], data: () => (dados[p] || {})[id] }),
       set: async (v, o) => { (dados[p] ||= {})[id] = o && o.merge ? { ...((dados[p] || {})[id] || {}), ...v } : v; },
       delete: async () => { delete (dados[p] || {})[id]; },
       collection: (sub) => col(`${p}/${id}/${sub}`),
-    }),
+    }; },
     add: async (v) => { const id = `m${++n}`; (dados[p] ||= {})[id] = v; return { id }; },
     where: (campo, op, val) => ({ limit: () => ({ get: async () => ({ docs: lista(p).filter((d) => (op === 'array-contains' ? (d.data()[campo] || []).includes(val) : d.data()[campo] === val)) }) }) }),
     orderBy: (campo) => ({ limit: (k) => ({ get: async () => ({ docs: lista(p).sort((a, b) => String(b.data()[campo]).localeCompare(String(a.data()[campo]))).slice(0, k) }) }) }),
@@ -42,6 +44,9 @@ test('B43/B47: aula e vídeo exigem link; comprador sem equipe compra, não entr
   assert.equal((await executar({ acao: 'programa_salvar', tipo: 'aula', titulo: 'Treino de 20 min', preco: 19.9 }, 'coach1', db))[0], 400);
   const [s, r] = await executar({ acao: 'programa_salvar', tipo: 'aula', titulo: 'Treino de 20 min', preco: 19.9, video: 'https://youtu.be/abc' }, 'coach1', db);
   assert.equal(s, 200, JSON.stringify(r));
+  // a loja pública abre com aula sem ficha (antes: doc('') quebrava e a loja dava 503)
+  const [sl, loja] = await require('../../netlify/functions/body-coach/negocio.js').lojaVer({ codigo: db.dados.bc_diretorio.coach1.codigo }, db);
+  assert.equal(sl, 200); assert.ok(loja.programas.some((p) => p.id === r.id));
   const [, c] = await executar({ acao: 'compra_criar', programa: r.id }, 'eva', db);
   let [, m] = await executar({ acao: 'compras_minhas' }, 'eva', db);
   assert.equal(m.compras[0].tipo, 'aula'); assert.equal(m.compras[0].video, undefined);
@@ -153,4 +158,8 @@ test('telas: Parcerias no coach, produtos no fim do treino, agenda nos avisos e 
   assert.match(ler('pages/coach/Programas.tsx'), /tipo-venda/);
   assert.match(ler('pages/loja/page.tsx'), /desafio-progresso/);
   assert.match(ler('pages/chat/Convite.tsx'), /bc_parceiro/);
+  // outra conta no mesmo aparelho não herda o papel da anterior
+  assert.match(ler('components/feature/AuthContext.tsx'), /bc_papel_uid/);
+  // aula e vídeo não mostram "semanas"
+  assert.match(ler('pages/coach/Programas.tsx'), /p\.tipo === 'aula' \|\| p\.tipo === 'video' \? ''/);
 });
