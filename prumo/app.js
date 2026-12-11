@@ -5,6 +5,15 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const ABAS = ['inicio', 'painel', 'documentos', 'contas', 'cartoes', 'dividas', 'investimentos', 'economizar', 'metas', 'familia', 'impostos', 'alertas', 'conexoes', 'assistente', 'carteira', 'gastos', 'compras', 'objetivos', 'orcamento', 'consultor', 'pontos', 'viagens', 'ajuda', 'mercado', 'robos', 'aposentadoria', 'fluxo', 'carreira', 'mes', 'patrimonio', 'beneficios', 'perfil'];
+  
+  // Painel Executivo (importado de painel-exec.js)
+  const painelExec = {
+    renderPainel: (alvo, transacoes, filtros) => {
+      // Carrega o script se não estiver disponível
+      if (!window.MB.painelExec) { console.error('Painel Executivo não carregado'); return; }
+      window.MB.painelExec.renderPainel(alvo, transacoes, filtros);
+    }
+  };
   // Redesign fase 2: cada tela antiga "mora" numa das 5 abas de baixo (a aba fica acesa) ou no Perfil.
   const CASA = { inicio: 'inicio', painel: 'inicio', mes: 'mes', orcamento: 'mes', contas: 'mes', cartoes: 'mes', gastos: 'mes', compras: 'mes', fluxo: 'mes', documentos: 'mes', carreira: 'mes', conexoes: 'mes',
     patrimonio: 'patrimonio', investimentos: 'patrimonio', carteira: 'patrimonio', mercado: 'patrimonio', robos: 'patrimonio', dividas: 'patrimonio', aposentadoria: 'patrimonio', objetivos: 'patrimonio', metas: 'patrimonio',
@@ -150,7 +159,8 @@
     el.appendChild(alvo);
     try {
       // Mantém o "Carregando…" visível até a aba desenhar; no máximo 30 s.
-      await Promise.race([tela(alvo, nome === 'painel' ? painelExec : null), new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('A aba demorou demais para abrir.'), { mostrar: true })), 30000))]);
+      const dadosPainel = nome === 'painel' ? await MB.api('painel_resumo') : null;
+      await Promise.race([tela(alvo, nome === 'painel' ? { painelExec, dadosPainel } : null), new Promise((_, n) => setTimeout(() => n(Object.assign(new Error('A aba demorou demais para abrir.'), { mostrar: true })), 30000))]);
       if (vez !== abrindo) return;
       if (!alvo.textContent.trim() && !alvo.querySelector('img,svg,canvas,input,button')) throw Object.assign(new Error('A aba abriu vazia.'), { mostrar: true });
       const aviso = el.querySelector(':scope > .em-breve'); if (aviso) aviso.remove();
