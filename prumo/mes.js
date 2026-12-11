@@ -38,17 +38,17 @@
           : '<p class="sub" style="margin:8px 0 0">Nenhum gasto neste mês ainda. Toque em + Lançar.</p>'}
         ${m.dica ? `<div class="aviso-c" style="margin-top:12px">💡 ${H.esc((CAT[m.dica.categoria] || m.dica.categoria) + m.dica.texto.slice(m.dica.categoria.length))} <button class="btn sec mini" type="button" data-ir="documentos" style="margin-top:6px">Ver os gastos</button></div>` : ''}</section>
       ${H.lista([
+        ['horas', '⏱️', 'Horas de consultoria', 'Cronômetro, totais do mês e quanto cai na PJ'],
+        ['comprar', '🛒', 'Comprar melhor', 'Comparar lojas, cupons, cashback e promoções do cartão'],
+        ['desafios', '🎯', 'Desafio de economia', '30 dias, progresso real e um prêmio para você'],
         ['cartoes', '💳', 'Cartões e faturas', 'Mande a fatura e veja quando vence'],
         ['contas', '🏦', 'Contas do banco', 'Saldo de cada conta'],
         ['documentos', '🧾', 'Lançamentos', 'Tudo que entrou e saiu, com editar e apagar'],
-        ['desafios', '🎯', 'Desafio de economia', '30 dias, progresso real e um prêmio para você'],
-        ['comprar', '🛒', 'Comprar melhor', 'Comparar lojas, cupons, cashback e promoções do cartão'],
         ['boleto', '🧾', 'Lançar boleto', 'Cole a linha digitável ou use a câmera'],
         ['analise', '📊', 'Análise do mês', 'Comparar com o mês passado, previsão e gastos fora do normal'],
         ['simuladores', '🧮', 'Simuladores', 'Parcelar, empréstimo, carro, troco e renda extra'],
         ['regras', '🏷️', 'Regras de categoria', 'Descrição → categoria nos próximos lançamentos'],
         ['orcamento', '💼', 'Salário e holerite', 'Adiantamento, 13º, horas extras'],
-        ['horas', '⏱️', 'Horas de consultoria', 'Cronômetro, totais do mês e quanto cai na PJ'],
         ['gastos', '🛒', 'Gastos (aba antiga)', 'Compras no cartão por categoria'],
         ['fluxo', '📈', 'Fluxo de caixa', 'Quanto ainda entra e sai nos próximos meses'],
         ['carreira', '🧭', 'Carreira e renda', 'Simular aumento e renda extra'],
