@@ -35,12 +35,13 @@ export function Folha({ titulo, fechar, acao, children }: { titulo: string; fech
   fecharRef.current = fechar;
   const fechouPorVoltar = useRef(false);
   useEffect(() => {
-    // Garante que a tela atual entre no histórico para capturar o voltar do celular
-    history.pushState({ folha: titulo }, "");
+    // Adiciona ao histórico apenas se não estivermos voltando de um popstate
+    if (!fechouPorVoltar.current) {
+      history.pushState({ folha: titulo }, "");
+    }
 
     const voltar = (event: PopStateEvent) => {
-      // Impede o fechamento da página inteira e trata o modal/folha
-      event.preventDefault();
+      // Se fechou via botão ou gesto, chama o fechar do componente
       fechouPorVoltar.current = true;
       fecharRef.current();
     };
@@ -50,9 +51,13 @@ export function Folha({ titulo, fechar, acao, children }: { titulo: string; fech
     document.body.style.overflow = "hidden";
 
     return () => {
-  window.removeEventListener("popstate", voltar);
-  document.body.style.overflow = rolagem;
-};
+      window.removeEventListener("popstate", voltar);
+      document.body.style.overflow = rolagem;
+      // Se saímos da folha, garante que o estado de navegação seja limpo
+      if (fechouPorVoltar.current) {
+        history.back();
+      }
+    };
   }, [titulo]);
   return (
     <div className="fixed inset-0 z-50 bg-[#f5f7fb] flex flex-col" role="dialog" aria-modal="true" aria-label={titulo} data-testid="folha">
