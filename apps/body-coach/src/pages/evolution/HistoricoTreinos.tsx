@@ -4,6 +4,7 @@ import { confirmar } from '@/lib/dialogo';
 import { deleteUserDoc, listUserDocs, setUserDoc } from '@/lib/userData';
 import { apiOuGuardar } from '@/lib/pendentes';
 import { treinosEmCsv } from '@/lib/treinoExpresso';
+import { textoTecnicas, volumeDaSemana } from '@/lib/volumeGrupo';
 import { corrigirNoCelular, diaLocal, gradeDoMes, juntar, lerLocais, porDia, tirarDoCelular, type TreinoFeito } from '@/lib/historicoTreinos';
 
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -61,7 +62,21 @@ export default function HistoricoTreinos({ uid }: { uid?: string }) {
     } catch { setErro('Não consegui salvar agora. Confira a internet e tente de novo.'); }
   };
 
+  // B04 (10/12/2026): volume da semana por grupo muscular (séries × repetições × carga).
+  const semana = volumeDaSemana(lista);
+  const maxKg = Math.max(1, ...semana.map((g) => g.kg));
+
   return (
+    <>
+    {semana.length > 0 && (
+      <Card padding="p-3">
+        <h2 className="font-heading text-base font-semibold text-foreground-950"><i className="ri-bar-chart-horizontal-line mr-1 text-primary-500"></i>Volume da semana por grupo</h2>
+        <div className="mt-2 space-y-1.5" data-testid="volume-semana">{semana.map((g) => (
+          <div key={g.grupo}><div className="flex justify-between text-xs"><span>{g.nome}</span><span className="text-foreground-600">{g.series} séries · {g.kg.toLocaleString('pt-BR')} kg</span></div>
+            <div className="h-1.5 rounded-full bg-background-200"><div className="h-1.5 rounded-full bg-primary-500" style={{ width: `${Math.round((g.kg / maxKg) * 100)}%` }}></div></div></div>))}</div>
+        <p className="mt-1 text-[11px] text-foreground-500">Desde segunda-feira. Volume = séries × repetições × carga.</p>
+      </Card>
+    )}
     <Card padding="p-3">
       <div className="flex items-center justify-between">
         <h2 className="font-heading text-base font-semibold text-foreground-950"><i className="ri-calendar-check-line mr-1 text-primary-500"></i>Treinos feitos</h2>
@@ -138,6 +153,7 @@ export default function HistoricoTreinos({ uid }: { uid?: string }) {
                     {w.duration_min ? ` · ${w.duration_min} min` : ''}{w.sets ? ` · ${w.sets} séries` : ''}{w.volume_kg ? ` · ${w.volume_kg.toLocaleString('pt-BR')} kg` : ''}{w.esforco ? ` · esforço ${w.esforco}/5` : ''}
                   </p>
                   {w.comentario && <p className="mt-1 text-sm text-foreground-700">“{w.comentario}”</p>}
+                  {textoTecnicas(w.tecnicas) && <p className="mt-1 text-xs text-secondary-800" data-testid="tecnicas-treino"><i className="ri-fire-line mr-1"></i>{textoTecnicas(w.tecnicas)}</p>}
                   {w.melhores && Object.keys(w.melhores).length > 0 && (
                     <p className="mt-1 text-xs text-foreground-600">{Object.entries(w.melhores).slice(0, 6).map(([n, m]) => `${n} ${m.weight}kg×${m.reps}`).join(' · ')}</p>
                   )}
@@ -152,5 +168,6 @@ export default function HistoricoTreinos({ uid }: { uid?: string }) {
         </div>
       )}
     </Card>
+    </>
   );
 }

@@ -12,6 +12,9 @@ export interface TreinoFeito {
   esforco?: number | null;
   comentario?: string | null;
   melhores?: Record<string, { weight: number; reps: number }>;
+  series_por_grupo?: Record<string, number>;
+  volume_por_grupo?: Record<string, number>; // B04: kg por grupo muscular
+  tecnicas?: Record<string, string[]>; // B04: técnicas avançadas usadas por exercício
   _docId?: string;
 }
 

@@ -10,7 +10,7 @@ import { fichaDoPerfil, avancarFicha, treinoDaFicha, type Ficha } from '@/lib/fi
 import { useWakeLock } from '@/lib/useWakeLock';
 import { sugerirCarga } from '@/lib/cargaSugerida';
 import VideoDoCoach from '@/components/feature/VideoDoCoach';
-import { alternativas, lesoesDoTexto, POR_ID, type Lesao } from '@/lib/exerciseDb';
+import { alternativas, grupoDoTexto, lesoesDoTexto, POR_ID, type Lesao } from '@/lib/exerciseDb';
 import { diaDaFichaCoach, sessaoDaFichaCoach, temFichaCoach, type FichaCoach } from '@/lib/coach/fichaCoach';
 import { guardarAndamento, lerAndamento, limparAndamento, seriesFeitas, type Origem, type TreinoAndamento } from '@/lib/treinoAndamento';
 import { apiOuGuardar, gravarOuGuardar } from '@/lib/pendentes';
@@ -42,6 +42,7 @@ import type { DadosCartao } from '@/lib/ferramentas/cartao';
 import { definirVoz, falar, fraseExercicio, fraseFim, fraseSerie, vozDisponivel, vozLigada } from '@/lib/ferramentas/vozCoach';
 import { feedbackAposSerie, type FeedbackSerie } from '@/lib/feedbackSerie';
 import { efeitoTecnica, rotuloTecnica } from '@/lib/tecnicas';
+import { resumoDoTreino } from '@/lib/volumeGrupo';
 import { bloqueadoLigado, desligarBloqueado, ligarBloqueado, mostrarNaTelaBloqueada } from '@/lib/treinoBloqueado';
 import { duplaAtual, enviarStatusDupla } from '@/lib/ferramentas/social';
 import { confirmar } from '../../lib/dialogo';
@@ -644,6 +645,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             {exercise.prevSession.sets.length > 0 && (
               <p className="mt-1 text-sm text-foreground-600">
                 <i className="ri-history-line mr-1 text-accent-600"></i>Última vez: {exercise.prevSession.sets.map((s) => `${s.weight} × ${s.reps}`).join(' · ')}
+                {(() => { const h = historicoSeries[exercise.name] ?? []; if (!h.length) return null; const pr = h.reduce((m, x) => (x.weight > m.weight || (x.weight === m.weight && x.reps > m.reps) ? x : m)); return <span className="ml-1 text-foreground-500" data-testid="recorde-exercicio"> · 🏆 Recorde: {pr.weight} × {pr.reps}</span>; })()}
               </p>
             )}
 
@@ -991,6 +993,8 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
             if (g && n > 0) seriesPorGrupo[g] = (seriesPorGrupo[g] ?? 0) + n;
           });
 
+          // B04 (10/12/2026): volume (kg) por grupo e técnicas usadas, guardados no treino para o histórico.
+          const { volume_por_grupo: volumePorGrupo, tecnicas: tecnicasUsadas } = resumoDoTreino(session.exercises.map((e) => ({ name: e.name, grupo: POR_ID[e.id]?.grupo ?? grupoDoTexto(e.muscleGroup), sets: (setsByEx[e.id] ?? []).filter((x) => x.completed) })));
           // Séries com "até a falha" ou nota: vão no treino salvo e na conversa com o coach.
           const notasSeries = session.exercises.flatMap((e) => (setsByEx[e.id] ?? []).filter((x) => x.falha || x.nota).map((x) => ({ ex: e.name, serie: x.set, falha: !!x.falha, nota: x.nota ?? '', carga: x.porLado ? `${x.weight}/lado` : x.weight, reps: x.reps })));
           // O que foi feito no intervalo também vai para o coach.
@@ -1011,6 +1015,8 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                 fc_media: fcSessao.media || null,
                 fc_maxima: fcSessao.maxima || null,
                 series_por_grupo: seriesPorGrupo,
+                volume_por_grupo: volumePorGrupo,
+                tecnicas: tecnicasUsadas,
                 melhores,
                 cardio: cardioFeito.map((c) => ({ tipo: c.tipo, minutos: c.minutos, km: c.distanciaKm ?? null, kcal: c.kcal ?? null })),
                 notas,
