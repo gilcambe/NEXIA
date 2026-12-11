@@ -15,10 +15,13 @@ export default function AvisoDetalhe({ avisos, inicial, fechar, ir }: { avisos: 
   
   // Ao abrir, entra no histórico
   useEffect(() => {
-    if (inicial !== undefined) {
+    if (inicial !== null) {
       history.pushState({ modal: true }, "");
       const fecharSeVoltar = (e: PopStateEvent) => {
-        if (e.state?.modal) fechar();
+        if (history.state?.modal) {
+          e.preventDefault();
+          fechar();
+        }
       };
       window.addEventListener("popstate", fecharSeVoltar);
       return () => {
