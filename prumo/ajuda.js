@@ -84,7 +84,7 @@
         <button class="btn sec" type="button" data-horas="72">Autorizar por 72 horas</button>
         ${ate ? '<button class="btn sec" type="button" data-horas="0">Cancelar autorização</button>' : ''}</div>
       <div class="card"><h3 style="margin:0 0 6px">📦 Seus dados (LGPD)</h3>
-        <button class="btn sec" id="aj-baixar" type="button">Baixar uma cópia de tudo</button>
+        <button class="btn sec" id="aj-baixar" type="button">Baixar uma cópia de tudo</button><button class="btn sec" id="aj-csv" type="button">Lançamentos em planilha (CSV)</button><div class="fraco">Guarde a cópia no seu computador ou na nuvem. O app lembra no Início quando passar 7 dias sem cópia.</div>
         <button class="btn sec" id="aj-relatorio" type="button">Baixar relatório do ano (planilha CSV)</button>
         <button class="btn sec" id="aj-relatorio-pdf" type="button">Relatório em PDF</button>
         <label style="margin-top:8px">Para apagar tudo, escreva APAGAR</label><input id="aj-conf" autocomplete="off">
@@ -103,6 +103,19 @@
         a.href = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' }));
         a.download = 'kernex-finance-meus-dados.json'; document.body.appendChild(a); a.click(); a.remove();
         msg('Cópia baixada.');
+      } catch (e) { msg(e.message); }
+    };
+    // F08 (10/12/2026): lançamentos em CSV (abre no Excel), além do JSON completo. Também conta como cópia.
+    el.querySelector('#aj-csv').onclick = async () => {
+      try {
+        const dados = await MB.api('meus_dados_exportar');
+        const ls = ((dados.colecoes || {}).lancamentos || []).slice().sort((x, y) => String(x.data).localeCompare(String(y.data)));
+        const cel = (v) => { const t = v == null ? '' : String(v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+        const linhas = [['Data', 'Descrição', 'Tipo', 'Categoria', 'Valor (R$)', 'Perfil', 'Origem']].concat(ls.map((l) => [l.data, l.descricao || l.estabelecimento || '', l.tipo, l.categoria, String(l.valor == null ? '' : l.valor).replace('.', ','), l.perfil || 'pf', l.origem || '']));
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(['\ufeff' + linhas.map((r) => r.map(cel).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+        a.download = 'kernex-finance-lancamentos.csv'; document.body.appendChild(a); a.click(); a.remove();
+        msg(ls.length + ' lançamento(s) baixados em CSV.');
       } catch (e) { msg(e.message); }
     };
     el.querySelector('#aj-relatorio').onclick = async () => {

@@ -32,7 +32,7 @@ async function montarPainel(c) {
   const prv = require('./previsto');
   const hoje = prv.hojeDe(agoraIso);
   const mes = hoje.slice(0, 7);
-  const [lancsTodos, contas, pagamentos, dividas, cartoes, gastos, carteira, pontos, scores, apos, orcS, cfgDiv, cfgSal, histS, insS, sp] = await Promise.all([
+  const [lancsTodos, contas, pagamentos, dividas, cartoes, gastos, carteira, pontos, scores, apos, orcS, cfgDiv, cfgSal, histS, insS, sp, bkS] = await Promise.all([
     listar(base.collection('lancamentos')), listar(base.collection('contas')), listar(base.collection('pagamentos')),
     listar(base.collection('dividas')), listar(base.collection('cartoes')), listar(base.collection('gastos')),
     listar(base.collection('carteira')), listar(base.collection('pontos')), listar(base.collection('scores')).catch(() => []),
@@ -40,6 +40,7 @@ async function montarPainel(c) {
     base.collection('config').doc('dividas').get(), base.collection('config').doc('salario').get(),
     base.collection('config').doc('score_hist').get(), base.collection('config').doc('insights').get(),
     require('./salario').agirSalario('salario_previsao', { mes }, c).catch(() => null),
+    base.collection('config').doc('backup').get().catch(() => null),
   ]);
   const sal = sp && sp[0] === 200 ? sp[1] : null;
   const orc = orcS && orcS.exists ? orcS.data() || {} : {};
@@ -144,6 +145,9 @@ async function montarPainel(c) {
   for (const p of (prev.itens || []).filter((x) => x.tipo === 'pagar' && dias(hoje, x.data) <= 5)) alertas.push({ id: 'vence-' + p.id, nivel: 'atencao', texto: `${p.nome} vence ${p.data === hoje ? 'hoje' : 'em ' + dias(hoje, p.data) + ' dia(s)'}.`, aba: 'mes' });
   for (const k of cartoes) { const d = Number(k.dia_vencimento); if (d >= diaHoje && d - diaHoje <= 5 && (k.fatura_atual || 0) > 0) alertas.push({ id: 'fatura-' + k.id, nivel: 'atencao', texto: `Fatura do ${k.nome} vence ${d === diaHoje ? 'hoje' : 'dia ' + d}.`, aba: 'mes' }); }
   for (const v of vencendo) alertas.push({ id: 'pontos-' + v.id, nivel: 'atencao', texto: `${v.programa}: pontos vencem em ${v.dias} dia(s).`, aba: 'beneficios' });
+  // F08 (10/12/2026): lembrete de cópia dos dados (backup) a cada 7 dias, só para quem já tem lançamentos.
+  { const ult = bkS && bkS.exists ? String((bkS.data() || {}).ultimo || '') : ''; const nd = ult ? dias(ult.slice(0, 10), hoje) : null;
+    if (lancsTodos.length && (nd == null || nd >= 7)) alertas.push({ id: 'backup', nivel: 'info', texto: nd == null ? 'Você ainda não baixou uma cópia dos seus dados.' : 'Faz ' + nd + ' dias desde a última cópia dos seus dados.', aba: 'ajuda', acao: 'Baixar cópia' }); }
   if (!comprometido_cadastrado) alertas.push({ id: 'fixas', nivel: 'info', texto: 'Cadastre suas contas fixas para o "pode gastar" ficar certo.', aba: 'raiox' });
 
   const conf = confianca({
