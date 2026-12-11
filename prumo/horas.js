@@ -45,7 +45,7 @@
           <div style="margin-top:8px">${r.deducoes.map((d) => `<div style="display:flex;justify-content:space-between"><span>${esc(d.nome)}</span><span>${d.valor == null ? '—' : '− ' + brl(d.valor)}</span></div>`).join('')}</div>
           <div style="display:flex;justify-content:space-between;font-weight:700;margin-top:6px"><span>Líquido estimado (MEI)</span><span>${r.liquido_estimado == null ? 'configure o DAS' : brl(r.liquido_estimado)}</span></div>
           <div class="fraco" style="margin-top:6px">${r.premissas.map(esc).join('<br>')}<br>${esc(r.aviso)}</div>
-          ${r.por_cliente.map((p) => `<div style="display:flex;justify-content:space-between;margin-top:4px"><span>${esc(p.cliente)} · ${esc(p.horas)}</span><span>${brl(p.bruto)}</span></div>`).join('')}
+          ${r.por_cliente.map((p) => `<div style="display:flex;justify-content:space-between;margin-top:4px;align-items:center"><span>${esc(p.cliente)} · ${esc(p.horas)}</span><span>${brl(p.bruto)} <button class="btn sec mini" type="button" style="margin-top:0" data-relatorio="${esc(p.cliente_id)}">📄 Relatório e nota</button></span></div>`).join('')}
           <button class="btn sec" id="horas-csv" type="button" style="margin-top:8px">⬇️ Exportar CSV do mês</button></div>
         <div class="card"><h3 style="margin:0 0 6px">✍️ Lançar horas à mão</h3>
           <label>Cliente</label><select id="hm-cliente">${clientes.filter((c) => c.ativo !== false).map((c) => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select>
@@ -78,6 +78,29 @@
         if (bi) bi.onclick = async () => { await chamar('horas_timer_iniciar', { cliente_id: el.querySelector('#horas-cliente').value, descricao: el.querySelector('#horas-desc').value }); desenhar(); };
       }
       el.querySelector('#horas-mes').onchange = (e) => { mes = e.target.value || mes; desenhar(); };
+      // F07 (10/12/2026): relatório do mês por cliente (copiar / imprimir em PDF) e rascunho de NFS-e com os dados da última nota.
+      el.querySelectorAll('[data-relatorio]').forEach((bt) => { bt.onclick = async () => {
+        const x = await chamar('horas_relatorio', { mes, cliente_id: bt.dataset.relatorio });
+        const n = x.rascunho_nfse; const ns = x.nfse_salva || {};
+        const d = document.createElement('dialog'); d.style.maxWidth = '640px';
+        d.innerHTML = '<h3 style="margin-top:0">📄 ' + esc(x.cliente) + ' — ' + esc(x.mes.slice(5) + '/' + x.mes.slice(0, 4)) + '</h3>'
+          + '<pre id="hr-txt" style="white-space:pre-wrap;font-size:13px;background:#0B1530;padding:10px;border-radius:10px">' + esc(x.texto) + '</pre>'
+          + '<div class="linha"><button class="btn sec" type="button" data-x="copiar">Copiar relatório</button><button class="btn sec" type="button" data-x="pdf">Imprimir / salvar PDF</button></div>'
+          + '<h4>🧾 Rascunho da NFS-e</h4><div class="fraco">' + esc(n.aviso) + '</div>'
+          + '<pre id="hr-nf" style="white-space:pre-wrap;font-size:13px;background:#0B1530;padding:10px;border-radius:10px">' + esc(['Tomador: ' + (n.tomador || ''), 'CNPJ/CPF: ' + (n.documento || '(preencha abaixo)'), 'Município: ' + (n.municipio || '(preencha abaixo)'), 'Código do serviço: ' + (n.codigo_servico || '(preencha abaixo)'), 'Valor: ' + brl(n.valor), 'Descrição: ' + n.descricao].join('\n')) + '</pre>'
+          + '<button class="btn sec" type="button" data-x="copiar-nf">Copiar dados da nota</button>'
+          + '<details style="margin-top:8px"><summary class="fraco">Dados da nota deste cliente (ficam guardados para o próximo mês)</summary>'
+          + [['tomador', 'Tomador (razão social)'], ['documento', 'CNPJ/CPF do tomador'], ['municipio', 'Município'], ['codigo_servico', 'Código do serviço'], ['descricao', 'Descrição padrão do serviço'], ['referencia', 'Referência (ex.: nº do pedido)']].map(([k, r]) => '<label>' + esc(r) + '</label><input data-nf="' + k + '" value="' + esc(ns[k] || '') + '">').join('')
+          + '<button class="btn" type="button" data-x="salvar-nf" style="margin-top:8px">Salvar dados da nota</button></details>'
+          + '<div class="linha" style="margin-top:12px"><button class="btn sec" type="button" data-x="fechar">Fechar</button></div>';
+        document.body.appendChild(d); d.showModal(); d.addEventListener('close', () => d.remove());
+        const copiar = async (t) => { try { await navigator.clipboard.writeText(t); msg('Copiado.'); } catch { msg('Não deu para copiar; selecione o texto e copie.', true); } };
+        d.querySelector('[data-x=fechar]').onclick = () => d.close();
+        d.querySelector('[data-x=copiar]').onclick = () => copiar(x.texto);
+        d.querySelector('[data-x=copiar-nf]').onclick = () => copiar(d.querySelector('#hr-nf').textContent);
+        d.querySelector('[data-x=pdf]').onclick = () => { const w = window.open('', '_blank'); if (!w) { msg('Libere as janelas do site para imprimir.', true); return; } w.document.write('<title>Relatório de horas</title><pre style="font:14px/1.5 system-ui;white-space:pre-wrap">' + esc(x.texto) + '</pre>'); w.document.close(); w.print(); };
+        d.querySelector('[data-x=salvar-nf]').onclick = async () => { const dados = { cliente_id: bt.dataset.relatorio }; d.querySelectorAll('[data-nf]').forEach((i) => { dados[i.dataset.nf] = i.value.trim(); }); await chamar('horas_nfse_salvar', dados); d.close(); msg('Dados da nota salvos. Abra o relatório de novo para ver o rascunho atualizado.'); };
+      }; });
       el.querySelector('#horas-csv').onclick = async () => { const x = await chamar('horas_exportar', { mes }); baixar(x.csv, x.nome_arquivo); };
       el.querySelector('#hm-salvar').onclick = async () => {
         await chamar('horas_sessao_salvar', { cliente_id: el.querySelector('#hm-cliente').value, data: el.querySelector('#hm-data').value, inicio: el.querySelector('#hm-ini').value, fim: el.querySelector('#hm-fim').value, descricao: el.querySelector('#hm-desc').value });
