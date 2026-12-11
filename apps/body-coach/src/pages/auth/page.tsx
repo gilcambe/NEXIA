@@ -4,6 +4,7 @@ import { useAuth } from '@/components/feature/AuthContext';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { getFirebase } from '@/lib/firebaseClient';
 import { guardarCodigoDigitado } from '@/lib/acesso';
+import { ehAndroid, linkParaChrome, navegadorInterno } from '@/lib/navegadorInterno';
 
 
 type Mode = 'login' | 'signup';
@@ -11,6 +12,7 @@ type Mode = 'login' | 'signup';
 export default function Auth() {
   const navigate = useNavigate();
   const { signIn, signUp, signInGoogle } = useAuth();
+  const [interno] = useState(() => navegadorInterno());
   const location = useLocation();
   // Volta para onde a pessoa estava (ex.: a loja de um coach) depois de entrar.
   const voltar = (location.state as { from?: string } | null)?.from;
@@ -196,6 +198,14 @@ export default function Auth() {
             )}
             Entrar com Google
           </button>
+          {interno && (
+            <div data-testid="aviso-navegador-interno" className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              <p>O {interno} não deixa entrar com Google aqui dentro. Abra no navegador do celular, ou entre com e-mail abaixo.</p>
+              {ehAndroid()
+                ? <a href={linkParaChrome(window.location.href)} className="mt-2 inline-block rounded-md bg-amber-500 px-3 py-1.5 font-semibold text-white">Abrir no Chrome</a>
+                : <p className="mt-1 font-semibold">Toque em ••• (no canto) e depois em “Abrir no navegador”.</p>}
+            </div>
+          )}
 
           <div className="mt-5 flex items-center gap-3 text-xs text-foreground-400">
             <span className="h-px flex-1 bg-background-200" />

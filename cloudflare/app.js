@@ -150,10 +150,14 @@ async function webConfigFromServiceAccount(env, fetchImpl) {
 const KERNEX_HOSTS = ['kernex.com.br', 'bodycoach.kernex.com.br', 'cortex.kernex.com.br', 'finance.kernex.com.br'];
 function authDomainProprio(env, request) {
   if (!request) return '';
-  if (String(env.KERNEX_AUTH_PROPRIO || '').trim() === '1') {
+  // '1' liga em todos os hosts da lista; ou uma lista separada por vírgula liga só nesses
+  // (ex.: "bodycoach.kernex.com.br"), para ligar um domínio por vez, conforme ele é cadastrado no Google.
+  const liga = String(env.KERNEX_AUTH_PROPRIO || '').trim().toLowerCase();
+  if (liga) {
     let host = '';
     try { host = new URL(request.url).hostname.toLowerCase(); } catch { host = ''; }
-    if (KERNEX_HOSTS.includes(host)) return host;
+    const escolhidos = liga === '1' ? KERNEX_HOSTS : liga.split(',').map((h) => h.trim()).filter(Boolean);
+    if (KERNEX_HOSTS.includes(host) && escolhidos.includes(host)) return host;
   }
   const dom = String(env.FIREBASE_AUTH_PROXY_DOMAIN || '').trim();
   if (!dom || !request.headers.get('X-Nexia-Proxy')) return '';

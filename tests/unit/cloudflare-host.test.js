@@ -301,6 +301,11 @@ test('CF-AUTH-KERNEX. domínios Kernex usam o próprio host como authDomain só 
   // sem a variável: nada muda, nem nos domínios Kernex
   assert.strictEqual(authDomainProprio({}, req('https://bodycoach.kernex.com.br/api/firebase-config')), '');
   assert.strictEqual(authDomainProprio({ KERNEX_AUTH_PROPRIO: '0' }, req('https://bodycoach.kernex.com.br/api/firebase-config')), '');
+  // lista: liga só nos domínios escolhidos (um por vez, conforme o cadastro no Google)
+  const SO_BC = { KERNEX_AUTH_PROPRIO: 'bodycoach.kernex.com.br' };
+  assert.strictEqual(authDomainProprio(SO_BC, req('https://bodycoach.kernex.com.br/api/firebase-config')), 'bodycoach.kernex.com.br');
+  assert.strictEqual(authDomainProprio(SO_BC, req('https://finance.kernex.com.br/api/firebase-config')), '', 'finance fica como hoje');
+  assert.strictEqual(authDomainProprio({ KERNEX_AUTH_PROPRIO: 'evil.com,bodycoach.kernex.com.br' }, req('https://evil.com/x')), '', 'só hosts Kernex');
   const cfg = await handleRequest(req('https://bodycoach.kernex.com.br/api/firebase-config'), { ASSETS: fakeAssets(FILES), FIREBASE_API_KEY: 'k', FIREBASE_AUTH_DOMAIN: 'nexia-c8710.firebaseapp.com', KERNEX_AUTH_PROPRIO: '1' }, { getFunction: () => null }).then(r => r.json());
   assert.strictEqual(cfg.authDomain, 'bodycoach.kernex.com.br');
 });
