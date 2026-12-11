@@ -104,7 +104,8 @@
     return lista;
   }
 
-  function obterPainelExec() {
+    function obterPainelExec() {
+
     return (typeof window !== 'undefined' && window.MB && window.MB.painelExec)
       || (typeof require === 'function' ? (() => { try { return require('./painel-exec.js'); } catch { return null; } })() : null);
   }
