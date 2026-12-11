@@ -96,7 +96,7 @@ async function montarPainel(c) {
   const proximas_contas = [
     ...prv.previstos(lancs, 'data', hoje).filter((l) => l.tipo === 'despesa' && !totalRepetido(l) && !String(l.data).startsWith(mes) && String(l.data) <= ate45)
       // Dono 10/12: a fatura paga antes do vencimento leva o pago_em junto, para a tela mostrar "paga em 30/12".
-      .map((l) => ({ id: l.id, data: String(l.data), nome: l.descricao || 'Conta', valor: Number(l.valor) || 0, origem: /fatura|cartao/i.test(String(l.documento || '') + String(l.categoria || '') + String(l.descricao || '')) ? 'fatura' : 'conta', ...(l.pago_em ? { pago_em: String(l.pago_em).slice(0, 10) } : {}) })),
+      .map((l) => ({ id: l.id, data: String(l.data), nome: l.descricao || 'Conta', valor: Number(l.valor) || 0, origem: /fatura|cartao/i.test(String(l.documento || '') + String(l.categoria || '') + String(l.descricao || '')) ? 'fatura' : 'conta', ...(l.categoria === 'fatura' ? { fatura_id: l.id } : {}), ...(l.pago_em ? { pago_em: String(l.pago_em).slice(0, 10) } : {}) })),
     ...Object.entries(faturasLidas).filter(([v]) => !v.startsWith(mes) && v <= ate45).map(([v, x]) => ({ data: v, nome: 'Fatura do cartão', valor: x, origem: 'fatura' })),
   ].map((x) => ({ ...x, dias: dias(hoje, x.data) })).sort((a, b) => a.data.localeCompare(b.data));
   const faturasMes = r2(Object.entries(faturasLidas).filter(([v]) => v.startsWith(mes)).reduce((t, [, x]) => t + x, 0));
@@ -166,7 +166,7 @@ async function montarPainel(c) {
     mes_detalhe: (() => {
       // Agenda do que falta pagar no mês, em ordem de data; vermelho só se vence em até 3 dias e passa do saldo.
       const itens = [
-        ...(prev.itens || []).filter((x) => x.tipo === 'pagar').map((x) => ({ data: x.data, nome: x.nome, valor: Number(x.valor) || 0, origem: x.origem })),
+        ...(prev.itens || []).filter((x) => x.tipo === 'pagar').map((x) => ({ data: x.data, nome: x.nome, valor: Number(x.valor) || 0, origem: x.origem, ...(x.fatura ? { fatura_id: x.id } : {}) })),
         ...fixas.filter((x) => x.dia && x.dia >= diaHoje).map((x) => ({ data: mes + '-' + String(x.dia).padStart(2, '0'), nome: x.nome, valor: Number(x.valor) || 0, origem: 'fixa' })),
         ...fixas.filter((x) => !x.dia).map((x) => ({ data: null, nome: x.nome, valor: Number(x.valor) || 0, origem: 'fixa' })),
         ...Object.entries(faturasLidas).filter(([v]) => v.startsWith(mes)).map(([v, x]) => ({ data: v, nome: 'Fatura do cartão', valor: x, origem: 'fatura' })),

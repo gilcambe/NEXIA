@@ -46,7 +46,8 @@ function resumoPrevisto({ lancs, pagamentos, dividas, fixas }, mes, hoje) {
   for (const l of previstos((lancs || []).filter((x) => x.perfil !== 'pj'), 'data', hoje)) {
     if (!String(l.data).startsWith(mes)) continue;
     if (l.tipo === 'receita') itens.push({ tipo: 'receber', origem: 'lancamento', id: l.id, colecao: 'lancamentos', nome: l.descricao, data: l.data, valor: l.valor });
-    else if (l.tipo === 'despesa') itens.push({ tipo: 'pagar', origem: 'lancamento', id: l.id, colecao: 'lancamentos', nome: l.descricao, data: l.data, valor: l.valor });
+    // F03 (10/12/2026): fatura já paga (pago_em, mesmo antes do vencimento) não entra mais no a pagar.
+    else if (l.tipo === 'despesa' && !(l.categoria === 'fatura' && l.pago_em)) itens.push({ tipo: 'pagar', origem: 'lancamento', id: l.id, colecao: 'lancamentos', nome: l.descricao, data: l.data, valor: l.valor, ...(l.categoria === 'fatura' ? { fatura: true } : {}) });
   }
   for (const p of previstos(pagamentos, 'data_pagamento', hoje)) {
     if (!String(p.data_pagamento).startsWith(mes)) continue;
