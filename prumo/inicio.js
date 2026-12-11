@@ -88,7 +88,7 @@
         <button class="card" type="button" data-como="recebi"><div class="r">Recebi</div><div class="v">${val(k.recebi, 'ki-in')}</div>${k.recebi_estimado ? '<div class="r" style="font-size:10px">com adiantamento estimado</div>' : ''}</button>
         <button class="card" type="button" data-como="pagar"><div class="r">A pagar</div><div class="v">${val(k.a_pagar, 'ki-out')}</div></button>
       </div>
-      ${(p.proximas_contas || []).length ? `<section class="card ki-larga" aria-label="Próximas contas"><div class="ki-lin"><b>Próximas contas</b><span class="fraco">depois deste mês</span></div>${p.proximas_contas.slice(0, 3).map((x) => `<div class="ki-ult"><span>${esc(x.nome)}<br><span class="d">vence ${esc(x.data.slice(8, 10) + '/' + x.data.slice(5, 7))} · em ${x.dias} dia(s)</span></span><span class="val ki-out">${brl(x.valor)}</span></div>`).join('')}</section>` : ''}
+      ${(p.proximas_contas || []).length ? `<section class="card ki-larga" aria-label="Próximas contas"><div class="ki-lin"><b>Próximas contas</b><span class="fraco">depois deste mês</span></div>${p.proximas_contas.slice(0, 3).map((x) => `<div class="ki-ult"><span>${esc(x.nome)}<br><span class="d">${x.pago_em ? 'paga em ' + esc(x.pago_em.slice(8, 10) + '/' + x.pago_em.slice(5, 7)) + ', ' : ''}vence ${esc(x.data.slice(8, 10) + '/' + x.data.slice(5, 7))}${x.pago_em ? '' : ' · em ' + x.dias + ' dia(s)'}</span></span><span style="white-space:nowrap"><span class="val ki-out">${brl(x.valor)}</span>${x.fatura_id ? (x.pago_em ? ` <button type="button" class="chip" data-despagar="${esc(x.fatura_id)}">desfazer</button>` : ` <button type="button" class="chip" data-pagar-fatura="${esc(x.fatura_id)}" data-valor="${x.valor}">Pagar</button>`) : ''}</span></div>`).join('')}</section>` : ''}
       <div style="display:grid;gap:12px">
         <section class="card" aria-label="Mês">
           <div class="ki-lin"><b>Gasto do mês</b><span class="fraco">${barraMes ? barraMes.pct + '% da renda' : ''}</span></div>
@@ -135,6 +135,9 @@
     el.querySelectorAll('[data-dispensar]').forEach((b) => { b.onclick = async () => { try { await MB.api('insight_dispensar', { id: b.dataset.dispensar }); b.closest('.ki-alerta').remove(); } catch { /* erro já mostrado */ } }; });
     const todos = el.querySelector('#ki-todos'); if (todos) todos.onclick = () => MB.abrirAba('documentos');
     const pri = el.querySelector('#ki-primeiro'); if (pri) pri.onclick = () => MB.abrirLancar();
+    // F03 (10/12/2026): pagar a fatura antes do vencimento (paga em 30/12, vence em 10/01) e desfazer.
+    el.querySelectorAll('[data-pagar-fatura]').forEach((b) => { b.onclick = () => MB.ui.formulario('Pagar fatura', [{ nome: 'pago_em', rotulo: 'Pago em', tipo: 'date', valor: new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10) }, { nome: 'valor', rotulo: 'Valor pago (R$)', tipo: 'number', valor: b.dataset.valor }], (d) => MB.api('fatura_pagar', { fatura_id: b.dataset.pagarFatura, pago_em: d.pago_em, valor: Number(d.valor) })); });
+    el.querySelectorAll('[data-despagar]').forEach((b) => { b.onclick = async () => { if (!confirm('Desfazer o pagamento desta fatura?')) return; try { await MB.api('fatura_despagar', { fatura_id: b.dataset.despagar }); MB.abrirAba('inicio'); } catch { /* erro já mostrado */ } }; });
     // Dono 03/12: "não tá aparecendo o local de lista de compras" — atalhos no topo do Início.
     el.querySelector('#ki-compras').onclick = () => MB.abrirAba('compras');
     el.querySelector('#ki-falar').onclick = () => { if (MB.falar) MB.falar.abrir({ ouvir: true }); };

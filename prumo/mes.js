@@ -27,7 +27,7 @@
         : '<p class="sub" style="margin:6px 0 0">Mande o holerite ou informe o salário para eu calcular o que ainda cai.</p>'}
         <button class="btn sec" type="button" data-ir="orcamento">Ver salário e holerite</button></section>
       <section class="card"><div style="display:flex;justify-content:space-between"><b>📅 A pagar até o fim do mês</b><b class="kh-out">${H.brl(m.a_pagar_total || 0)}</b></div>
-        ${m.a_pagar_itens.length ? m.a_pagar_itens.map((x) => `<div class="kh-ag"><span>${dm(x.data)} · ${H.esc(x.nome)}${x.risco ? ' <b class="kh-neg">· falta saldo</b>' : ''}</span><span class="${x.risco ? 'kh-neg' : 'kh-out'}" style="font-weight:600;white-space:nowrap">${H.brl(x.valor)}</span></div>`).join('')
+        ${m.a_pagar_itens.length ? m.a_pagar_itens.map((x) => `<div class="kh-ag"><span>${dm(x.data)} · ${H.esc(x.nome)}${x.risco ? ' <b class="kh-neg">· falta saldo</b>' : ''}</span><span class="${x.risco ? 'kh-neg' : 'kh-out'}" style="font-weight:600;white-space:nowrap">${H.brl(x.valor)}${x.fatura_id ? ` <button class="btn sec mini" type="button" style="margin-top:0" data-pagar-fatura="${H.esc(x.fatura_id)}" data-valor="${x.valor}">Pagar</button>` : ''}</span></div>`).join('')
           : '<p class="sub" style="margin:8px 0 0">Nada a pagar cadastrado. Mande a fatura ou cadastre as contas fixas.</p>'}
         <button class="btn sec" type="button" id="km-fatura">＋ Lançar fatura do cartão</button>
 </section>
@@ -61,6 +61,11 @@
     const ver = (i) => { const x = pm[i]; if (!x || !lst) return; el.querySelectorAll('#km-chips .chip').forEach((b) => { const on = Number(b.dataset.m) === i; b.setAttribute('aria-pressed', String(on)); b.style.background = on ? '#2F6BFF' : ''; });
       lst.innerHTML = `<div style="display:flex;justify-content:space-between;margin-top:6px"><b>${MESES[Number(x.mes.slice(5, 7)) - 1]} ${x.mes.slice(0, 4)}</b><b class="kh-out">${H.brl(x.total)}</b></div>` + (x.itens.length ? x.itens.map((it, j) => `<div class="kh-ag"><span>${dm(it.data)} · ${H.esc(it.nome)}</span><span style="white-space:nowrap"><span class="kh-out" style="font-weight:600">${H.brl(it.valor)}</span>${it.id ? ` <button type="button" class="chip" data-ed="${j}" aria-label="Editar">✏️</button> <button type="button" class="chip" data-del="${j}" aria-label="Apagar">🗑</button>` : ''}</span></div>`).join('') : '<p class="sub">Nada previsto neste mês.</p>'); };
     el.querySelectorAll('#km-chips .chip').forEach((b) => { b.onclick = () => ver(Number(b.dataset.m)); });
+    // F03 (10/12/2026): "Pagar fatura" — grava o pagamento ligado à fatura (pago_em), sem criar segunda despesa.
+    el.querySelectorAll('[data-pagar-fatura]').forEach((b) => { b.onclick = () => U.formulario('Pagar fatura', [
+      { nome: 'pago_em', rotulo: 'Pago em', tipo: 'date', valor: new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10) },
+      { nome: 'valor', rotulo: 'Valor pago (R$)', tipo: 'number', valor: b.dataset.valor },
+    ], (d) => MB.api('fatura_pagar', { fatura_id: b.dataset.pagarFatura, pago_em: d.pago_em, valor: Number(d.valor) })); });
     // Dono 20/11: "tudo deve ter incluir, editar e apagar". Conta e fatura lançadas: editar valor/data ou apagar.
     let mesAberto = 0; const verAntes = ver; const verMes = (i) => { mesAberto = i; verAntes(i); };
     el.querySelectorAll('#km-chips .chip').forEach((b) => { b.onclick = () => verMes(Number(b.dataset.m)); });

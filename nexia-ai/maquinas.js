@@ -48,7 +48,9 @@ function createMaquinas({ env = process.env, driver, agora = () => new Date() } 
   // os PCs com Ollama pegam todo o resto e usam o modelo que tiverem (agente.ps1 cai no do config).
   async function pegarTarefa(nome, modelos = []) {
     const souAgy = modelos.includes('agy');
-    const lista = (await d().list('', 'tarefas_locais', false))
+    // F01 (10/12/2026): os PCs perguntam várias vezes por minuto; ler a coleção toda (centenas de tarefas já feitas)
+    // a cada pergunta era ~2 milhões de leituras/dia no D1 grátis. Agora o banco só devolve as pendentes (índice).
+    const lista = (await d().list('', 'tarefas_locais', false, [{ campo: 'status', valor: 'pendente', bruto: true }]))
       .filter(t => t.fields.status === 'pendente' && (souAgy ? t.fields.modelo === 'agy' : t.fields.modelo !== 'agy'));
     if (!lista.length) return null;
     lista.sort((x, y) => (x.create_time < y.create_time ? -1 : 1));

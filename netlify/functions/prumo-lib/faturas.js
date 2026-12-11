@@ -80,7 +80,7 @@ const idDoItem = (faturaId, item, ocorrencia) => 'fi-' + crypto.createHash('sha1
 
 
 async function agirFaturas(acao, body, c) {
-  if (!['fatura_gravar', 'fatura_itemizar', 'fatura_itens', 'fatura_agregadas', 'fatura_pagar', 'fatura_pagamento_vincular'].includes(acao)) return null;
+  if (!['fatura_gravar', 'fatura_itemizar', 'fatura_itens', 'fatura_agregadas', 'fatura_pagar', 'fatura_despagar', 'fatura_pagamento_vincular'].includes(acao)) return null;
   const { base, listar, agoraIso } = c;
   const col = base.collection('lancamentos');
   const arq = base.collection('lancamentos_arquivados');
@@ -128,6 +128,20 @@ async function agirFaturas(acao, body, c) {
       cartao_id: fatura.cartao_id || null, status: statusInicial(pagoEm, hoje), origem: 'fatura_pagar', criado_em: antigo.criado_em || agoraIso, atualizado_em: agoraIso });
     if (quitada) await col.doc(fatura.id).set({ ...fatura, pago_em: pagoEm, pagamento_id: pagId });
     return [200, { ok: true, id: pagId, fatura_id: fatura.id, pago_em: pagoEm, vencimento: String(fatura.vencimento || fatura.data).slice(0, 10), valor, quitada }];
+  }
+
+  // F03 (10/12/2026): desfazer o "Pagar fatura" (regra do dono: tudo pode ser desfeito). Apaga o pagamento ligado
+  // e tira pago_em/pagamento_id da fatura; a fatura volta para o "a pagar".
+  if (acao === 'fatura_despagar') {
+    const faturaId = texto(body.fatura_id, 80);
+    if (!faturaId) return [400, { error: 'Diga qual fatura.' }];
+    const snap = await col.doc(faturaId).get();
+    const fatura = snap && snap.exists ? { id: faturaId, ...snap.data() } : null;
+    if (!ehFatura(fatura)) return [404, { error: 'Não achei essa fatura.' }];
+    if (fatura.pagamento_id) await col.doc(String(fatura.pagamento_id)).delete();
+    const { pago_em, pagamento_id, ...resto } = fatura; // eslint-disable-line no-unused-vars
+    await col.doc(faturaId).set(resto);
+    return [200, { ok: true, fatura_id: faturaId }];
   }
 
   // fatura_gravar: regrava o total no vencimento (só quando a ação é esta — as ações de
