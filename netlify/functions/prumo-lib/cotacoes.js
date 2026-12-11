@@ -317,6 +317,20 @@ async function agirCotacoes(acao, body, c) {
   }
   const mudou = r.itens.filter((i) => { const v = i.vivo; const g = i.ticker && guardadas[i.ticker]; return i.ticker && v && !v.desatualizada && v.preco && !(g && g.preco === v.preco && g.data_hora === v.data_hora); });
   try { await Promise.all(mudou.map((i) => col.doc(i.ticker).set({ preco: i.vivo.preco, variacao_dia_pct: i.vivo.variacao_dia_pct, fonte: i.vivo.fonte, data_hora: i.vivo.data_hora }))); } catch (e) { /* guardar é opcional */ }
+  // F05 (10/12/2026): um ponto por dia do total da carteira, para o gráfico de evolução e para provar que a
+  // cotação está andando. Só com cotação nova (não grava ponto com preço todo desatualizado).
+  try {
+    const evo = c.base.collection('carteira_evolucao');
+    const dia = new Date(agora.getTime() - 3 * 3600000).toISOString().slice(0, 10); // dia em Brasília
+    const algumNovo = r.itens.some((i) => i.vivo && !i.vivo.desatualizada);
+    const pontos = (await c.listar(evo)).filter((x) => x && x.data && x.total > 0);
+    const deHoje = pontos.find((x) => x.data === dia);
+    if (algumNovo && r.total > 0 && (!deHoje || deHoje.total !== r.total)) { // grava só se mudou (a tela pede a cada minuto no pregão)
+      await evo.doc(dia).set({ data: dia, total: r.total, em: agora.toISOString() });
+      if (deHoje) deHoje.total = r.total; else pontos.push({ data: dia, total: r.total });
+    }
+    r.evolucao = pontos.sort((x, y) => String(x.data).localeCompare(String(y.data))).slice(-120).map((x) => ({ data: x.data, total: x.total }));
+  } catch (e) { r.evolucao = []; }
   const cfg = await c.base.collection('config').doc('alocacao').get();
   const alvo = cfg && cfg.exists ? (cfg.data() || {}).alvo : null;
   r.assessor.alocacao_alvo = alvo || null;
