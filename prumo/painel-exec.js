@@ -32,7 +32,7 @@ function filtrarTransacoes(transacoes = [], filtros = {}) {
     if (ano != null && tAno !== Number(ano)) return false;
     if (mes != null && tMes !== Number(mes)) return false;
     if (categoria != null && t.categoria !== categoria) return false;
-    if (cartao != null && t.cartao !== cartao) return false;
+    if (cartao != null && t.cartao !== cartao && t.conta !== cartao) return false;
     return true;
   });
 }
