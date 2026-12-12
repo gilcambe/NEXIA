@@ -108,7 +108,24 @@ async function comunidade(body, uid, db, eu) {
     const antes = Number(body.antes) || 0;
     const q = antes ? feed.where('em', '<', antes).orderBy('em', 'desc').limit(10) : feed.orderBy('em', 'desc').limit(10);
     const snap = await q.get();
-    const posts = snap.docs.map((d) => { const p = d.data(); const curt = Array.isArray(p.curtidas) ? p.curtidas : []; return { id: d.id, autor: p.autor, nome: p.nome, foto: p.foto || '', texto: p.texto || '', imagem: p.imagem || '', em: p.em, curtidas: curt.length, curti: curt.includes(uid), meu: p.autor === uid, coach: p.autor === equipe, tipo: p.tipo || '' }; });
+    const posts = snap.docs.map((d) => {
+      const p = d.data();
+      const curt = Array.isArray(p.curtidas) ? p.curtidas : [];
+      return {
+        id: d.id,
+        autor: p.autor,
+        nome: p.nome,
+        foto: p.foto || '',
+        texto: p.texto || '',
+        imagem: p.imagem || '',
+        em: p.em,
+        curtidas: curt.length,
+        curti: curt.includes(uid),
+        meu: p.autor === uid,
+        coach: p.autor === equipe,
+        tipo: p.tipo || ''
+      };
+    });
     return [200, { posts, souCoach: eu.papel === 'coach', mais: posts.length === 10 }];
   }
   if (acao === 'feed_postar') {
@@ -116,7 +133,18 @@ async function comunidade(body, uid, db, eu) {
     const imagem = body.imagem ? (IMAGEM_OK(body.imagem) ? body.imagem : null) : '';
     if (imagem === null) return [400, { error: 'Foto inválida ou grande demais.' }];
     if (!texto && !imagem) return [400, { error: 'Escreva algo ou escolha uma foto.' }];
-    const post = { autor: uid, nome: eu.nome || 'Aluno', foto: eu.foto || '', texto, imagem, em: Date.now(), curtidas: [], tipo: body.tipo === 'treino' ? 'treino' : '' };
+    const anonimo = body.anonimo === true;
+    const post = {
+      autor: uid,
+      nome: anonimo ? `Atleta ${Math.floor(Math.random() * 9000) + 1000}` : (eu.nome || 'Aluno'),
+      foto: anonimo ? '' : (eu.foto || ''),
+      texto,
+      imagem,
+      em: Date.now(),
+      curtidas: [],
+      tipo: body.tipo === 'treino' ? 'treino' : '',
+      anonimo
+    };
     const r = await feed.add(post);
     // post do coach avisa a equipe no celular (post de aluno não, para não virar barulho)
     if (eu.papel === 'coach') {
