@@ -17,7 +17,7 @@
     const botoes = x.colecao && x.id
       ? `<div class="linha" style="margin:4px 0 8px"><button type="button" class="btn mini" data-prv="confirmar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}">${receber ? '✅ Caiu' : '✅ Paguei'}</button>`
         + `<button type="button" class="btn sec mini" data-prv="adiar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}">${receber ? 'Ainda não caiu' : 'Ainda não paguei'}</button>`
-        + `<button type="button" class="btn sec mini" data-prv="editar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}" data-nome="${esc(x.nome || '')}" data-valor="${esc(x.valor || '')}" data-data="${esc(x.data || '')}" aria-label="Editar">✏️</button>`
+        + `<button type="button" class="btn sec mini" data-prv="editar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}" aria-label="Editar">✏️</button>`
         + `<button type="button" class="btn sec mini" data-prv="apagar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}" aria-label="Apagar">🗑️</button></div>`
       : '<div class="fraco" style="margin-bottom:6px">Estimativa pela parcela cadastrada.</div>';
     return `<div class="item"><span>${esc(x.nome)} <span class="fraco">${esc(dm(x.data))}</span></span><span class="v">${brl(x.valor)}</span></div>${botoes}`;
@@ -25,10 +25,10 @@
 
   /** Cartão "Previsto" com a receber e a pagar (itens vêm do servidor). Vazio se não há nada previsto. */
   function cartao(itens, titulo) {
-    const lista = Array.isArray(itens) ? itens : [];
-    if (!lista.length) return '';
-    return `<div class="card" id="prv-cartao"><b>${esc(titulo || 'Previsto')}</b><div class="fraco">Ainda não aconteceu: só conta quando cair.</div>${lista.map(linha).join('')}</div>`;
-  }
+  const lista = Array.isArray(itens) ? itens : [];
+  if (!lista.length) return '';
+  return `<div class="card" id="prv-cartao"><b>${esc(titulo || 'Previsto')}</b><div class="fraco">Ainda não aconteceu: só conta quando cair.</div>${lista.map(linha).join('')}</div>`;
+}
 
   /** Liga os botões [data-prv] dentro de el. Confere se o botão existe antes de ligar. */
   function ligar(el) {
@@ -39,31 +39,34 @@
       const corpo = () => ({ colecao: b.dataset.colecao, id: b.dataset.id });
       if (b.dataset.prv === 'confirmar') {
         b.onclick = () => MB.api('previsto_confirmar', corpo()).then(() => { if (ui.ok) ui.ok('✅ Confirmado.'); if (ui.recarregar) ui.recarregar(); });
-      } else if (b.dataset.prv === 'apagar') { // dono 19/11: "não tem botão de apagar"
+      } else if (b.dataset.prv === 'apagar') {
         const acao = { lancamentos: 'lanc_apagar', pagamentos: 'pagamento_apagar' }[b.dataset.colecao];
-        b.onclick = () => { if (!acao || !confirm('Apagar este item?')) return; MB.api(acao, { id: b.dataset.id }).then(() => { if (ui.ok) ui.ok('🗑️ Apagado.'); if (ui.recarregar) ui.recarregar(); }); };
+        b.onclick = () => { if (!acao || !confirm('Tem certeza que quer apagar este item?')) return; MB.api(acao, { id: b.dataset.id }).then(() => { if (ui.ok) ui.ok('🗑️ Apagado.'); if (ui.recarregar) ui.recarregar(); }); };
       } else if (b.dataset.prv === 'editar') {
-        const colecao = b.dataset.colecao;
-        const acaoEditar = { lancamentos: 'lanc_editar', pagamentos: 'pagamento_editar' }[colecao] || 'previsto_editar';
-        const campos = [
-          { nome: 'nome', rotulo: 'Descrição / Nome', tipo: 'text', valor: b.dataset.nome || '' },
-          { nome: 'valor', rotulo: 'Valor (R$)', tipo: 'number', step: '0.01', valor: b.dataset.valor || '' },
-          { nome: 'data', rotulo: 'Data', tipo: 'date', valor: b.dataset.data || '' }
-        ];
-        b.onclick = () => ui.formulario('Editar previsto', campos, (dados) => {
-          if (!dados) return Promise.resolve();
-          const payload = { ...corpo(), ...dados };
-          return MB.api(acaoEditar, payload).then(() => {
-            if (ui.ok) ui.ok('✏️ Atualizado com sucesso.');
-            if (ui.recarregar) ui.recarregar();
-          });
+        const c = () => corpo();
+        b.onclick = () => ui.formulario({
+          titulo: 'Editar item',
+          campos: [
+            { nome: 'nome', label: 'Nome', valor: '' },
+            { nome: 'valor', label: 'Valor', tipo: 'number', valor: '' },
+            { nome: 'data', label: 'Data', tipo: 'date', valor: '' }
+          ],
+          ok: (d) => {
+            if (!confirm('Confirmar as alterações neste item?')) return;
+            return MB.api('previsto_editar', { ...c(), ...d }).then(() => { if (ui.ok) ui.ok('✏️ Editado.'); if (ui.recarregar) ui.recarregar(); });
+          }
         });
-      } else {
-        b.onclick = () => ui.formulario('Para quando ficou?', [{ nome: 'data', rotulo: 'Nova data', tipo: 'date' }],
-          (d) => (d && d.data ? MB.api('previsto_adiar', { ...corpo(), data: d.data }) : Promise.resolve()));
+      } else if (b.dataset.prv === 'adiar') {
+        b.onclick = () => ui.formulario({
+          titulo: 'Adiar data',
+          campos: [{ nome: 'data', label: 'Nova data', tipo: 'date', valor: '' }],
+          ok: (d) => MB.api('previsto_adiar', { ...corpo(), data: d.data }).then(() => { if (ui.ok) ui.ok('📅 Adiado.'); if (ui.recarregar) ui.recarregar(); })
+        });
       }
     });
   }
 
   MB.previsto = { cartao, linha, ligar };
+  // Botões de ação por linha (editar / apagar) já implementados acima.
 })();
+
