@@ -100,4 +100,12 @@ async function horarios(body, uid, db, eu) {
   return [200, { ok: true, cancelado: cancelar }];
 }
 
-module.exports = { horarios, proximos, limpar };
+// Alunos podem pedir horários "LIVRE".
+function livreAdicionar(avulsos, data, hora, duracao, local) {
+  return [...avulsos, { id: Math.random().toString(36).slice(2, 10), alunoUid: 'LIVRE', data, hora, duracao, local }];
+}
+function livrePedir(avulsos, id, alunoUid) {
+  return avulsos.map((a) => (a.id === id && a.alunoUid === 'LIVRE' ? { ...a, alunoUid } : a));
+}
+
+module.exports = { horarios, proximos, limpar, livreAdicionar, livrePedir };

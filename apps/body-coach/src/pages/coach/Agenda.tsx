@@ -68,9 +68,10 @@ export default function Agenda() {
       {!r.alunos.length && <p className="rounded-xl border border-background-200 bg-background-50 p-3 text-sm text-foreground-600">Você ainda não tem alunos. Convide um aluno para marcar horários.</p>}
 
       {r.alunos.length > 0 && !novo && (
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setNovo({ tipo: 'fixo', alunoUid: r.alunos[0].uid, dias: [1], data: r.hoje, hora: '07:00', duracao: 60, local: '' })} className="rounded-xl bg-primary-500 px-3 py-3 text-sm font-semibold text-background-50 dark:text-foreground-950" data-testid="agenda-novo-fixo"><i className="ri-repeat-line mr-1"></i>Horário fixo</button>
-          <button type="button" onClick={() => setNovo({ tipo: 'avulso', alunoUid: r.alunos[0].uid, dias: [], data: r.hoje, hora: '07:00', duracao: 60, local: '' })} className="rounded-xl border border-primary-300 px-3 py-3 text-sm font-semibold text-primary-700"><i className="ri-calendar-event-line mr-1"></i>Aula avulsa</button>
+        <div className="grid grid-cols-3 gap-2">
+          <button type="button" onClick={() => setNovo({ tipo: 'fixo', alunoUid: r.alunos[0].uid, dias: [1], data: r.hoje, hora: '07:00', duracao: 60, local: '' })} className="rounded-xl bg-primary-500 px-3 py-3 text-sm font-semibold text-background-50 dark:text-foreground-950" data-testid="agenda-novo-fixo"><i className="ri-repeat-line mr-1"></i>Fixo</button>
+          <button type="button" onClick={() => setNovo({ tipo: 'avulso', alunoUid: r.alunos[0].uid, dias: [], data: r.hoje, hora: '07:00', duracao: 60, local: '' })} className="rounded-xl border border-primary-300 px-3 py-3 text-sm font-semibold text-primary-700"><i className="ri-calendar-event-line mr-1"></i>Avulsa</button>
+          <button type="button" onClick={() => setNovo({ tipo: 'avulso', alunoUid: 'LIVRE', dias: [], data: r.hoje, hora: '07:00', duracao: 60, local: '' })} className="rounded-xl border border-background-200 px-3 py-3 text-sm font-semibold text-foreground-700"><i className="ri-add-line mr-1"></i>Janela</button>
         </div>
       )}
 
