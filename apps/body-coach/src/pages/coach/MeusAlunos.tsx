@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import BaixarApp from '@/components/feature/BaixarApp';
 import { Link } from 'react-router-dom';
 import Card from '@/components/base/Card';
-import { painelAlunos, sumiu, type LinhaAluno, type Painel } from '@/lib/coach/alunos';
+import { painelAlunos, sumiu, depoimentosPendentes, aprovarDepoimento, type LinhaAluno, type Painel, type Depoimento } from '@/lib/coach/alunos';
 import AgenteCarteira from './components/AgenteCarteira';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
 import { riscoDesistir } from '@/lib/geniais';
@@ -21,8 +21,16 @@ export default function MeusAlunos() {
   const [p, setP] = useState<Painel | null>(null);
   const [erro, setErro] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [pendentes, setPendentes] = useState<Depoimento[]>([]);
 
   useEffect(() => { painelAlunos().then(setP).catch((e: Error) => setErro(e.message)); }, []);
+  useEffect(() => { depoimentosPendentes().then((r) => setPendentes(r.depoimentos || [])).catch(() => setPendentes([])); }, []);
+
+  const decidirDepoimento = (id: string, ok: boolean) => {
+    aprovarDepoimento(id, ok)
+      .then(() => setPendentes((atual) => atual.filter((d) => d.id !== id)))
+      .catch((e: Error) => setErro(e.message));
+  };
 
   const alunos = p?.alunos ?? [];
   const conta = {
@@ -63,6 +71,24 @@ export default function MeusAlunos() {
       {alunos.length > 0 && (
         <>
           <AgenteCarteira alunos={alunos} />
+          {pendentes.length > 0 && (
+            <section data-testid="depoimentos-pendentes" className="rounded-2xl border border-background-200 bg-background-50 p-3">
+              <h2 className="text-sm font-bold text-foreground-950">Depoimentos para aprovar ({pendentes.length})</h2>
+              <p className="text-xs text-foreground-500">Só aparece na loja depois que você aprovar.</p>
+              <ul className="mt-2 space-y-2">
+                {pendentes.map((d) => (
+                  <li key={d.id || d.nome} className="rounded-xl bg-background-100 p-3">
+                    <p className="text-sm text-foreground-950"><strong>{d.nome.split(' ')[0]}</strong> · {'★'.repeat(d.nota)}{'☆'.repeat(5 - d.nota)}</p>
+                    <p className="text-sm text-foreground-600">{d.texto}</p>
+                    <div className="mt-2 flex gap-2">
+                      <button type="button" onClick={() => decidirDepoimento(d.id ?? '', true)} className="rounded-lg bg-primary-500 px-3 py-2 text-sm font-semibold text-white">Aprovar</button>
+                      <button type="button" onClick={() => decidirDepoimento(d.id ?? '', false)} className="rounded-lg border border-background-200 px-3 py-2 text-sm font-semibold text-foreground-600">Não aprovar</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {emRisco.length > 0 && (
             <button type="button" onClick={() => escolher('risco')} data-testid="previsao-desistencia" className="flex w-full items-center gap-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-3 text-left">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-xl text-rose-400"><i className="ri-radar-line"></i></span>

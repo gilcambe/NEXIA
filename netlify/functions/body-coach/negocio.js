@@ -8,6 +8,7 @@
 // 3ª leva do compilado (11/12/2026): além do programa, o coach vende aula avulsa em vídeo (B43), vídeo/conteúdo pago (B47)
 // e desafio pago (B41: inscrição, meta de treinos no prazo e prêmio que o coach define e entrega). Aula e vídeo não
 // colocam o comprador na equipe; o link do vídeo só aparece depois que o coach confirma o Pix.
+// Depoimentos (aluno 30+ dias): nota 1–5 e texto até 280, coach aprova antes de aparecer na loja pública.
 
 const { avisar, avisarConversa } = require('./push');
 
@@ -31,7 +32,42 @@ function situacaoMes(aluno, pix, t = Date.now()) {
   return { mes, pago: !!p.pago, avisou: !!p.avisou, vencimento: venc, dias: venc - Number(hoje.slice(8, 10)), valor: valorDo(aluno, pix) };
 }
 
-const msgCobranca = (s, pix, auto) => `🔔 ${auto ? 'Lembrete automático: ' : ''}${s.dias > 0 ? `sua mensalidade de ${reais(s.valor)} vence dia ${s.vencimento}` : s.dias === 0 ? `sua mensalidade de ${reais(s.valor)} vence hoje` : `sua mensalidade de ${reais(s.valor)} venceu dia ${s.vencimento}`}. Pague pelo app em Ferramentas › Mensalidade (Pix para ${pix.nome}). Se já pagou, toque em "Já paguei".`;
+// Depoimento: só primeiro nome na tela, e a data em que o aluno entrou para o coach.
+const primeiroNome = (nome) => limpa(nome, 60).split(/\s+/)[0] || 'Aluno';
+const DIA_MS = 86400000;
+function paraMillis(v) {
+  if (v == null || v === '') return null;
+  if (typeof v === 'number' && Number.isFinite(v)) return v > 0 && v < 1e11 ? Math.round(v * 1000) : v;
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === 'string') { const t = Date.parse(v); return Number.isNaN(t) ? null : t; }
+  if (typeof v === 'object') {
+    if (typeof v.toDate === 'function') { try { const d = v.toDate(); const t = d instanceof Date ? d.getTime() : Date.parse(d); return Number.isNaN(t) ? null : t; } catch { return null; } }
+    const seg = v._seconds ?? v.seconds;
+    if (typeof seg === 'number') return Math.round(seg * 1000 + (v._nanoseconds ?? v.nanoseconds ?? 0) / 1e6);
+  }
+  return null;
+}
+function desdeDoAluno(aluno) {
+  if (!aluno || typeof aluno !== 'object') return null;
+  const valores = [];
+  for (const k of ['desde', 'desdeEm', 'entrouEm', 'entrou_em', 'vinculadoEm', 'vinculoEm', 'dataEntrada', 'inicio', 'criadoEm', 'createdAt', 'em']) {
+    const t = paraMillis(aluno[k]);
+    if (t != null) valores.push(t);
+  }
+  const prog = aluno.programa;
+  if (prog && typeof prog === 'object') { const t = paraMillis(prog.em ?? prog.desde); if (t != null) valores.push(t); }
+  const pags = aluno.pagamentos;
+  if (pags && typeof pags === 'object') {
+    for (const [mes, p] of Object.entries(pags)) {
+      if (p && p.pago) { const t = Date.parse(`${mes}-01T00:00:00Z`); if (!Number.isNaN(t)) valores.push(t); }
+    }
+  }
+  return valores.length ? Math.min(...valores) : null;
+}
+const alunoAntigo = (aluno, t = Date.now()) => { const d = desdeDoAluno(aluno); return d != null && t - d >= 30 * DIA_MS; };
+const depoimentoPublico = (id, d) => ({ id, nome: primeiroNome(d.nome), nota: d.nota, texto: d.texto, em: d.atualizadoEm || d.criadoEm || null });
+
+const msgCobranca = (s, pix, auto) => `🔔 ${auto ? 'Lembrete automático: ' : ''}${s.dias > 0 ? `sua mensalidade de ${reais(s.valor)} vence dia ${s.vencimento}` : s.dias === 0 ? `sua mensalidade de ${reais(s.valor)} vence hoje` : `sua mensalidade de ${reais(s.valor)} venceu dia ${s.vencimento}`}. Pague pelo app em Ferramentas › Mensalidade (Pix para ${pix.nome}). Se já pagou, toque em "Já pagou".`;
 
 async function cobrar(db, coachUid, coach, alunoUid, aluno, auto, t) {
   const s = situacaoMes(aluno, coach.pix, t);
@@ -103,7 +139,14 @@ async function lojaVer(body, db) {
   const m = d.marca && typeof d.marca === 'object' ? { nome: d.marca.nome || '', cor: d.marca.cor || 'laranja', logo: d.marca.logo || '' } : null;
   const whats = String(d.whats || '').replace(/\D/g, '');
   const coach = { nome: d.nome || 'Coach', foto: d.foto || '', recebePix: !!d.pix, marca: m, bio: limpa(d.bio, 300), whats, alunos, codigo };
-  return [200, { coach, programas: progs.sort((a, b) => a.preco - b.preco).map((p) => publico(p.id, p, modelos)) }];
+  // Depoimentos aprovados pelo coach (só primeiro nome, nunca pendente).
+  let depoimentos = [];
+  try {
+    const snapDep = await db.collection('bc_depoimentos').where('coachUid', '==', c.id).limit(100).get();
+    depoimentos = snapDep.docs.map((x) => ({ id: x.id, ...x.data() })).filter((x) => x.aprovado && !x.apagado).sort((a, b) => (b.atualizadoEm || 0) - (a.atualizadoEm || 0)).map((x) => depoimentoPublico(x.id, x));
+  } catch { depoimentos = []; }
+  const notaMedia = depoimentos.length ? Math.round((depoimentos.reduce((s, x) => s + x.nota, 0) / depoimentos.length) * 10) / 10 : null;
+  return [200, { coach, programas: progs.sort((a, b) => a.preco - b.preco).map((p) => publico(p.id, p, modelos)), depoimentos, notaMedia }];
 }
 
 async function negocio(body, uid, db, eu, util) {
@@ -153,6 +196,64 @@ async function negocio(body, uid, db, eu, util) {
       anamnese: util.situacaoAnamnese(c, eu),
       mensalidade: s && !s.pago && s.valor > 0 && s.dias <= 3 ? { valor: s.valor, vencimento: s.vencimento, dias: s.dias, avisou: s.avisou } : null,
     }];
+  }
+
+  // ── Depoimentos sobre o coach (aluno 30+ dias, coach aprova antes da loja) ──
+  if (acao === 'depoimento_salvar' || acao === 'depoimento_apagar' || acao === 'depoimento_meu') {
+    const coachUid = limpa(body.coachUid || body.coach || body.com, 128);
+    if (!coachUid) return [400, { error: 'Falta o coach.' }];
+    if (eu.papel === 'coach') return [403, { error: 'Conta de coach não deixa depoimento.' }];
+    let alunoEu = eu;
+    try {
+      const docAluno = (await dir.doc(uid).get()).data?.();
+      if (docAluno) alunoEu = { ...docAluno, ...eu, coachUid: eu.coachUid || docAluno.coachUid, nome: eu.nome || docAluno.nome };
+    } catch { alunoEu = eu; }
+    if (!alunoEu.coachUid || alunoEu.coachUid !== coachUid) return [403, { error: 'Você só pode avaliar o seu coach.' }];
+    const ref = db.collection('bc_depoimentos').doc(par(coachUid, uid));
+    const atual = (await ref.get()).data?.() || null;
+    if (atual && atual.alunoUid && atual.alunoUid !== uid) return [403, { error: 'Este depoimento não é seu.' }];
+    if (acao === 'depoimento_meu') {
+      if (!atual || atual.apagado) return [200, { depoimento: null }];
+      return [200, { depoimento: { id: ref.id, coachUid, nome: primeiroNome(atual.nome), nota: atual.nota, texto: atual.texto, aprovado: !!atual.aprovado, em: atual.atualizadoEm || atual.criadoEm || null } }];
+    }
+    if (acao === 'depoimento_apagar') {
+      if (!atual || atual.apagado) return [404, { error: 'Depoimento não encontrado.' }];
+      if (typeof ref.delete === 'function') await ref.delete(); else await ref.set({ apagado: true, atualizadoEm: Date.now() }, { merge: true });
+      return [200, { ok: true }];
+    }
+    if (!alunoAntigo(alunoEu)) return [403, { error: 'Você precisa estar com o coach há 30 dias para deixar depoimento.' }];
+    const nota = Math.round(Number(body.nota));
+    const texto = limpa(body.texto, 1000);
+    if (!(nota >= 1 && nota <= 5)) return [400, { error: 'Dê uma nota de 1 a 5.' }];
+    if (!texto) return [400, { error: 'Escreva o depoimento.' }];
+    if (texto.length > 280) return [400, { error: 'Depoimento até 280 caracteres.' }];
+    const agora = Date.now();
+    const docDep = { coachUid, alunoUid: uid, nome: primeiroNome(alunoEu.nome), nota, texto, aprovado: false, apagado: false, criadoEm: (atual && atual.criadoEm) || agora, atualizadoEm: agora };
+    await ref.set(docDep, { merge: true });
+    return [200, { ok: true, depoimento: { id: ref.id, coachUid, nome: docDep.nome, nota, texto, aprovado: false, em: agora } }];
+  }
+
+  if (acao === 'depoimentos_pendentes' || acao === 'depoimento_aprovar') {
+    if (eu.papel !== 'coach') return [403, { error: 'Só o coach aprova depoimentos.' }];
+    if (acao === 'depoimentos_pendentes') {
+      let lista = [];
+      try {
+        const snap = await db.collection('bc_depoimentos').where('coachUid', '==', uid).limit(100).get();
+        lista = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((d) => !d.aprovado && !d.apagado).sort((a, b) => (a.criadoEm || 0) - (b.criadoEm || 0)).map((d) => ({ id: d.id, coachUid: d.coachUid, nome: primeiroNome(d.nome), nota: d.nota, texto: d.texto, aprovado: false, em: d.criadoEm || d.atualizadoEm || null }));
+      } catch { lista = []; }
+      return [200, { depoimentos: lista }];
+    }
+    let id = limpa(body.id || body.depoimento, 60).replace(/[^a-zA-Z0-9_-]/g, '');
+    if (!id && body.aluno) id = par(uid, limpa(body.aluno, 128));
+    const ref = db.collection('bc_depoimentos').doc(id);
+    const atual = id ? (await ref.get()).data?.() : null;
+    if (!atual || atual.coachUid !== uid || atual.apagado) return [404, { error: 'Depoimento não encontrado.' }];
+    if (body.ok === false) {
+      if (typeof ref.delete === 'function') await ref.delete(); else await ref.set({ apagado: true, atualizadoEm: Date.now() }, { merge: true });
+      return [200, { ok: true, aprovado: false }];
+    }
+    await ref.set({ aprovado: true, aprovadoEm: Date.now(), atualizadoEm: Date.now() }, { merge: true });
+    return [200, { ok: true, aprovado: true }];
   }
 
   // ── Programas à venda ──
@@ -285,4 +386,4 @@ async function negocio(body, uid, db, eu, util) {
   return null;
 }
 
-module.exports = { negocio, lojaVer, rodarCobrancas, situacaoMes };
+module.exports = { negocio, lojaVer, rodarCobrancas, situacaoMes, alunoAntigo, desdeDoAluno, primeiroNome };
