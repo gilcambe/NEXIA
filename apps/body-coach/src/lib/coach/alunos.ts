@@ -13,9 +13,18 @@ export interface LinhaAluno {
   vinculo?: 'principal' | 'parceiro';
   equipe?: { nome: string; parte: Parte } | null;
 }
+
+export interface ResumoMesAluno {
+  presencas: number;
+  faltasAvisadas: number;
+  canceladosCoach: number;
+}
+
 export interface Painel { alunos: LinhaAluno[]; hoje: string; mes: string; cobra: boolean }
 export interface Prescricao { nome: string; foto: string; respostas: Record<string, unknown>; ficha: FichaCoach | null; fichaDia: number; plano: PlanoAlimentar | null; anamnese: AnamneseDoAluno | null;
-  vinculo?: 'principal' | 'parceiro'; pode?: { ficha: boolean; dieta: boolean }; equipe?: { nome: string; parte: Parte; principal: boolean } | null }
+  vinculo?: 'principal' | 'parceiro'; pode?: { ficha: boolean; dieta: boolean }; equipe?: { nome: string; parte: Parte; principal: boolean } | null;
+  resumoMes?: ResumoMesAluno;
+}
 
 export const painelAlunos = () => chatApi<Painel>({ acao: 'alunos_painel' });
 export const prescricaoDo = (aluno: string) => chatApi<Prescricao>({ acao: 'prescricao_ver', com: aluno });
