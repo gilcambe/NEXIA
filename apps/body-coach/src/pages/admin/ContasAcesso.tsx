@@ -20,7 +20,7 @@ export default function ContasAcesso({ todas, liberar, fazer }: { todas: Conta[]
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por e-mail" aria-label="Buscar por e-mail" className="mt-2 w-full rounded-lg border border-background-200 px-3 py-2 text-sm" />
         {contas.map((c) => (
           <div key={c.uid} className="mt-2 flex flex-wrap items-center gap-2 border-t border-background-200 pt-2 text-sm">
-            <span className="flex-1 break-all">{c.email || c.uid}<br /><span className="text-foreground-500">{tipoNome[c.tipo] || 'Sem coach'} · {situacaoDa(c, agora)}</span></span>
+            <span className="w-full min-w-0 [overflow-wrap:anywhere] sm:w-auto sm:flex-1">{c.email || c.uid}<br /><span className="text-foreground-500">{tipoNome[c.tipo] || 'Sem coach'} · {situacaoDa(c, agora)}</span></span>
             <button onClick={() => liberar(c.uid, 30, c.tipo === 'coach')} className="rounded-lg border border-primary-300 px-2 py-1.5 text-primary-700">+30 dias</button>
             <button onClick={() => liberar(c.uid, 365, c.tipo === 'coach')} className="rounded-lg border border-primary-300 px-2 py-1.5 text-primary-700">+1 ano</button>
             <button onClick={() => fazer({ acao: 'acesso_isento', uid: c.uid, isento: !c.isento }, c.isento ? 'Volta a seguir o plano.' : 'Conta isenta: nunca bloqueia.')} className="rounded-lg border border-background-300 px-2 py-1.5">{c.isento ? 'Tirar isenção' : 'Isentar'}</button>
