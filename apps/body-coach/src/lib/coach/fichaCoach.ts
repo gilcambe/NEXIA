@@ -19,6 +19,9 @@ export function diaDaFichaCoach(ficha: FichaCoach, dia: unknown): number {
 
 export const proximoDiaCoach = (ficha: FichaCoach, dia: number) => (dia + 1) % ficha.dias.length;
 
+// Minutos estimados de um treino: séries × (1 min de execução + descanso) + 8 de aquecimento. Igual ao que o aluno vê.
+export const minutosDoDia = (d: DiaCoach) => Math.max(15, Math.round(d.exercicios.reduce((a, e) => a + (e.series || 3) * (1 + (Number.isFinite(e.descanso) ? e.descanso : 90) / 60), 8)));
+
 // Exercício livre (que não está no banco): id a partir do nome.
 export const idDoNome = (nome: string) => `livre-${nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50)}`;
 

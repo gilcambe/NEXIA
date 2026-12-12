@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { DIVISOES, type Divisao } from '@/lib/dayPlan';
 import { EXERCICIOS, type Grupo } from '@/lib/exerciseDb';
-import { idDoNome, novoExercicio, rascunhoDaFicha, type ExercicioCoach, type FichaCoach } from '@/lib/coach/fichaCoach';
+import { idDoNome, minutosDoDia, novoExercicio, rascunhoDaFicha, type ExercicioCoach, type FichaCoach } from '@/lib/coach/fichaCoach';
 import { confirmar } from '../../../lib/dialogo';
 import VideoDoCoach from '@/components/feature/VideoDoCoach';
 
@@ -104,6 +104,11 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
           <label className="block flex-1 text-xs font-semibold text-foreground-600">Nome do treino
             <input value={d.titulo} onChange={(e) => mudarDia((x) => ({ ...x, titulo: e.target.value }))} maxLength={60} className={`${campo} mt-1`} />
           </label>
+          {ficha.dias.length < 7 && d.exercicios.length > 0 && (
+            <button type="button" onClick={() => { const n = ficha.dias.length; setFicha({ ...ficha, dias: [...ficha.dias, { titulo: `Treino ${LETRAS[n]}`, exercicios: d.exercicios.map((e) => ({ ...e })) }] }); setDia(n); setAberto(null); }} className="rounded-lg border border-background-200 px-3 py-2 text-xs font-semibold text-foreground-700" aria-label="Duplicar este treino" title="Duplicar este treino" data-testid="ficha-duplicar">
+              <i className="ri-file-copy-line"></i>
+            </button>
+          )}
           {ficha.dias.length > 1 && (
             <button type="button" onClick={async () => { if (await confirmar(`Apagar o ${d.titulo}?`)) { setFicha({ ...ficha, dias: ficha.dias.filter((_, i) => i !== iDia) }); setDia(0); } }} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-semibold text-red-600" aria-label="Apagar este treino">
               <i className="ri-delete-bin-line"></i>
@@ -111,6 +116,7 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
           )}
         </div>
 
+        {d.exercicios.length > 0 && <p className="mt-2 text-xs text-foreground-500" data-testid="ficha-tempo"><i className="ri-time-line mr-1"></i>{d.exercicios.length} exercício{d.exercicios.length > 1 ? 's' : ''} · cerca de {minutosDoDia(d)} min</p>}
         <ol className="mt-2 space-y-1.5">
           {d.exercicios.map((x, j) => (
             <li key={`${x.id}-${j}`} className="rounded-xl bg-background-100/70 px-2.5 py-2" data-testid="ficha-exercicio">
