@@ -1,6 +1,7 @@
-export const salvarHashPin = (hash: string) => localStorage.setItem('pin_evolucao', hash);
-export const obterHashPin = () => localStorage.getItem('pin_evolucao');
-export const removerHashPin = () => localStorage.removeItem('pin_evolucao');
+const PIN_KEY = 'pin_evolucao';
+export const salvarHashPin = (hash: string) => localStorage.setItem(PIN_KEY, hash);
+export const obterHashPin = () => localStorage.getItem(PIN_KEY);
+export const removerHashPin = () => localStorage.removeItem(PIN_KEY);
 export const gerarHash = async (pin: string) => {
   const msgUint8 = new TextEncoder().encode(pin);
   const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);

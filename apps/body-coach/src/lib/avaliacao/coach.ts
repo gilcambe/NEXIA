@@ -5,7 +5,7 @@ import type { PerfilAvaliacao, Pose } from './dados.ts';
 
 const API_BASE: string = (import.meta.env.VITE_NEXIA_API_URL as string | undefined) || '';
 
-export interface Partilha { avaliacoes: boolean; fotos: boolean; esconderGaleria: boolean }
+export interface Partilha { avaliacoes: boolean; fotos: boolean; esconderGaleria?: boolean }
 export interface ProximaAvaliacao { data: string; hora: string | null; em: number }
 export interface PerfilServidor extends PerfilAvaliacao { metaGordura: number | null; metaPeso: number | null }
 type EntradaServidor = Omit<ProgressEntry, 'signedUrl'> & { poses?: Pose[] };

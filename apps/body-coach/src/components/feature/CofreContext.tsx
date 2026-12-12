@@ -1,8 +1,10 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import { obterHashPin, gerarHash } from '../lib/seguranca';
+import { createContext, useContext, useState } from 'react';
+import { obterHashPin, gerarHash, salvarHashPin } from '../../lib/seguranca';
 
 interface CofreContextType {
   trancado: boolean;
+  setTrancado: (v: boolean) => void;
   desbloquear: (pin: string) => Promise<boolean>;
   definirPin: (pin: string) => Promise<void>;
   temPin: boolean;
@@ -11,8 +13,8 @@ interface CofreContextType {
 const CofreContext = createContext<CofreContextType | undefined>(undefined);
 
 export function CofreProvider({ children }: { children: React.ReactNode }) {
-  const [trancado, setTrancado] = useState(!!obterHashPin());
-  const [temPin, setTemPin] = useState(!!obterHashPin());
+  const [temPin] = useState(!!obterHashPin());
+  const [trancado, setTrancado] = useState(temPin);
 
   const desbloquear = async (pin: string) => {
     const hash = await gerarHash(pin);
@@ -25,12 +27,11 @@ export function CofreProvider({ children }: { children: React.ReactNode }) {
 
   const definirPin = async (pin: string) => {
     const hash = await gerarHash(pin);
-    localStorage.setItem('pin_evolucao', hash);
+    salvarHashPin(hash);
     setTrancado(true);
-    setTemPin(true);
   };
 
-  return <CofreContext.Provider value={{ trancado, desbloquear, definirPin, temPin }}>{children}</CofreContext.Provider>;
+  return <CofreContext.Provider value={{ trancado, setTrancado, desbloquear, definirPin, temPin }}>{children}</CofreContext.Provider>;
 }
 
 export const useCofre = () => {
