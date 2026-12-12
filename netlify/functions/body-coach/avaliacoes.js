@@ -56,9 +56,11 @@ async function acoesAvaliacoes(body, uid, db, ctx = {}, eu = null) {
     return [200, { itens, media }];
   }
   if (acao === 'avaliacao_aprovar') {
-    if (!ctx.master) return [403, { error: 'Só o administrador aprova.' }];
     const alvo = limpa(body.uid, 128);
-    if (!alvo || !(await col.doc(alvo).get()).data?.()) return [404, { error: 'Avaliação não encontrada.' }];
+    const aval = (await col.doc(alvo).get()).data?.();
+    if (!aval) return [404, { error: 'Avaliação não encontrada.' }];
+    // Permite administrador ou o coach do aluno
+    if (!ctx.master && aval.coachId !== uid) return [403, { error: 'Você não pode aprovar este depoimento.' }];
     await col.doc(alvo).set({ aprovado: body.aprovado === true }, { merge: true });
     return [200, { ok: true }];
   }
