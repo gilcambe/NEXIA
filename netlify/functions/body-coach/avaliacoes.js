@@ -15,26 +15,34 @@ async function acoesAvaliacoes(body, uid, db, ctx = {}, eu = null) {
     if (!(estrelas >= 1 && estrelas <= 5)) return [400, { error: 'Escolha de 1 a 5 estrelas.' }];
     
     // Regra: 30+ dias com coach
-    const vinculo = await db.collection('bc_vinculos').doc(uid).get();
-    const v = vinculo.data() || {};
-    if (!v.data || (Date.now() - v.data < 30 * 24 * 60 * 60 * 1000)) {
-        return [403, { error: 'Você precisa estar com seu coach há pelo menos 30 dias para avaliar.' }];
+    const vinculoSnap = await db.collection('bc_vinculos').doc(uid).get();
+    const vinculo = vinculoSnap.data() || {};
+    if (!vinculo.data || (Date.now() - vinculo.data < 30 * 24 * 60 * 60 * 1000)) {
+      return [403, { error: 'Você precisa estar com seu coach há pelo menos 30 dias para avaliar.' }];
+    }
+
+    // Se texto vazio: apagar
+    if (!body.texto) {
+      await col.doc(uid).delete();
+      return [200, { ok: true }];
     }
 
     const texto = limpa(body.texto, 280);
     const publicar = body.publicar === true && estrelas >= 4;
     const antes = (await col.doc(uid).get()).data?.() || {};
     
-    // Coach precisa aprovar (não mais apenas o admin, ou admin aprova o que o coach validou)
-    const aprovado = false; 
+    // Se mudou texto ou nota, reseta aprovação
+    const mudou = antes.texto !== texto || antes.estrelas !== estrelas;
+    const aprovado = mudou ? false : (antes.aprovado || false);
+
     const a = { 
         estrelas, 
         texto, 
         publicar, 
         aprovado, 
-        nome: limpa((eu && eu.nome) || body.nome, 60), 
+        nome: limpa((eu && eu.nome) || antes.nome || body.nome, 60), 
         papel: 'aluno', 
-        coachId: v.coachId,
+        coachId: vinculo.coachId,
         em: Date.now() 
     };
     await col.doc(uid).set(a);
