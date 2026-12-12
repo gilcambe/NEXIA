@@ -61,7 +61,7 @@ async function rodarCobrancas(db, t = Date.now()) {
   return { coaches: coaches.docs.length, lembrados };
 }
 
-const TIPOS_VENDA = ['programa', 'aula', 'video', 'desafio'];
+const TIPOS_VENDA = ['programa', 'aula', 'video', 'desafio', 'curso'];
 const urlVideo = (v) => { const u = limpa(v, 400); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
 function programaLimpo(b) {
   const preco = dinheiro(b.preco);
@@ -74,9 +74,19 @@ function programaLimpo(b) {
     titulo: limpa(b.titulo, 60), descricao: limpa(b.descricao, 600), preco: preco == null ? 0 : preco,
     semanas: Math.min(52, Math.max(1, Math.round(Number(b.semanas) || 4))), ativo: b.ativo !== false,
     ficha: limpa(b.ficha, 60).replace(/[^a-zA-Z0-9_-]/g, ''), dieta: limpa(b.dieta, 60).replace(/[^a-zA-Z0-9_-]/g, '') || null,
+    // Curso (12/12/2026): módulos com aulas em vídeo; quem compra marca o que assistiu e ganha o certificado.
+    modulos: tipo === 'curso' ? modulosLimpos(b.modulos) : null,
   };
 }
-const publico = (id, p, modelos) => ({ id, tipo: p.tipo || 'programa', dias: p.dias || null, metaTreinos: p.metaTreinos || null, premio: p.premio || '', temVideo: !!p.video, titulo: p.titulo, descricao: p.descricao, preco: p.preco, semanas: p.semanas, resumo: (modelos[p.ficha] && modelos[p.ficha].resumo) || '', temDieta: !!p.dieta, vendas: p.vendas || 0 });
+function modulosLimpos(lista) {
+  return (Array.isArray(lista) ? lista : []).slice(0, 12).map((m) => ({
+    titulo: limpa(m && m.titulo, 60),
+    aulas: (Array.isArray(m && m.aulas) ? m.aulas : []).slice(0, 20).map((a) => ({ titulo: limpa(a && a.titulo, 80), video: urlVideo(a && a.video) })).filter((a) => a.titulo && a.video),
+  })).filter((m) => m.titulo && m.aulas.length);
+}
+const totalAulas = (p) => ((p && p.modulos) || []).reduce((n, m) => n + m.aulas.length, 0);
+const chavesAulas = (p) => ((p && p.modulos) || []).flatMap((m, i) => m.aulas.map((_, j) => `${i}-${j}`));
+const publico = (id, p, modelos) => ({ id, tipo: p.tipo || 'programa', dias: p.dias || null, metaTreinos: p.metaTreinos || null, premio: p.premio || '', temVideo: !!p.video, titulo: p.titulo, descricao: p.descricao, preco: p.preco, semanas: p.semanas, resumo: (modelos[p.ficha] && modelos[p.ficha].resumo) || '', temDieta: !!p.dieta, vendas: p.vendas || 0, ...(p.tipo === 'curso' ? { modulos: (p.modulos || []).map((m) => ({ titulo: m.titulo, aulas: m.aulas.length })) } : {}) });
 
 /** Treinos feitos (dias diferentes) entre dois instantes, para o desafio pago. */
 async function treinosEntre(db, uid, inicio, fim) {
@@ -171,6 +181,7 @@ async function negocio(body, uid, db, eu, util) {
     if (p.titulo.length < 3) return [400, { error: 'Dê um nome ao programa.' }];
     if (!(p.preco > 0)) return [400, { error: 'Coloque o preço.' }];
     if ((p.tipo === 'aula' || p.tipo === 'video') && !p.video) return [400, { error: 'Cole o link do vídeo (YouTube não listado, Vimeo ou Drive).' }];
+    if (p.tipo === 'curso' && !totalAulas(p)) return [400, { error: 'Monte pelo menos um módulo com uma aula (título e link do vídeo).' }];
     if (p.tipo === 'desafio' && p.premio.length < 3) return [400, { error: 'Diga o prêmio de quem completar o desafio.' }];
     if (p.tipo === 'desafio' && p.metaTreinos > p.dias) return [400, { error: 'A meta de treinos não pode passar os dias do desafio.' }];
     const mf = p.ficha ? (await db.collection('bc_modelos').doc(p.ficha).get()).data?.() : null;
@@ -221,10 +232,29 @@ async function negocio(body, uid, db, eu, util) {
       const x = d.data(); const tipo = x.tipo || 'programa';
       const item = { id: d.id, programa: x.programa, tipo, titulo: x.titulo, preco: x.preco, status: x.status, em: x.em };
       if (x.status === 'pago' && (tipo === 'aula' || tipo === 'video')) item.video = ((await programas.doc(x.programa).get()).data?.() || {}).video || null;
+      if (x.status === 'pago' && tipo === 'curso') {
+        const pr = (await programas.doc(x.programa).get()).data?.() || {};
+        const validas = new Set(chavesAulas(pr));
+        item.curso = { modulos: pr.modulos || [], feitas: (x.feitas || []).filter((k) => validas.has(k)), total: validas.size, coach: ((await db.collection('bc_diretorio').doc(pr.coachUid || x.coachUid).get()).data?.() || {}).nome || '', concluido: x.concluido || null };
+      }
       if (x.status === 'pago' && tipo === 'desafio' && x.desafio) item.desafio = { ...x.desafio, feitos: await treinosEntre(db, uid, x.desafio.inicio, x.desafio.fim) };
       return item;
     }));
     return [200, { compras: lista }];
+  }
+  // Curso: quem comprou marca (ou desmarca) uma aula como assistida.
+  if (acao === 'curso_marcar') {
+    const id = limpa(body.compra, 60).replace(/[^a-zA-Z0-9_-]/g, '');
+    const x = id ? (await compras.doc(id).get()).data?.() : null;
+    if (!x || x.comprador !== uid || x.status !== 'pago' || x.tipo !== 'curso') return [404, { error: 'Curso não encontrado.' }];
+    const pr = (await programas.doc(x.programa).get()).data?.() || {};
+    const validas = chavesAulas(pr);
+    const aula = limpa(body.aula, 8);
+    if (!validas.includes(aula)) return [400, { error: 'Aula inválida.' }];
+    const feitas = new Set((x.feitas || []).filter((k) => validas.includes(k)));
+    if (body.feita === false) feitas.delete(aula); else feitas.add(aula);
+    await compras.doc(id).set({ feitas: [...feitas], ...(feitas.size === validas.length && !x.concluido ? { concluido: Date.now() } : {}) }, { merge: true });
+    return [200, { feitas: [...feitas], total: validas.length, concluido: feitas.size === validas.length ? (x.concluido || Date.now()) : null }];
   }
   // B41: quem está no desafio pago e quem já completou (o coach entrega o prêmio).
   if (acao === 'desafio_participantes') {

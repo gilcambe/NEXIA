@@ -325,7 +325,7 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao && acao.startsWith('push_')) { const r = await acoesPush(body, uid, db); if (r) return r; }
 
   // Comprar um programa na loja de um coach: quem compra pode ainda não ter escolhido aluno/coach.
-  if (['compra_criar', 'compra_avisar', 'compras_minhas'].includes(acao)) return negocio(body, uid, db, eu || {}, {});
+  if (['compra_criar', 'compra_avisar', 'compras_minhas', 'curso_marcar'].includes(acao)) return negocio(body, uid, db, eu || {}, {});
 
   if (!eu) return [409, { error: 'Antes, escolha se você é aluno ou coach.' }];
   // 3ª leva: produtos (B42), parcerias (B45), empresas (B46), fidelidade (B48).
