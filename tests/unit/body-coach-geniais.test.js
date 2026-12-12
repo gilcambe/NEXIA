@@ -171,3 +171,11 @@ test('a chamada do coach saiu do app (o dono não quis): a tela inicial não toc
   assert.doesNotMatch(home, /ChamadaCoach/);
   assert.ok(!fs.existsSync(path.join(__dirname, '../../apps/body-coach/src/pages/home/components/ChamadaCoach.tsx')));
 });
+
+test('montar ficha: coach assiste e grava o vídeo do exercício sem sair da ficha', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../../apps/body-coach/src/pages/coach/components/FichaEditor.tsx'), 'utf8');
+  assert.match(src, /import VideoDoCoach from '@\/components\/feature\/VideoDoCoach'/);
+  assert.match(src, /data-testid="escolher-assistir"/); // ▶ na lista de escolher exercício
+  assert.match(src, /data-testid="ficha-video"/); // vídeo dentro do exercício já na ficha
+  assert.match(src, /<VideoDoCoach id=\{id\} nome=\{nome\}/); // demonstração + gravar/enviar da galeria
+});
