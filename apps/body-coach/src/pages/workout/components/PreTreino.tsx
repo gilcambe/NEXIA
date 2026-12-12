@@ -6,6 +6,7 @@ import { diasPorSemana, tempoDoPerfil } from '@/lib/ficha';
 import { useReadiness } from '@/components/feature/ReadinessContext';
 import { statusMeta } from '@/lib/readinessEngine';
 import MusicaTreino from './MusicaTreino';
+import CheckinAcademia from './CheckinAcademia';
 
 interface PreTreinoProps {
   respostas: Record<string, unknown>;
@@ -107,6 +108,7 @@ export default function PreTreino({ respostas, divisaoInicial, diaInicial, onSta
       </div>
 
       <div className="mb-2"><MusicaTreino variante="cartao" /></div>
+      <div className="mb-2"><CheckinAcademia /></div>
 
       <form onSubmit={handleSubmit} className="space-y-2.5 pb-16 sm:space-y-6 sm:pb-0">
         {/* Treino da ficha */}
