@@ -157,6 +157,10 @@ function fichaLimpa(f) {
       descanso: numEntre(x && x.descanso, 0, 600, 90),
       carga: limpa(x && x.carga, 16),
       obs: limpa(x && x.obs, 200),
+      // Técnicas do coach (12/12/2026): bi-set com o próximo, técnica na última série e cadência.
+      ...(x && x.biset === true ? { biset: true } : {}),
+      ...(x && ['drop', 'restpause', 'cluster', 'negativa'].includes(x.tecnica) ? { tecnica: x.tecnica } : {}),
+      ...(x && /^[0-9xX]{1,2}(-[0-9xX]{1,2}){1,3}$/.test(String(x.cadencia || '')) ? { cadencia: String(x.cadencia) } : {}),
     })).filter((x) => x.nome),
   })).filter((d) => d.exercicios.length);
   if (!dias.length) return null;

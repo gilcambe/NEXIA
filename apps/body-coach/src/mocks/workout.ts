@@ -55,6 +55,7 @@ export interface Exercise {
   prevSession: { date: string; sets: PrevSet[] };
   sets: SetLog[];
   biset?: boolean; // feito junto com o próximo, sem descanso entre os dois
+  tecnicaCoach?: TecnicaAvancada; // técnica que o coach pediu na última série (vem marcada)
 }
 
 export interface Session {
