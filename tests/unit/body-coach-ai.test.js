@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { handler } = require('../../netlify/functions/body-coach-ai.js');
+const { handler, modelosConversa, TEMPO_TOTAL_MS } = require('../../netlify/functions/body-coach-ai.js');
 
 test('BCAI1. OPTIONS responde 204 e GET é recusado', async () => {
   assert.equal((await handler({ httpMethod: 'OPTIONS', headers: {} })).statusCode, 204);
@@ -64,4 +64,25 @@ test('BCAI-avaliacoes. análise sincera e produto por foto existem, com limite d
   assert.match(src, /PRODUTO/);
   assert.match(src, /slice\(0, 4\)/);
   assert.match(src, /Mande a foto do produto/);
+});
+
+test('BCAI-tempo. TEMPO_TOTAL_MS é exportado como 22000 ms', () => {
+  assert.equal(TEMPO_TOTAL_MS, 22000);
+});
+
+test('BCAI-modelos-conversa. filtra anthropic, codestral e coder preservando a ordem', () => {
+  const lista = [
+    { provider: 'anthropic', model: 'claude-3-5-sonnet' },
+    { provider: 'codestral', model: 'codestral-latest' },
+    { provider: 'mistral', model: 'codestral-2501' },
+    { provider: 'openrouter', model: 'deepseek-coder-v2' },
+    { provider: 'google', model: 'gemini-2.0-flash' },
+    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
+  ];
+  assert.deepEqual(modelosConversa(lista), [
+    { provider: 'google', model: 'gemini-2.0-flash' },
+    { provider: 'groq', model: 'llama-3.3-70b-versatile' },
+  ]);
+  assert.deepEqual(modelosConversa(null), []);
+  assert.deepEqual(modelosConversa([]), []);
 });
