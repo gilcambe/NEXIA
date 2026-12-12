@@ -4,7 +4,8 @@ import type { LinhaAluno } from './coach/alunos';
 
 // ---------- 10. Previsão de desistência (coach) ----------
 export interface Risco { nivel: 'alto' | 'medio' | 'baixo'; pontos: number; motivos: string[] }
-export function riscoDesistir(a: LinhaAluno, cobra = true): Risco {
+// Sinais do check-in e dos hábitos (12/12/2026, vêm de coach_hoje): avisam antes de o aluno parar de treinar.
+export function riscoDesistir(a: LinhaAluno, cobra = true, s?: { notasBaixas?: string[]; dor?: boolean; habitos7?: number }): Risco {
   let pontos = 0;
   const motivos: string[] = [];
   const d = a.diasSemTreinar;
@@ -16,6 +17,9 @@ export function riscoDesistir(a: LinhaAluno, cobra = true): Risco {
   if (a.refeicoesHoje === 0) pontos += 7;
   if (!a.temFicha) { pontos += 10; motivos.push('sem ficha'); }
   if (cobra && a.vinculo !== 'parceiro' && !a.pago && !a.avisou) { pontos += 15; motivos.push('mensalidade em aberto'); }
+  if (s?.notasBaixas?.length) { pontos += s.notasBaixas.length >= 2 ? 20 : 12; motivos.push('check-in com notas baixas'); }
+  if (s?.dor) { pontos += 8; motivos.push('relatou dor no check-in'); }
+  if (typeof s?.habitos7 === 'number' && s.habitos7 < 30) { pontos += 12; motivos.push(`hábitos em ${s.habitos7}% na semana`); }
   if (a.treinouHoje) pontos = Math.max(0, pontos - 30);
   pontos = Math.min(100, pontos);
   return { nivel: pontos >= 55 ? 'alto' : pontos >= 30 ? 'medio' : 'baixo', pontos, motivos };

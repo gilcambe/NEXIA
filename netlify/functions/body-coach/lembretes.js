@@ -50,6 +50,7 @@ async function rodarLembretes(db, t = Date.now()) {
   const fimDoAcesso = s === '09:00' ? await avisarFimDoAcesso(db, t).catch((e) => ({ erro: e.message })) : undefined;
   const remarcados = s === '22:00' ? await remarcarFaltas(db, t).catch((e) => ({ erro: e.message })) : undefined;
   const volta = s === '18:00' ? await require('./voltar').avisarQuemSumiu(db, t).catch((e) => ({ erro: e.message })) : undefined;
+  const pendencias = await require('./pendencias').rodarPendencias(db, t, s).catch((e) => ({ erro: e.message }));
   const snap = await db.collection('bc_push').where('horarios', 'array-contains', s).limit(300).get();
   let enviados = 0;
   for (const doc of snap.docs) {
@@ -74,7 +75,7 @@ async function rodarLembretes(db, t = Date.now()) {
     }
     if (prefs.agua.ativo && horariosDe({ ...prefs, treino: { ativo: false }, refeicao: { ativo: false, horas: [] } }).includes(s)) enviados += await avisar(db, doc.id, { titulo: 'Hora de beber água 💧', corpo: 'Um copo agora. Toque para marcar.', url: 'nutrition', tag: 'agua' }, 'agua');
   }
-  return { slot: s, pessoas: snap.docs.length, enviados, cobrancas, fimDoAcesso, volta, remarcados };
+  return { slot: s, pessoas: snap.docs.length, enviados, cobrancas, fimDoAcesso, volta, remarcados, pendencias };
 }
 
 module.exports = { rodarLembretes, avisarFimDoAcesso, remarcarFaltas };

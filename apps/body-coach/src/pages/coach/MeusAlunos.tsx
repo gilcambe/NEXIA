@@ -6,6 +6,8 @@ import { painelAlunos, sumiu, type LinhaAluno, type Painel } from '@/lib/coach/a
 import AgenteCarteira from './components/AgenteCarteira';
 import { quemPrecisaDeAtencao, linkMensagem } from '@/lib/coach/atencao';
 import { riscoDesistir } from '@/lib/geniais';
+import HojeCoach from './components/HojeCoach';
+import { coachHoje, type HojeCoach as DadosHoje } from '@/lib/coach/hoje';
 
 type Filtro = 'todos' | 'sumiram' | 'semficha' | 'naopagou' | 'risco';
 
@@ -22,7 +24,9 @@ export default function MeusAlunos() {
   const [erro, setErro] = useState('');
   const [filtro, setFiltro] = useState<Filtro>('todos');
 
+  const [hoje, setHoje] = useState<DadosHoje | null>(null);
   useEffect(() => { painelAlunos().then(setP).catch((e: Error) => setErro(e.message)); }, []);
+  useEffect(() => { coachHoje().then(setHoje).catch(() => undefined); }, []);
 
   const alunos = p?.alunos ?? [];
   const conta = {
@@ -33,7 +37,7 @@ export default function MeusAlunos() {
   };
   const atencao = quemPrecisaDeAtencao(alunos);
   // Previsão de desistência: quem tem mais chance de largar nas próximas 2 semanas.
-  const risco = new Map(alunos.map((a) => [a.uid, riscoDesistir(a, p?.cobra !== false)]));
+  const risco = new Map(alunos.map((a) => [a.uid, riscoDesistir(a, p?.cobra !== false, hoje?.sinais[a.uid])]));
   const emRisco = alunos.filter((a) => risco.get(a.uid)?.nivel === 'alto');
   const lista = alunos
     .filter((a) => filtro === 'todos' || (filtro === 'risco' ? risco.get(a.uid)?.nivel === 'alto' : filtro === 'sumiram' ? sumiu(a) : filtro === 'semficha' ? !a.temFicha : !a.pago && a.vinculo !== 'parceiro'))
@@ -62,6 +66,7 @@ export default function MeusAlunos() {
 
       {alunos.length > 0 && (
         <>
+          <HojeCoach dados={hoje} />
           <AgenteCarteira alunos={alunos} />
           {emRisco.length > 0 && (
             <button type="button" onClick={() => escolher('risco')} data-testid="previsao-desistencia" className="flex w-full items-center gap-3 rounded-2xl border border-rose-400/40 bg-rose-500/10 p-3 text-left">
