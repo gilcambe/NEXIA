@@ -18,6 +18,11 @@ const MAX = 60000;
 
 const paraBase64 = (f: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] ?? ""); r.onerror = () => no(r.error); r.readAsDataURL(f); });
 
+// Função auxiliar para verificar se arquivo é pequeno e pode ser lido localmente
+const ehArquivoTextoPequeno = (f: File): boolean => {
+  return (f.type.startsWith("text/") || /\.(txt|csv|md|log|json)$/i.test(f.name)) && f.size <= 100_000;
+};
+
 // Print ou foto: reduz até caber (~40 mil letras) para o pedido não passar do limite do GitHub.
 async function reduzirImagem(f: File): Promise<string> {
   const bmp = await createImageBitmap(f);
@@ -60,20 +65,45 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
       return;
     }
     setOcupado(true); setAviso(null);
-    try { await enviar(conteudoCompleto, modoResposta); setTexto(""); setAnexos([]); } catch (e) { setAviso((e as Error).message); } finally { setOcupado(false); }
+    try { await enviar(conteudoCompleto, modoResposta); setTexto(""); setAnexos([]); } catch (e) { setAviso((e as Error).message || "Não consegui enviar. Tente novamente."); } finally { setOcupado(false); }
   };
 
   // Qualquer tipo de arquivo: texto/código entra como texto; print/foto é reduzido; o resto vai embutido se for pequeno.
   // #825: foto, PDF, planilha e áudio passam pela IA grátis do servidor (descrição, texto ou transcrição).
   const { agir } = usePedidos();
-  const entender = async (f: File): Promise<string | null> => {
-    if (f.size > 700_000 || !/^(image|audio)\//.test(f.type) && !/\.(pdf|xlsx|xlsm|xls|ods|docx|odt|csv|mp3|m4a|wav|ogg|opus|webm)$/i.test(f.name)) return null;
+  const entender = async (f: File): Promise<{ ok: boolean; texto?: string; tipo?: string }> => {
+    // TXT e CSV pequenos são lidos aqui mesmo, sem depender do servidor.
+    if (ehArquivoTextoPequeno(f)) {
+      try {
+        const conteudo = await f.text();
+        return { ok: true, texto: `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudo}\n\`\`\``, tipo: "texto" };
+      } catch { /* segue para o servidor */ }
+    }
+    if (f.size > 700_000 || !/^(image|audio)\//.test(f.type) && !/\.(pdf|xlsx|xlsm|xls|ods|docx|odt|csv|txt|md|log|json|mp3|m4a|wav|ogg|opus|webm)$/i.test(f.name)) 
+      return { ok: false };
+    
     try {
-      const r = await agir({ acao: "entender", nome: f.name, tipo: f.type, base64: await paraBase64(f) }) as { ok: boolean; texto?: string; tipo?: string };
-      if (!r.ok || !r.texto) return null;
+      const r = await agir({ acao: "entender", nome: f.name, tipo: f.type, base64: await paraBase64(f) }) as { ok?: boolean; texto?: string; tipo?: string } | undefined;
+      if (!r.ok || !r.texto) {
+        if (ehArquivoTextoPequeno(f)) {
+          try {
+            const conteudo = await f.text();
+            return { ok: true, texto: `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudo}\n\`\`\``, tipo: "texto" };
+          } catch { /* falha ao ler localmente */ }
+        }
+        return { ok: false };
+      }
       const como = r.tipo === "imagem" ? "descrição da imagem" : r.tipo === "audio" ? "transcrição do áudio" : "texto do arquivo";
-      return `Anexo \`${f.name}\` (${como}, feita pela IA):\n\`\`\`\n${r.texto}\n\`\`\``;
-    } catch { return null; }
+      return { ok: true, texto: `Anexo \`${f.name}\` (${como}, feita pela IA):\n\`\`\`\n${r.texto}\n\`\`\``, tipo: r.tipo };
+    } catch {
+      if (ehArquivoTextoPequeno(f)) {
+        try {
+          const conteudo = await f.text();
+          return { ok: true, texto: `Arquivo \`${f.name}\`:\n\`\`\`\n${conteudo}\n\`\`\``, tipo: "texto" };
+        } catch { /* falha ao ler localmente */ }
+      }
+      return { ok: false };
+    }
   };
   const anexar = async (f: File | undefined) => {
     if (!f) return;
@@ -81,17 +111,40 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
     try {
       let bloco: string;
       const entendido = await entender(f);
-      if (entendido && f.type.startsWith("image/")) bloco = `![${f.name}](${await reduzirImagem(f).catch(() => "")})\n\n${entendido}`;
-      else if (entendido) bloco = entendido;
-      else if (f.type.startsWith("image/")) bloco = `![${f.name}](${await reduzirImagem(f)})`;
-      else if (f.type.startsWith("text/") || /\.(txt|md|js|ts|tsx|jsx|json|css|html|yml|yaml|csv|log|sql|sh|py|xlsx|xls|ods)$/i.test(f.name)) {
-        if (f.size > 60_000) { setAviso("Esse arquivo de texto passa de 60 KB. Mande só o trecho que importa."); return; }
-        bloco = `Arquivo \`${f.name}\`:\n\`\`\`\n${await f.text()}\n\`\`\``;
+      if (entendido.ok && entendido.texto) {
+        if (f.type.startsWith("image/")) {
+          bloco = `![${f.name}](${await reduzirImagem(f).catch(() => "")})\n\n${entendido.texto}`;
+        } else {
+          bloco = entendido.texto;
+        }
+      } else if (f.type.startsWith("image/")) {
+        try {
+          bloco = `![${f.name}](${await reduzirImagem(f)})`;
+        } catch {
+          setAviso(`Não consegui ler a imagem \`${f.name}\`.`);
+          return;
+        }
+      } else if (ehArquivoTextoPequeno(f) || f.type.startsWith("text/") || /\.(txt|md|js|ts|tsx|jsx|json|css|html|yml|yaml|csv|log|sql|sh|py)$/i.test(f.name)) {
+        if (f.size > 60_000) {
+          setAviso("Esse arquivo de texto passa de 60 KB. Mande só o trecho que importa.");
+          return;
+        }
+        try {
+          const conteudoTxt = await f.text();
+          bloco = `Arquivo lido no cliente \`${f.name}\`:\n\`\`\`\n${conteudoTxt}\n\`\`\``;
+        } catch {
+          setAviso("não consegui ler o PDF");
+          return;
+        }
       } else {
-        setAviso(`Não consegui ler o arquivo \`${f.name}\`.`); return;
+        setAviso(`Não consegui ler o arquivo ${f.name}.`);
+        return;
       }
       setAnexos((a) => [...a, { nome: f.name, md: bloco }]);
-    } catch { setAviso(`Não consegui ler o arquivo \`${f.name}\`.`); }
+    } catch {
+      const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+      setAviso(isPdf ? "não consegui ler o PDF" : `Não consegui ler o arquivo ${f.name}.`);
+    }
   };
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -117,8 +170,8 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
         try {
           const file = new File([blob], "voz.webm", { type: blob.type });
           const ent = await entender(file);
-          if (ent) {
-            const t = ent.replace(/^Anexo `.*` \([^)]+\):\n```\n?/, "").replace(/\n?```$/, "").trim();
+          if (ent?.texto) {
+            const t = ent.texto.replace(/^Anexo `.*` \([^)]+\):\n```\n?/, "").replace(/\n?```$/, "").trim();
             if (t) setTexto((prev) => `${prev}${prev ? " " : ""}${t}`);
           } else {
             setAviso("Não foi possível transcrever o áudio.");
@@ -166,7 +219,7 @@ export default function Composer({ modo, enviar, inicial = "" }: Props) {
           <button type="button" className={btn} aria-label="Anexar arquivo ou print" onClick={() => arquivo.current?.click()} data-testid="cx-anexo">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
           </button>
-          <input ref={arquivo} type="file" hidden onChange={(e) => { anexar(e.target.files?.[0]); e.target.value = ""; }} />
+          <input ref={arquivo} type="file" accept=".txt,.csv,.md,.log,.json,.js,.ts,.tsx,.jsx,.css,.html,.yml,.yaml,.sql,.sh,.py,.pdf,.xlsx,.xlsm,.xls,.ods,.docx,.odt,.png,.jpg,.jpeg,.webp,image/*,audio/*" hidden onChange={(e) => { anexar(e.target.files?.[0]); e.target.value = ""; }} />
           <span className="flex-1 text-xs text-[var(--cx-mut)] px-2 truncate">{texto.length > MAX - 300 ? `${texto.length}/${MAX}` : "Ctrl+Enter envia"}</span>
           <button type="button" className={`${btn} ${ouvindo || gravando ? "!text-red-400 animate-pulse bg-red-500/10" : ""}`} aria-label={ouvindo || gravando ? "Parar de ouvir" : "Ditar por voz"} onClick={ditar} data-testid="cx-mic">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
