@@ -6,6 +6,7 @@ import DietaEditor, { type Plano } from './components/DietaEditor';
 import { SalvarComoModelo, UsarModelo } from './components/ModeloUtil';
 import ExportarPlano from '@/components/feature/ExportarPlano';
 import ImportarFicha from '@/components/feature/ImportarFicha';
+import HabitosAluno from './components/HabitosAluno';
 import AjusteIA from './components/AjusteIA';
 import type { FichaCoach } from '@/lib/coach/fichaCoach';
 import type { AnamneseDoAluno } from '@/lib/coach/equipe';
@@ -72,6 +73,7 @@ export default function AlunoPlano() {
         </p>
       )}
       {p?.anamnese && <RespostasAnamnese a={p.anamnese} nome={nome} />}
+      {p && uid && !p.equipe && <HabitosAluno uid={uid} nome={nome} />}
 
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-background-100 p-1" role="tablist">
         {([['treino', 'Ficha de treino'], ['dieta', 'Dieta']] as const).map(([id, l]) => (
