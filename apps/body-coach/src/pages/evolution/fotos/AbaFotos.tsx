@@ -81,7 +81,7 @@ export default function AbaFotos({
   const [corte, setCorte] = useState(50);
   const [gerando, setGerando] = useState<string | null>(null);
   const { trancado, desbloquear } = useCofre();
-  const [pinTentativa, setPinTentativa] = useState('');
+  const [pin, setPin] = useState('');
 
   const legenda = (s: ItemSerie) => [dataBr(s.data), fmt(s.m.peso, 'kg')].filter(Boolean).join(' · ');
 
@@ -220,7 +220,7 @@ export default function AbaFotos({
               <div className="grid grid-cols-2 gap-1.5">
                 {[antes, depois].map((s, i) => (
                   <figure key={i} className="relative overflow-hidden rounded-xl bg-background-100">
-                    <img src={s.fotos[pose]!} alt={`${pose} ${dataBr(s.data)}`} className={`aspect-[3/4] w-full object-cover object-top ${trancado ? 'backdrop-blur-xl' : ''}`} />
+                    <img src={s.fotos[pose]!} alt={`${pose} ${dataBr(s.data)}`} className={`aspect-[3/4] w-full object-cover object-top ${trancado ? 'blur-lg' : ''}`} />
                     <figcaption className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">{legenda(s)}</figcaption>
                   </figure>
                 ))}
@@ -233,7 +233,9 @@ export default function AbaFotos({
                   <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white" style={{ left: `${corte}%` }} />
                   <span className="absolute left-1.5 top-1.5 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">{dataBr(antes.data)}</span>
                   <span className="absolute right-1.5 top-1.5 rounded-full bg-primary-500 px-2 py-0.5 text-xs font-semibold text-white">{dataBr(depois.data)}</span>
-                  {trancado && <div className="absolute inset-0 backdrop-blur-xl bg-black/20" />}
+                  {trancado && <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20 backdrop-blur-lg">
+                    <input type="password" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(v); if (v.length === 4) desbloquear(v); }} className="w-20 rounded-lg border border-background-300 bg-background-50 px-3 py-2 text-center text-lg" placeholder="PIN" />
+                  </div>}
                 </div>
                 <input type="range" min={0} max={100} value={corte} onChange={(e) => setCorte(Number(e.target.value))} className="mx-auto mt-2 block w-full max-w-[340px] accent-primary-500" aria-label="Arraste para comparar" />
               </div>
