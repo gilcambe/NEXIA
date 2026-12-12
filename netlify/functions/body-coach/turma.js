@@ -228,6 +228,22 @@ async function acoesTurma(body, uid, db, eu) {
     }
     return [200, { link, avisados: alunos.length }];
   }
+  if (acao === 'recado_enviar') {
+    if (!eu || eu.papel !== 'coach') return [403, { error: 'Só o coach pode enviar recados.' }];
+    if (eu.ultimaAcao && Date.now() - eu.ultimaAcao < 60000) return [429, { error: 'Aguarde 1 minuto para o próximo envio.' }];
+    const texto = limpa(body.texto, 500);
+    if (!texto) return [400, { error: 'Escreva uma mensagem de até 500 caracteres.' }];
+    const alunosIds = Array.isArray(body.alunos) ? body.alunos.map((id) => limpa(id, 40)) : [];
+    if (!alunosIds.length) return [400, { error: 'Escolha pelo menos um aluno.' }];
+    const alunos = (await db.collection('bc_diretorio').where('coachUid', '==', uid).get()).docs;
+    const alvos = alunos.filter((a) => alunosIds.includes(a.id));
+    for (const a of alvos) {
+      await db.collection('bc_conversas').doc(par(uid, a.id)).collection('mensagens').add({ de: uid, texto, em: Date.now() });
+      await avisarConversa(db, a.id, eu.nome || 'Seu coach', 'Novo recado').catch(() => {});
+    }
+    await db.collection('bc_diretorio').doc(uid).set({ ultimaAcao: Date.now() }, { merge: true });
+    return [200, { enviados: alvos.length }];
+  }
   return null;
 }
 
