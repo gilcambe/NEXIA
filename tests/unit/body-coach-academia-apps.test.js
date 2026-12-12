@@ -16,7 +16,7 @@ test('links oficiais das lojas (conferidos), sem link inventado', () => {
   for (const u of src.match(/https:\/\/[^'\s]+/g)) assert.match(u, /^https:\/\/(play\.google\.com|apps\.apple\.com)\//);
 });
 
-test('aparece na tela de começar o treino, ao lado da música', () => {
-  const pagina = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/workout/page.tsx'), 'utf8');
-  assert.match(pagina, /phase === 'PRE_SESSION' && <CheckinAcademia \/>/);
+test('aparece na tela de antes do treino (PreTreino), logo abaixo da música', () => {
+  const pagina = fs.readFileSync(path.join(__dirname, '../../apps/body-coach/src/pages/workout/components/PreTreino.tsx'), 'utf8');
+  assert.match(pagina, /<MusicaTreino variante="cartao" \/><\/div>\n\s*<div className="mb-2"><CheckinAcademia \/>/);
 });
