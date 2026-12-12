@@ -13,9 +13,11 @@ function App() {
   return (
     <I18nextProvider i18n={i18n}>
       <AuthProvider>
-        <BrowserRouter basename={__BASE_PATH__.replace(/\/$/, "") || "/"}>
-          <AppRoutes />
-        </BrowserRouter>
+        <CofreProvider>
+          <BrowserRouter basename={__BASE_PATH__.replace(/\/$/, "") || "/"}>
+            <AppRoutes />
+          </BrowserRouter>
+        </CofreProvider>
       </AuthProvider>
     </I18nextProvider>
   );
