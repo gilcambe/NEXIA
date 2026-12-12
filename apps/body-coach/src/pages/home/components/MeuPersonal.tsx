@@ -12,9 +12,11 @@ type Personal = {
 export default function MeuPersonal() {
   const [p, setP] = useState<Personal | null>(null);
   const [aberto, setAberto] = useState(false);
+  const [horarios, setHorarios] = useState<{ data: string; hora: string; duracao: number; local: string; cancelado: boolean }[]>([]);
   useEffect(() => {
     let vivo = true;
     chatApi<{ personal: Personal | null }>({ acao: 'meu_personal' }).then((r) => { if (vivo) setP(r.personal); }).catch(() => undefined);
+    chatApi<{ horarios: typeof horarios }>({ acao: 'meus_horarios' }).then((r) => { if (vivo) setHorarios(r.horarios || []); }).catch(() => undefined);
     return () => { vivo = false; };
   }, []);
   if (!p) return null;
@@ -33,6 +35,18 @@ export default function MeuPersonal() {
         </div>
         <Link to="/chat" className="shrink-0 rounded-xl bg-primary-500 px-3 py-2 text-xs font-semibold text-white">Conversar</Link>
       </div>
+      {horarios.length > 0 && (
+        <div className="mt-2 rounded-xl bg-primary-50 px-3 py-2" data-testid="meus-horarios">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-700"><i className="ri-calendar-schedule-line mr-1"></i>Próximos horários</p>
+          <ul className="mt-0.5 space-y-0.5 text-xs text-foreground-800">
+            {horarios.slice(0, 3).map((h) => (
+              <li key={h.data + h.hora} className={h.cancelado ? 'text-foreground-400 line-through' : ''}>
+                {['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(`${h.data}T12:00:00Z`).getUTCDay()]} {h.data.slice(8, 10)}/{h.data.slice(5, 7)} às <b>{h.hora}</b>{h.local ? ` · ${h.local}` : ''}{h.cancelado ? ' · cancelado' : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {p.especialidades.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {p.especialidades.map((e) => <span key={e} className="rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">{e}</span>)}
