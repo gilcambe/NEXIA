@@ -4,16 +4,17 @@ import Card from '@/components/base/Card';
 import { chatApi } from '@/lib/chat';
 
 interface Treino { em: number; titulo: string; min: number; kcal: number }
+interface ResumoMes { presencas: number; faltasAvisadas: number; canceladosCoach: number }
 const dia = (t: number) => new Date(t).toLocaleDateString('sv-SE'); // AAAA-MM-DD no fuso do aparelho
 
 // O coach vê se o aluno foi treinar de verdade e qual treino fez (últimos 28 dias).
 export default function Presenca() {
   const { uid } = useParams();
-  const [d, setD] = useState<{ nome: string; treinos: Treino[] } | null>(null);
+  const [d, setD] = useState<{ nome: string; treinos: Treino[]; resumoMes?: ResumoMes } | null>(null);
   const [erro, setErro] = useState('');
 
   useEffect(() => {
-    chatApi<{ nome: string; treinos: Treino[] }>({ acao: 'presenca_aluno', com: uid }).then(setD).catch((e: Error) => setErro(e.message));
+    chatApi<{ nome: string; treinos: Treino[]; resumoMes?: ResumoMes }>({ acao: 'presenca_aluno', com: uid }).then(setD).catch((e: Error) => setErro(e.message));
   }, [uid]);
 
   if (erro) return <div className="p-8 text-center text-sm text-red-600">{erro}</div>;
@@ -31,6 +32,24 @@ export default function Presenca() {
         <h1 className="font-heading text-2xl font-bold text-foreground-950">Presença de {d.nome}</h1>
         <p className="text-sm text-foreground-600" data-testid="presenca-resumo">Treinou em {treinou} dos últimos 28 dias.</p>
       </header>
+
+      {d.resumoMes && (
+        <div className="grid grid-cols-3 gap-2">
+          <Card padding="p-3 text-center">
+            <p className="text-xs text-foreground-500">Presenças</p>
+            <p className="text-lg font-bold text-green-700">{d.resumoMes.presencas}</p>
+          </Card>
+          <Card padding="p-3 text-center">
+            <p className="text-xs text-foreground-500">Faltas Avisadas</p>
+            <p className="text-lg font-bold text-amber-700">{d.resumoMes.faltasAvisadas}</p>
+          </Card>
+          <Card padding="p-3 text-center">
+            <p className="text-xs text-foreground-500">Cancelados Coach</p>
+            <p className="text-lg font-bold text-foreground-700">{d.resumoMes.canceladosCoach}</p>
+          </Card>
+        </div>
+      )}
+
       <Card padding="p-4">
         <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
           {dias.map((x) => {
