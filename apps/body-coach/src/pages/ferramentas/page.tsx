@@ -11,6 +11,7 @@ import PedirAvaliacao from '@/components/feature/PedirAvaliacao';
 
 // Cada ferramenta só baixa quando o aluno abre (app mais leve).
 const Conquistas = carregar(() => import('./Conquistas'));
+const PrimeiroDia = carregar(() => import('./PrimeiroDia'));
 const Calculadoras = carregar(() => import('./Calculadoras'));
 const Corrida = carregar(() => import('./Corrida'));
 const Jejum = carregar(() => import('./Jejum'));
@@ -126,6 +127,7 @@ const GRUPOS_DA_ABA = { treino: ['Treino'], evolucao: ['Evolução'], saude: ['N
 
 export default function Ferramentas() {
   const { id } = useParams();
+  const { user } = useAuth();
   const [aba, setAba] = useAba(ABAS_FERRAMENTAS.map((a) => a.id), 'treino');
   const atual = FERRAMENTAS.find((f) => f.id === id);
   const [convidando, setConvidando] = useState(false);
@@ -160,7 +162,13 @@ export default function Ferramentas() {
       </header>
       <Abas abas={ABAS_FERRAMENTAS} atual={aba} onMudar={setAba} rotulo="Grupos de ferramentas" />
       {/* Vieram da tela Hoje no redesign (blueprint A1): nada some, só muda de endereço. */}
-      {aba === 'treino' && <div className="space-y-2"><RecuperacaoCard /><NuncaFalhe /></div>}
+      {aba === 'treino' && (
+        <div className="space-y-2">
+          {user?.treino?.questionario?.nivel === 'nunca' && <PrimeiroDia />}
+          <RecuperacaoCard />
+          <NuncaFalhe />
+        </div>
+      )}
       {/* Lista simples (pedido do dono em 24/11/2026: "poluída"): ícone pequeno e nome, sem cartões */}
       <ul className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6" data-testid="grade-ferramentas">
         {lista.map((f) => (
