@@ -1,4 +1,13 @@
-// Banco de exercícios do Body Coach: grupo muscular, equipamento e quais lesões o exercício agrava.\n// Se o exercício pode ser feito de forma discreta (sem fila, sem plateia, equipamento simples).\nexport const EXERCICIOS_DISCRETOS: string[] = ['ex1', 'ex2']; // TODO: preencher com IDs reais
+// Banco de exercícios do Body Coach: grupo muscular, equipamento e quais lesões o exercício agrava.\n// Se o exercício pode ser feito de forma discreta (sem fila, sem plateia, equipamento simples).\nexport const EXERCICIOS_DISCRETOS: string[] = [
+  'supino-na-maquina', 'flexao-de-bracos', 'crucifixo-na-maquina', 'remada-na-maquina',
+  'remada-unilateral-com-halter', 'desenvolvimento-na-maquina', 'ele-vacao-lateral',
+  'rosca-no-cabo', 'triceps-corda-na-polia', 'agachamento-goblet', 'cadeira-extensora',
+  'mesa-flexora', 'cadeira-flexora', 'coice-na-polia', 'panturrilha-em-pe-na-maquina',
+  'panturrilha-sentado', 'prancha', 'abdominal-na-maquina', 'flexao-inclinada-maos-no-sofa-ou-banco',
+  'remada-invertida-na-mesa', 'rosca-com-elastico', 'triceps-coice-com-halter',
+  'agachamento-livre-sem-peso', 'ponte-de-posterior-no-solo', 'coice-em-quatro-apoios',
+  'prancha-lateral', 'abdominal-curto-no-solo'
+];
 // Usado para montar o treino do dia respeitando lesões, dores e equipamento, e para trocar exercícios.
 export type Grupo = 'peito' | 'costas' | 'ombros' | 'biceps' | 'triceps' | 'quadriceps' | 'posterior' | 'gluteos' | 'panturrilha' | 'abdomen';
 export type Equip = 'barra' | 'halter' | 'maquina' | 'elastico' | 'peso_corpo' | 'cabo' | 'corpo' | 'smith';
