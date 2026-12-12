@@ -5,6 +5,7 @@ import type { FichaCoach } from '@/lib/coach/fichaCoach';
 import FichaEditor from './components/FichaEditor';
 import DietaEditor, { type Plano } from './components/DietaEditor';
 import ExportarPlano from '@/components/feature/ExportarPlano';
+import ImportarFicha from '@/components/feature/ImportarFicha';
 
 // Criar ou editar um modelo (sem aluno): os mesmos editores da ficha e da dieta.
 export default function ModeloEditar() {
@@ -16,6 +17,7 @@ export default function ModeloEditar() {
   const [nome, setNome] = useState(id === 'nova-dieta' ? 'Dieta modelo' : '');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
+  const [lida, setLida] = useState(0); // ficha lida de PDF/foto: recria o editor com ela
 
   useEffect(() => {
     if (novo) return;
@@ -44,8 +46,9 @@ export default function ModeloEditar() {
           <label className="block text-xs font-semibold text-foreground-600">Nome do modelo{tipo === 'ficha' ? ' (vazio = nome da ficha)' : ''}
             <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={60} placeholder={tipo === 'ficha' ? 'ex.: Iniciantes ABC' : 'ex.: Cutting 1800 kcal'} className="mt-1 w-full rounded-lg border border-background-200 bg-background-50 px-2.5 py-2 text-sm" aria-label="Nome do modelo" />
           </label>
+          {tipo === 'ficha' && <ImportarFicha onFicha={(f) => { setDados(f); setLida((n) => n + 1); }} />}
           {tipo === 'ficha' ? (
-            <FichaEditor nomeAluno="" respostas={{}} inicial={(dados as FichaCoach) ?? null} salvando={salvando} rotuloEnviar="Salvar modelo" podeRemover={false}
+            <FichaEditor key={lida} nomeAluno="" respostas={{}} inicial={(dados as FichaCoach) ?? null} salvando={salvando} rotuloEnviar="Salvar modelo" podeRemover={false}
               onSalvar={(f) => void salvar('ficha', f)} onRemover={() => undefined} extraRodape={(f) => <ExportarPlano ficha={f} />} />
           ) : (
             <DietaEditor nomeAluno="" inicial={(dados as Plano) ?? null} salvando={salvando} rotuloEnviar="Salvar modelo" podeRemover={false}

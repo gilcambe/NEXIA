@@ -179,3 +179,12 @@ test('montar ficha: coach assiste e grava o vídeo do exercício sem sair da fic
   assert.match(src, /data-testid="ficha-video"/); // vídeo dentro do exercício já na ficha
   assert.match(src, /<VideoDoCoach id=\{id\} nome=\{nome\}/); // demonstração + gravar/enviar da galeria
 });
+
+test('importar por PDF, foto ou print: dieta do coach e modelos de ficha', () => {
+  const ler = (p) => require('fs').readFileSync(require('path').join(__dirname, '../../apps/body-coach/src', p), 'utf8');
+  const dieta = ler('pages/coach/components/DietaEditor.tsx');
+  assert.doesNotMatch(dieta, /accept="application\/pdf/); // aceita foto e print, não só PDF
+  assert.match(dieta, /textoDoArquivo/); // OCR/pdf.js
+  assert.match(dieta, /perguntar\('nutrologo'.*'dieta'\)/); // IA monta as refeições
+  assert.match(ler('pages/coach/ModeloEditar.tsx'), /<ImportarFicha onFicha=/);
+});
