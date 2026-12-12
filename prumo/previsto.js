@@ -20,7 +20,6 @@
         + `<button type="button" class="btn sec mini" data-prv="editar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}" aria-label="Editar">✏️</button>`
         + `<button type="button" class="btn sec mini" data-prv="apagar" data-colecao="${esc(x.colecao)}" data-id="${esc(x.id)}" aria-label="Apagar">🗑️</button></div>`
       : '<div class="fraco" style="margin-bottom:6px">Estimativa pela parcela cadastrada.</div>';
-      : '<div class="fraco" style="margin-bottom:6px">Estimativa pela parcela cadastrada.</div>';
     return `<div class="item"><span>${esc(x.nome)} <span class="fraco">${esc(dm(x.data))}</span></span><span class="v">${brl(x.valor)}</span></div>${botoes}`;
   }
 
