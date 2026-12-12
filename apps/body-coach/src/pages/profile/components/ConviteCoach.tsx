@@ -31,7 +31,7 @@ export default function ConviteCoach() {
   const [verCartao, setVerCartao] = useState(false);
   return (
     <Card>
-      {verCartao && <CartaoVisita nome={nome} especialidades={especialidades} cidade={cidade} linkConvite={window.location.origin + '/convite/' + codigo} onClose={() => setVerCartao(false)} />}
+      {verCartao && info && <CartaoVisita nome={profile?.full_name || 'Coach'} especialidades="Treinador(a)" cidade="Brasil" linkConvite={link} onClose={() => setVerCartao(false)} />}
       <h3 className="mb-2 font-heading text-lg font-bold">Convide seus alunos</h3>
       <p className="mb-4 text-sm text-foreground-600">Seu código: <strong className="text-foreground-900">{codigo}</strong></p>
       <div className="grid grid-cols-2 gap-2">
