@@ -1,0 +1,221 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Conector MCP KERNEX",
+    "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "photo_theme": "technology integration",
+    "description": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "folder": "demos/kernex-mcp",
+    "fonts": {
+      "heading": "Playfair Display",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#006d77",
+      "accent": "#83c5be",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#001219"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 90000-0000",
+      "email": "suporte@kernex.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=kernex-mcp&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "finance",
+        "label": "Finance",
+        "singular": "Financeiro",
+        "fields": [
+          {
+            "key": "mes",
+            "label": "Mês",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "total_gasto",
+            "label": "Total Gasto",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "total_receita",
+            "label": "Total Receita",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "categoria",
+            "label": "Categoria",
+            "type": "select",
+            "options": [
+              "Alimentação",
+              "Transporte",
+              "Saúde",
+              "Lazer",
+              "Investimentos"
+            ],
+            "required": true
+          },
+          {
+            "key": "valor",
+            "label": "Valor",
+            "type": "money",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "mes": "Setembro 2026",
+            "total_gasto": "R$ 2.340,00",
+            "total_receita": "R$ 3.500,00",
+            "categoria": "Alimentação",
+            "valor": "R$ 720,00",
+            "data": "2026-09-15"
+          },
+          {
+            "mes": "Setembro 2026",
+            "total_gasto": "R$ 2.340,00",
+            "total_receita": "R$ 3.500,00",
+            "categoria": "Transporte",
+            "valor": "R$ 210,00",
+            "data": "2026-09-08"
+          },
+          {
+            "mes": "Setembro 2026",
+            "total_gasto": "R$ 2.340,00",
+            "total_receita": "R$ 3.500,00",
+            "categoria": "Saúde",
+            "valor": "R$ 150,00",
+            "data": "2026-09-20"
+          },
+          {
+            "mes": "Setembro 2026",
+            "total_gasto": "R$ 2.340,00",
+            "total_receita": "R$ 3.500,00",
+            "categoria": "Investimentos",
+            "valor": "R$ 800,00",
+            "data": "2026-09-30"
+          }
+        ]
+      },
+      {
+        "key": "bodycoach",
+        "label": "Body Coach",
+        "singular": "Treino",
+        "fields": [
+          {
+            "key": "data",
+            "label": "Data",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "tipo_treino",
+            "label": "Tipo de Treino",
+            "type": "select",
+            "options": [
+              "Cardio",
+              "Força",
+              "Flexibilidade",
+              "HIIT"
+            ],
+            "required": true
+          },
+          {
+            "key": "duracao",
+            "label": "Duração (min)",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "calorias",
+            "label": "Calorias Queimadas",
+            "type": "number",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "observacoes",
+            "label": "Observações",
+            "type": "textarea",
+            "options": [],
+            "required": false
+          }
+        ],
+        "sample": [
+          {
+            "data": "2026-10-01",
+            "tipo_treino": "Cardio",
+            "duracao": "45",
+            "calorias": "380",
+            "observacoes": "Corrida leve no parque"
+          },
+          {
+            "data": "2026-10-03",
+            "tipo_treino": "Força",
+            "duracao": "60",
+            "calorias": "500",
+            "observacoes": "Treino de pernas e core"
+          },
+          {
+            "data": "2026-10-05",
+            "tipo_treino": "HIIT",
+            "duracao": "30",
+            "calorias": "350",
+            "observacoes": "Circuito de alta intensidade"
+          },
+          {
+            "data": "2026-10-07",
+            "tipo_treino": "Flexibilidade",
+            "duracao": "40",
+            "calorias": "200",
+            "observacoes": "Sessão de yoga focada em alongamento"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "OAuth 2.1",
+      "JSON‑RPC",
+      "Finance",
+      "Body Coach"
+    ]
+  },
+  "media": {}
+}

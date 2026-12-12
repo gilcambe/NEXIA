@@ -1,0 +1,250 @@
+{
+  "spec": {
+    "kind": "system",
+    "name": "Conector MCP Kernex",
+    "tagline": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "photo_theme": "finance bodycoach",
+    "description": "Integração única para assistentes de IA acessarem Finance e Body Coach",
+    "folder": "demos/conector-mcp-kernex",
+    "fonts": {
+      "heading": "Montserrat",
+      "body": "Inter"
+    },
+    "palette": {
+      "primary": "#2563eb",
+      "accent": "#10b981",
+      "bg": "#fbfaf7",
+      "surface": "#ffffff",
+      "text": "#1d2426",
+      "muted": "#5d6b6e",
+      "dark": "#1f2937"
+    },
+    "style": "modern",
+    "contact": {
+      "whatsapp": "",
+      "phone": "(11) 90000-0000",
+      "email": "suporte@kernex.com.br",
+      "address": "",
+      "city": "",
+      "hours": "",
+      "instagram": "",
+      "facebook": "",
+      "youtube": "",
+      "tiktok": "",
+      "linkedin": ""
+    },
+    "logo": "",
+    "logo_scrolled": "",
+    "favicon": "",
+    "brand_text": false,
+    "selo": {
+      "label": "Feito com Kernex",
+      "url": "https://kernex.com.br/?utm_source=conector-mcp-kernex&utm_medium=selo&utm_campaign=clientes"
+    },
+    "leads_origem": "",
+    "entities": [
+      {
+        "key": "aplicativos_integrados",
+        "label": "Aplicativos Integrados",
+        "singular": "Aplicativo Integrado",
+        "fields": [
+          {
+            "key": "nome",
+            "label": "Nome",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "descricao",
+            "label": "Descrição",
+            "type": "textarea",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "versao",
+            "label": "Versão",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "status",
+            "label": "Status",
+            "type": "select",
+            "options": [
+              "Ativo",
+              "Inativo",
+              "Em desenvolvimento"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "nome": "Finance (Prumo)",
+            "descricao": "Gestão financeira pessoal com relatórios mensais",
+            "versao": "1.2.0",
+            "status": "Ativo"
+          },
+          {
+            "nome": "Body Coach",
+            "descricao": "Acompanhamento de treinos e evolução física",
+            "versao": "0.9.5",
+            "status": "Ativo"
+          },
+          {
+            "nome": "Meta Muse",
+            "descricao": "Assistente de IA para consultas de bem‑estar",
+            "versao": "2.0.1",
+            "status": "Em desenvolvimento"
+          },
+          {
+            "nome": "Claude Integration",
+            "descricao": "Conexão com o modelo Claude para análises avançadas",
+            "versao": "1.0.0",
+            "status": "Inativo"
+          }
+        ]
+      },
+      {
+        "key": "clientes_oauth_registrados",
+        "label": "Clientes OAuth Registrados",
+        "singular": "Cliente OAuth",
+        "fields": [
+          {
+            "key": "client_id",
+            "label": "Client ID",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "nome",
+            "label": "Nome do Cliente",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "plataforma",
+            "label": "Plataforma",
+            "type": "select",
+            "options": [
+              "Meta Muse",
+              "Claude",
+              "ChatGPT"
+            ],
+            "required": true
+          },
+          {
+            "key": "redirect_uri",
+            "label": "Redirect URI",
+            "type": "text",
+            "options": [],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "client_id": "muse-br-001",
+            "nome": "Muse Brasil",
+            "plataforma": "Meta Muse",
+            "redirect_uri": "https://muse.kernex.com.br/callback"
+          },
+          {
+            "client_id": "claude-us-123",
+            "nome": "Claude USA",
+            "plataforma": "Claude",
+            "redirect_uri": "https://claude.kernex.com.br/auth"
+          },
+          {
+            "client_id": "gpt-pt-456",
+            "nome": "ChatGPT Portugal",
+            "plataforma": "ChatGPT",
+            "redirect_uri": "https://chatgpt.kernex.com.br/return"
+          },
+          {
+            "client_id": "beta-app-789",
+            "nome": "Beta App",
+            "plataforma": "Meta Muse",
+            "redirect_uri": "https://beta.kernex.com.br/oauth"
+          }
+        ]
+      },
+      {
+        "key": "tokens_acesso",
+        "label": "Tokens de Acesso",
+        "singular": "Token de Acesso",
+        "fields": [
+          {
+            "key": "token_hash",
+            "label": "Hash do Token",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "uid_usuario",
+            "label": "UID do Usuário",
+            "type": "text",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "expira_em",
+            "label": "Expiração",
+            "type": "date",
+            "options": [],
+            "required": true
+          },
+          {
+            "key": "escopo",
+            "label": "Escopo",
+            "type": "select",
+            "options": [
+              "Finance",
+              "Body Coach",
+              "Finance+Body Coach"
+            ],
+            "required": true
+          }
+        ],
+        "sample": [
+          {
+            "token_hash": "a1b2c3d4e5f6",
+            "uid_usuario": "user_001",
+            "expira_em": "2027-01-15",
+            "escopo": "Finance"
+          },
+          {
+            "token_hash": "f7g8h9i0j1k2",
+            "uid_usuario": "user_042",
+            "expira_em": "2026-12-30",
+            "escopo": "Body Coach"
+          },
+          {
+            "token_hash": "l3m4n5o6p7q8",
+            "uid_usuario": "user_017",
+            "expira_em": "2027-03-10",
+            "escopo": "Finance+Body Coach"
+          },
+          {
+            "token_hash": "r9s0t1u2v3w4",
+            "uid_usuario": "user_099",
+            "expira_em": "2026-11-20",
+            "escopo": "Finance"
+          }
+        ]
+      }
+    ],
+    "modules": [
+      "OAuth",
+      "Finance",
+      "Body Coach",
+      "Integrações"
+    ]
+  },
+  "media": {}
+}

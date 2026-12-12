@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conector MCP Kernex — Integração única para assistentes de IA acessarem Finance e Body Coach</title>
+  <meta name="description" content="Integração única para assistentes de IA acessarem Finance e Body Coach">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>try{if(localStorage.getItem('nexia-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Menu do sistema">
+      <div class="sidebar__brand">
+        <span class="logo" aria-hidden="true">C</span>
+        <span>Conector MCP Kernex</span>
+      </div>
+      <nav class="sidebar__nav" aria-label="Seções">
+        <a href="#/painel" data-route="painel"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Painel</span></a>
+        <a href="#/aplicativos_integrados" data-route="aplicativos_integrados"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Aplicativos Integrados</span></a>
+        <a href="#/clientes_oauth_registrados" data-route="clientes_oauth_registrados"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Clientes OAuth Registrados</span></a>
+        <a href="#/tokens_acesso" data-route="tokens_acesso"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span>Tokens de Acesso</span></a>
+      </nav>
+      <div class="sidebar__foot">
+        <p>Suporte: suporte@kernex.com.br</p>
+        <p>Dados salvos neste navegador.</p>
+      </div>
+    </aside>
+    <div class="backdrop" data-close-menu hidden></div>
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="sidebar"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div class="topbar__title">
+          <h1 id="view-title">Painel</h1>
+          <p id="view-sub">Integração única para assistentes de IA acessarem Finance e Body Coach</p>
+        </div>
+        <label class="search">
+          <span class="sr-only">Buscar</span>
+          <svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="search" type="search" placeholder="Buscar..." autocomplete="off">
+        </label>
+        <button class="icon-btn" type="button" id="theme" aria-label="Alternar modo escuro"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      </header>
+      <main id="conteudo" class="content">
+        <section id="view-painel" class="view" aria-labelledby="view-title">
+          <div class="kpis" id="kpis"></div>
+          <div class="grid2">
+            <article class="card">
+              <header class="card__head"><h2 id="chart-title">Resumo</h2></header>
+              <div class="chart-box"><canvas id="chart" aria-label="Gráfico do resumo" role="img"></canvas></div>
+            </article>
+            <article class="card">
+              <header class="card__head"><h2>Últimos cadastros</h2></header>
+              <ul class="recent" id="recent"></ul>
+            </article>
+          </div>
+        </section>
+        <section id="view-entity" class="view" hidden>
+          <div class="toolbar">
+            <p class="count" id="count"></p>
+            <div class="toolbar__actions">
+              <button class="btn btn--ghost" type="button" id="export"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg> Exportar CSV</button>
+              <button class="btn btn--primary" type="button" id="add"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> <span id="add-label">Novo</span></button>
+            </div>
+          </div>
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table class="table">
+                <thead id="thead"></thead>
+                <tbody id="tbody"></tbody>
+              </table>
+            </div>
+            <div class="empty" id="empty" hidden>
+              <svg class="i" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>
+              <h2>Nada por aqui ainda</h2>
+              <p>Clique em “Adicionar” para fazer o primeiro cadastro.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog class="modal" id="modal" aria-labelledby="modal-title">
+    <form id="form" novalidate>
+      <header class="modal__head">
+        <h2 id="modal-title">Novo</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Fechar"><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </header>
+      <div class="modal__body" id="form-fields"></div>
+      <footer class="modal__foot">
+        <button class="btn btn--ghost" type="button" data-close>Cancelar</button>
+        <button class="btn btn--primary" type="submit">Salvar</button>
+      </footer>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="application/json" id="app-config">{"key":"nexia-app:demos/conector-mcp-kernex","name":"Conector MCP Kernex","entities":[{"key":"aplicativos_integrados","label":"Aplicativos Integrados","singular":"Aplicativo Integrado","fields":[{"key":"nome","label":"Nome","type":"text","options":[],"required":true},{"key":"descricao","label":"Descrição","type":"textarea","options":[],"required":true},{"key":"versao","label":"Versão","type":"text","options":[],"required":true},{"key":"status","label":"Status","type":"select","options":["Ativo","Inativo","Em desenvolvimento"],"required":true}],"sample":[{"nome":"Finance (Prumo)","descricao":"Gestão financeira pessoal com relatórios mensais","versao":"1.2.0","status":"Ativo"},{"nome":"Body Coach","descricao":"Acompanhamento de treinos e evolução física","versao":"0.9.5","status":"Ativo"},{"nome":"Meta Muse","descricao":"Assistente de IA para consultas de bem‑estar","versao":"2.0.1","status":"Em desenvolvimento"},{"nome":"Claude Integration","descricao":"Conexão com o modelo Claude para análises avançadas","versao":"1.0.0","status":"Inativo"}]},{"key":"clientes_oauth_registrados","label":"Clientes OAuth Registrados","singular":"Cliente OAuth","fields":[{"key":"client_id","label":"Client ID","type":"text","options":[],"required":true},{"key":"nome","label":"Nome do Cliente","type":"text","options":[],"required":true},{"key":"plataforma","label":"Plataforma","type":"select","options":["Meta Muse","Claude","ChatGPT"],"required":true},{"key":"redirect_uri","label":"Redirect URI","type":"text","options":[],"required":true}],"sample":[{"client_id":"muse-br-001","nome":"Muse Brasil","plataforma":"Meta Muse","redirect_uri":"https://muse.kernex.com.br/callback"},{"client_id":"claude-us-123","nome":"Claude USA","plataforma":"Claude","redirect_uri":"https://claude.kernex.com.br/auth"},{"client_id":"gpt-pt-456","nome":"ChatGPT Portugal","plataforma":"ChatGPT","redirect_uri":"https://chatgpt.kernex.com.br/return"},{"client_id":"beta-app-789","nome":"Beta App","plataforma":"Meta Muse","redirect_uri":"https://beta.kernex.com.br/oauth"}]},{"key":"tokens_acesso","label":"Tokens de Acesso","singular":"Token de Acesso","fields":[{"key":"token_hash","label":"Hash do Token","type":"text","options":[],"required":true},{"key":"uid_usuario","label":"UID do Usuário","type":"text","options":[],"required":true},{"key":"expira_em","label":"Expiração","type":"date","options":[],"required":true},{"key":"escopo","label":"Escopo","type":"select","options":["Finance","Body Coach","Finance+Body Coach"],"required":true}],"sample":[{"token_hash":"a1b2c3d4e5f6","uid_usuario":"user_001","expira_em":"2027-01-15","escopo":"Finance"},{"token_hash":"f7g8h9i0j1k2","uid_usuario":"user_042","expira_em":"2026-12-30","escopo":"Body Coach"},{"token_hash":"l3m4n5o6p7q8","uid_usuario":"user_017","expira_em":"2027-03-10","escopo":"Finance+Body Coach"},{"token_hash":"r9s0t1u2v3w4","uid_usuario":"user_099","expira_em":"2026-11-20","escopo":"Finance"}]}]}</script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
