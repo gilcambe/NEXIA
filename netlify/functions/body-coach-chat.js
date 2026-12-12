@@ -19,6 +19,7 @@ const { acoesPush, avisarConversa } = require('./body-coach/push');
 const { negocio, lojaVer } = require('./body-coach/negocio');
 const { leva3 } = require('./body-coach/leva3');
 const { horarios } = require('./body-coach/horarios');
+const { habitos } = require('./body-coach/habitos');
 const { comunidade, registrarCargas, pontosDe } = require('./body-coach/comunidade');
 const { inicioSemanaBR } = require('./body-coach/tempo');
 const { profissionais, vinculoDe, podeEditar, meusAlunos, marcaLimpa, marcarConvite } = require('./body-coach/profissionais');
@@ -325,6 +326,8 @@ async function executar(body, uid, db, ctx = {}) {
   { const r3 = await leva3(body, uid, db, eu); if (r3) return r3; }
   // Agenda do coach: horários fixos e avulsos dos alunos; o aluno vê os próximos dele.
   { const rh = await horarios(body, uid, db, eu); if (rh) return rh; }
+  // Hábitos passados pelo coach: o aluno marca no dia, o coach vê a adesão.
+  { const rb = await habitos(body, uid, db, eu); if (rb) return rb; }
 
   // Grava a ficha ou a dieta no perfil do aluno e avisa na conversa (usado ao montar para um aluno e ao aplicar um modelo).
   const gravarPrescricao = async (aluno, tipo, valor) => {
