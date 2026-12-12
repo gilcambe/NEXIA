@@ -7,6 +7,7 @@ import DailyCheckIn from './components/DailyCheckIn';
 import TodayCard from './components/TodayCard';
 import MeuPersonal from './components/MeuPersonal';
 import HabitosHoje from './components/HabitosHoje';
+import CheckinSemana from './components/CheckinSemana';
 import AvisoAnamnese from './components/AvisoAnamnese';
 import AgenteDia from './components/AgenteDia';
 import ChegouAcademia from './components/ChegouAcademia';
@@ -102,6 +103,7 @@ export default function Home() {
 
       <MeuPersonal />
       <HabitosHoje />
+      <CheckinSemana />
       <TodayCard />
 
       <div className="grid grid-cols-3 gap-2" data-testid="atalhos-hoje">
