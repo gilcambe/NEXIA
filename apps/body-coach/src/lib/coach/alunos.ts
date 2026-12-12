@@ -24,5 +24,17 @@ export const salvarFicha = (aluno: string, ficha: FichaCoach | null) =>
 export const salvarDieta = (aluno: string, plano: Pick<PlanoAlimentar, 'refeicoes' | 'totais' | 'extras'> | null) =>
   chatApi<{ ok: true }>(plano ? { acao: 'dieta_salvar', com: aluno, plano } : { acao: 'dieta_salvar', com: aluno, remover: true });
 
+// Depoimento do aluno sobre o coach: nota 1–5, texto até 280, só aparece na loja depois que o coach aprova.
+export interface Depoimento {
+  id?: string; coachUid?: string; nome: string; nota: number; texto: string;
+  aprovado?: boolean; em?: number | null;
+}
+export const meuDepoimento = (coachUid: string) => chatApi<{ depoimento: Depoimento | null }>({ acao: 'depoimento_meu', coachUid });
+export const salvarDepoimento = (coachUid: string, nota: number, texto: string) =>
+  chatApi<{ ok: true; depoimento: Depoimento }>({ acao: 'depoimento_salvar', coachUid, nota, texto });
+export const apagarDepoimento = (coachUid: string) => chatApi<{ ok: true }>({ acao: 'depoimento_apagar', coachUid });
+export const depoimentosPendentes = () => chatApi<{ depoimentos: Depoimento[] }>({ acao: 'depoimentos_pendentes' });
+export const aprovarDepoimento = (id: string, ok = true) => chatApi<{ ok: true; aprovado: boolean }>({ acao: 'depoimento_aprovar', id, ok });
+
 // Quem precisa de atenção: 3 dias ou mais sem treinar (ou nunca treinou).
 export const sumiu = (a: LinhaAluno) => a.diasSemTreinar == null || a.diasSemTreinar >= 3;
