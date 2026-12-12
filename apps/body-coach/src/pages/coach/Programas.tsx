@@ -4,6 +4,7 @@ import { apagarPrograma, linkDaLoja, listarProgramas, marcarPremio, participante
 import { listarModelos, type ModeloResumo } from '@/lib/coach/equipe';
 import { reais } from '@/lib/ferramentas/pix';
 import { confirmar } from '../../lib/dialogo';
+import ModulosCurso from './components/ModulosCurso';
 
 const campo = 'w-full rounded-lg border border-background-200 bg-background-50 px-2.5 py-2 text-sm text-foreground-900 outline-none focus:border-primary-300';
 const VAZIO: Partial<Programa> = { tipo: 'programa', titulo: '', descricao: '', preco: 0, semanas: 8, ficha: '', dieta: null, ativo: true, video: '', dias: 30, metaTreinos: 20, premio: '' };
@@ -29,7 +30,7 @@ export default function Programas() {
   const salvar = async () => {
     if (!editando) return;
     setSalvando(true); setErro('');
-    try { await salvarPrograma(editando); setEditando(null); setMsg(`${editando.tipo === 'aula' ? 'Aula salva' : editando.tipo === 'video' ? 'Vídeo salvo' : editando.tipo === 'desafio' ? 'Desafio salvo' : 'Programa salvo'}. Já aparece na sua loja.`); await carregar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    try { await salvarPrograma(editando); setEditando(null); setMsg(`${editando.tipo === 'aula' ? 'Aula salva' : editando.tipo === 'video' ? 'Vídeo salvo' : editando.tipo === 'desafio' ? 'Desafio salvo' : editando.tipo === 'curso' ? 'Curso salvo' : 'Programa salvo'}. Já aparece na sua loja.`); await carregar(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     catch (e) { setErro((e as Error).message); } finally { setSalvando(false); }
   };
 
@@ -71,6 +72,7 @@ export default function Programas() {
             {(!editando.tipo || editando.tipo === 'programa') && <label className="text-xs font-semibold text-foreground-600">Duração (semanas)<input type="number" min={1} max={52} value={editando.semanas} onChange={(e) => setEditando({ ...editando, semanas: Number(e.target.value) })} className={`${campo} mt-1`} /></label>}
           </div>
           {(editando.tipo === 'aula' || editando.tipo === 'video') && <label className="block text-xs font-semibold text-foreground-600">Link do vídeo (YouTube não listado, Vimeo ou Drive)<input value={editando.video || ''} onChange={(e) => setEditando({ ...editando, video: e.target.value })} placeholder="https://..." className={`${campo} mt-1`} /><span className="font-normal text-foreground-500">O link só aparece para quem pagou, depois que você confirma o Pix.</span></label>}
+          {editando.tipo === 'curso' && <ModulosCurso modulos={editando.modulos ?? []} onChange={(modulos) => setEditando({ ...editando, modulos })} />}
           {editando.tipo === 'desafio' && <div className="grid grid-cols-2 gap-2"><label className="text-xs font-semibold text-foreground-600">Dias<input type="number" min={7} max={90} value={editando.dias || 30} onChange={(e) => setEditando({ ...editando, dias: Number(e.target.value) })} className={`${campo} mt-1`} /></label><label className="text-xs font-semibold text-foreground-600">Meta de treinos<input type="number" min={1} max={90} value={editando.metaTreinos || 20} onChange={(e) => setEditando({ ...editando, metaTreinos: Number(e.target.value) })} className={`${campo} mt-1`} /></label></div>}
           {editando.tipo === 'desafio' && <label className="block text-xs font-semibold text-foreground-600">Prêmio de quem completar<input value={editando.premio || ''} onChange={(e) => setEditando({ ...editando, premio: e.target.value })} maxLength={140} placeholder="ex.: 1 mês grátis ou uma garrafa" className={`${campo} mt-1`} /></label>}
           <label className="block text-xs font-semibold text-foreground-600">Ficha de treino{(editando.tipo || 'programa') !== 'programa' ? ' (opcional)' : ''}<select value={editando.ficha} onChange={(e) => setEditando({ ...editando, ficha: e.target.value })} className={`${campo} mt-1`}>{(editando.tipo || 'programa') !== 'programa' && <option value="">Sem ficha</option>}{fichas.map((m) => <option key={m.id} value={m.id}>{m.nome} ({m.resumo})</option>)}</select></label>

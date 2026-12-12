@@ -4,6 +4,7 @@ import { EXERCICIOS, type Grupo } from '@/lib/exerciseDb';
 import { idDoNome, minutosDoDia, novoExercicio, rascunhoDaFicha, type ExercicioCoach, type FichaCoach } from '@/lib/coach/fichaCoach';
 import { confirmar } from '../../../lib/dialogo';
 import VideoDoCoach from '@/components/feature/VideoDoCoach';
+import { TECNICAS_AVANCADAS, type TecnicaAvancada } from '@/lib/tecnicas';
 
 const GRUPOS: { id: Grupo; nome: string }[] = [
   { id: 'peito', nome: 'Peito' }, { id: 'costas', nome: 'Costas' }, { id: 'ombros', nome: 'Ombros' }, { id: 'biceps', nome: 'Bíceps' },
@@ -123,7 +124,7 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
               <div className="flex items-center justify-between gap-2">
                 <button type="button" onClick={() => setAberto(aberto === j ? null : j)} aria-expanded={aberto === j} className="min-w-0 flex-1 text-left leading-tight">
                   <span className="block truncate text-sm font-semibold text-foreground-950">{j + 1}. {x.nome}</span>
-                  <span className="block truncate text-xs text-foreground-500">{x.series} × {x.reps || '—'} · {fmtDescanso(x.descanso)}{x.carga ? ` · ${x.carga}` : ''}{x.obs ? ` · ${x.obs}` : ''} <i className={`ri-pencil-line ml-0.5 ${aberto === j ? 'text-primary-600' : ''}`}></i></span>
+                  <span className="block truncate text-xs text-foreground-500">{x.biset && j < d.exercicios.length - 1 ? '🔗 bi-set · ' : ''}{x.series} × {x.reps || '—'} · {fmtDescanso(x.descanso)}{x.carga ? ` · ${x.carga}` : ''}{x.tecnica ? ` · ${TECNICAS_AVANCADAS.find((t) => t.id === x.tecnica)?.nome}` : ''}{x.cadencia ? ` · ${x.cadencia}` : ''}{x.obs ? ` · ${x.obs}` : ''} <i className={`ri-pencil-line ml-0.5 ${aberto === j ? 'text-primary-600' : ''}`}></i></span>
                 </button>
                 <div className="flex shrink-0 gap-1">
                   <button type="button" onClick={() => { moverEx(j, j - 1); setAberto(null); }} disabled={j === 0} aria-label={`Subir ${x.nome}`} className="rounded p-1 text-foreground-600 disabled:opacity-30"><i className="ri-arrow-up-line"></i></button>
@@ -153,6 +154,23 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
                   <input value={x.obs} onChange={(e) => mudarEx(j, { obs: e.target.value })} maxLength={200} placeholder="ex.: descida em 3 segundos" className={`${campo} mt-0.5`} aria-label={`Observação de ${x.nome}`} />
                 </label>
               </div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <label className="text-xs font-semibold text-foreground-500">Técnica na última série
+                  <select value={x.tecnica ?? ''} onChange={(e) => mudarEx(j, { tecnica: e.target.value as TecnicaAvancada | '' })} className={`${campo} mt-0.5`} aria-label={`Técnica de ${x.nome}`}>
+                    <option value="">Nenhuma</option>
+                    {TECNICAS_AVANCADAS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs font-semibold text-foreground-500">Cadência
+                  <input value={x.cadencia ?? ''} onChange={(e) => mudarEx(j, { cadencia: e.target.value.replace(/[^0-9xX-]/g, '').slice(0, 9) })} placeholder="ex.: 3-0-1" className={`${campo} mt-0.5`} aria-label={`Cadência de ${x.nome}`} />
+                </label>
+              </div>
+              {j < d.exercicios.length - 1 && (
+                <label className="mt-2 flex items-center gap-2 text-xs font-semibold text-foreground-700">
+                  <input type="checkbox" checked={!!x.biset} onChange={(e) => mudarEx(j, { biset: e.target.checked })} data-testid="ficha-biset" />
+                  Bi-set com {d.exercicios[j + 1].nome} (sem descanso entre os dois)
+                </label>
+              )}
               <button type="button" onClick={() => setVideo({ id: x.id, nome: x.nome })} className="mt-2 w-full rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700" data-testid="ficha-video">
                 <i className="ri-video-line mr-1"></i>Vídeo do exercício: assistir, gravar ou enviar o seu
               </button>

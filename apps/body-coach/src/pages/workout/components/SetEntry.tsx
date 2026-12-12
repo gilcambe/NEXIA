@@ -48,6 +48,7 @@ export default function SetEntry({
   acaoAoLado,
   ajustes = false,
   metaSobra = null,
+  tecnicaInicial,
 }: {
   minWeight: number;
   maxWeight: number;
@@ -63,6 +64,8 @@ export default function SetEntry({
   ajustes?: boolean;
   // "Deixe N sobrando" da ficha: aparece como meta na pergunta de quantas ainda dava.
   metaSobra?: number | null;
+  // Técnica que o coach pediu para esta série (ex.: drop-set na última): já vem marcada.
+  tecnicaInicial?: TecnicaAvancada;
 }) {
   const [modo, setModo] = useState(() => modoSalvo(exercicio, weightUnit === 'kg/lado'));
   const mudarModo = (m: { porLado: boolean; unilateral: boolean }) => { setModo(m); try { localStorage.setItem(chaveModo(exercicio), JSON.stringify(m)); } catch { /* sem armazenamento */ } };
@@ -72,7 +75,8 @@ export default function SetEntry({
   const [rir, setRir] = useState(metaSobra ?? 2);
   const [nota, setNota] = useState('');
   const [anotando, setAnotando] = useState(false);
-  const [tecnica, setTecnica] = useState<Tecnica>('normal');
+  const [tecnica, setTecnica] = useState<Tecnica>(tecnicaInicial ?? 'normal');
+  useEffect(() => { setTecnica(tecnicaInicial ?? 'normal'); }, [tecnicaInicial]);
 
   const tempo = ehPorTempo(exercicio);
   // Campo vazio usa o que aparece nele (a última série ou o alvo): o número na tela é o que vale.
@@ -146,6 +150,7 @@ export default function SetEntry({
             </span>
           </label>
         </div>
+        {!ajustes && tecnicaInicial && tecnica !== 'normal' && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-secondary-100 px-2.5 py-1 text-xs font-semibold text-secondary-800" data-testid="tecnica-do-coach"><i className="ri-flashlight-line"></i>Coach pediu: {TECNICAS.find((t) => t.id === tecnica)?.nome} nesta série</p>}
         {ajustes && <div className="mt-2 flex flex-wrap items-center gap-1.5" data-testid="ajustes-serie">
           <button type="button" onClick={() => mudarModo({ ...modo, porLado: !modo.porLado })} aria-pressed={modo.porLado} data-testid="carga-lado" className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${modo.porLado ? 'border-primary-500 bg-primary-100 text-primary-800' : 'border-background-300 text-foreground-600'}`}>{modo.porLado ? 'Carga de cada lado' : 'Carga total'}</button>
           <button type="button" onClick={() => mudarModo({ ...modo, unilateral: !modo.unilateral })} aria-pressed={modo.unilateral} data-testid="carga-unilateral" className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${modo.unilateral ? 'border-primary-500 bg-primary-100 text-primary-800' : 'border-background-300 text-foreground-600'}`}>{modo.unilateral ? 'Unilateral' : 'Bilateral'}</button>

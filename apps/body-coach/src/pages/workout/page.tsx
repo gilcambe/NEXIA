@@ -734,6 +734,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
                 targetReps={exercise.targetReps}
                 ajustes={maisOpcoes}
                 metaSobra={ehPorTempo(exercise.name) ? null : rirDaNota(exercise.note)}
+                tecnicaInicial={exercise.tecnicaCoach && currentSets.length === exercise.targetSets - 1 ? exercise.tecnicaCoach : undefined}
                 sugestao={exercise.sets.length === 0 && !ehPorTempo(exercise.name) ? sugerirCarga(historicoSeries[exercise.name], exercise.targetReps) : null}
                 ultima={(() => { const l = currentSets[currentSets.length - 1] ?? exercise.sets[exercise.sets.length - 1]; return l ? { weight: l.weight, reps: l.reps } : null; })()}
                 acaoAoLado={

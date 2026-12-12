@@ -157,6 +157,10 @@ function fichaLimpa(f) {
       descanso: numEntre(x && x.descanso, 0, 600, 90),
       carga: limpa(x && x.carga, 16),
       obs: limpa(x && x.obs, 200),
+      // Técnicas do coach (12/12/2026): bi-set com o próximo, técnica na última série e cadência.
+      ...(x && x.biset === true ? { biset: true } : {}),
+      ...(x && ['drop', 'restpause', 'cluster', 'negativa'].includes(x.tecnica) ? { tecnica: x.tecnica } : {}),
+      ...(x && /^[0-9xX]{1,2}(-[0-9xX]{1,2}){1,3}$/.test(String(x.cadencia || '')) ? { cadencia: String(x.cadencia) } : {}),
     })).filter((x) => x.nome),
   })).filter((d) => d.exercicios.length);
   if (!dias.length) return null;
@@ -321,7 +325,7 @@ async function executar(body, uid, db, ctx = {}) {
   if (acao && acao.startsWith('push_')) { const r = await acoesPush(body, uid, db); if (r) return r; }
 
   // Comprar um programa na loja de um coach: quem compra pode ainda não ter escolhido aluno/coach.
-  if (['compra_criar', 'compra_avisar', 'compras_minhas'].includes(acao)) return negocio(body, uid, db, eu || {}, {});
+  if (['compra_criar', 'compra_avisar', 'compras_minhas', 'curso_marcar'].includes(acao)) return negocio(body, uid, db, eu || {}, {});
 
   if (!eu) return [409, { error: 'Antes, escolha se você é aluno ou coach.' }];
   // 3ª leva: produtos (B42), parcerias (B45), empresas (B46), fidelidade (B48).
