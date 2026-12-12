@@ -8,6 +8,7 @@ import TodayCard from './components/TodayCard';
 import MeuPersonal from './components/MeuPersonal';
 import HabitosHoje from './components/HabitosHoje';
 import CheckinSemana from './components/CheckinSemana';
+import TermoAceite from './components/TermoAceite';
 import AvisoAnamnese from './components/AvisoAnamnese';
 import AgenteDia from './components/AgenteDia';
 import ChegouAcademia from './components/ChegouAcademia';
@@ -101,6 +102,7 @@ export default function Home() {
         </ol>
       </section>
 
+      <TermoAceite />
       <MeuPersonal />
       <HabitosHoje />
       <CheckinSemana />

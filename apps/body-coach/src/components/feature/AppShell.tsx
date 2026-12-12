@@ -51,6 +51,7 @@ const coachItems = [
   { to: '/coach/alunos', label: 'Meus alunos', icon: 'ri-team-line' },
   { to: '/coach/agenda', label: 'Agenda', icon: 'ri-calendar-schedule-line' },
   { to: '/coach/checkin', label: 'Check-in semanal', icon: 'ri-survey-line' },
+  { to: '/coach/termo', label: 'Termo e contrato', icon: 'ri-quill-pen-line' },
   { to: '/chat', label: 'Conversa', icon: 'ri-chat-3-line' },
   { to: '/coach/evolucao', label: 'Evolução dos alunos', icon: 'ri-line-chart-line' },
   { to: '/coach/modelos', label: 'Modelos de ficha e dieta', icon: 'ri-file-copy-2-line' },
