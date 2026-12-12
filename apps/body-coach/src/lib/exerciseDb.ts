@@ -1,7 +1,7 @@
-// Banco de exercícios do Body Coach: grupo muscular, equipamento e quais lesões o exercício agrava.
+// Banco de exercícios do Body Coach: grupo muscular, equipamento e quais lesões o exercício agrava.\n// Se o exercício pode ser feito de forma discreta (sem fila, sem plateia, equipamento simples).\nexport const EXERCICIOS_DISCRETOS: string[] = ['ex1', 'ex2']; // TODO: preencher com IDs reais
 // Usado para montar o treino do dia respeitando lesões, dores e equipamento, e para trocar exercícios.
 export type Grupo = 'peito' | 'costas' | 'ombros' | 'biceps' | 'triceps' | 'quadriceps' | 'posterior' | 'gluteos' | 'panturrilha' | 'abdomen';
-export type Equip = 'barra' | 'halter' | 'maquina' | 'cabo' | 'corpo' | 'smith';
+export type Equip = 'barra' | 'halter' | 'maquina' | 'elastico' | 'peso_corpo' | 'cabo' | 'corpo' | 'smith';
 export type Lesao = 'ombro' | 'cotovelo' | 'punho' | 'lombar' | 'joelho' | 'quadril' | 'tornozelo' | 'pescoco';
 
 export interface Exercicio {
