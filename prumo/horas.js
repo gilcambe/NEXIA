@@ -49,7 +49,7 @@
           <button class="btn sec" id="horas-csv" type="button" style="margin-top:8px">⬇️ Exportar CSV do mês</button></div>
         <div class="card"><h3 style="margin:0 0 6px">✍️ Lançar horas à mão</h3>
           <label>Cliente</label><select id="hm-cliente">${clientes.filter((c) => c.ativo !== false).map((c) => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div><label>Data</label><input id="hm-data" type="date" value="${hojeLocal()}"></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><div style="grid-column:1/-1"><label>Data</label><input id="hm-data" type="date" value="${hojeLocal()}"></div>
           <div><label>Início</label><input id="hm-ini" type="time" value="09:00"></div><div><label>Fim</label><input id="hm-fim" type="time" value="10:00"></div></div>
           <label>Descrição</label><input id="hm-desc" placeholder="Ex.: suporte Taking">
           <button class="btn" id="hm-salvar" type="button" style="margin-top:8px">Salvar sessão</button></div>
