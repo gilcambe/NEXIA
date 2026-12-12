@@ -44,6 +44,7 @@ const Avisos = carregar(() => import("../pages/avisos/page"));
 const Financeiro = carregar(() => import("../pages/coach/Financeiro"));
 const AgendaCoach = carregar(() => import("../pages/coach/Agenda"));
 const CheckinCoach = carregar(() => import("../pages/coach/Checkin"));
+const TermoCoach = carregar(() => import("../pages/coach/Termo"));
 const Programas = carregar(() => import("../pages/coach/Programas"));
 const Parcerias = carregar(() => import("../pages/coach/Parcerias"));
 const Loja = carregar(() => import("../pages/loja/page"));
@@ -155,6 +156,7 @@ const routes: RouteObject[] = [
       { path: "coach/financeiro", element: <SoPapel papel="coach"><Financeiro /></SoPapel> },
       { path: "coach/agenda", element: <SoPapel papel="coach"><AgendaCoach /></SoPapel> },
       { path: "coach/checkin", element: <SoPapel papel="coach"><CheckinCoach /></SoPapel> },
+      { path: "coach/termo", element: <SoPapel papel="coach"><TermoCoach /></SoPapel> },
       { path: "coach/programas", element: <SoPapel papel="coach"><Programas /></SoPapel> },
       { path: "coach/parcerias", element: <SoPapel papel="coach"><Parcerias /></SoPapel> },
       { path: "feed", element: <Feed /> },
