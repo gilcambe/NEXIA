@@ -73,3 +73,11 @@ test('proximos ordena por data e hora', () => {
   const doc = { fixos: [{ id: 'a', alunoUid: 'x', dia: diaDe(hoje), hora: '18:00' }], avulsos: [{ id: 'b', alunoUid: 'y', data: hoje, hora: '06:00' }] };
   assert.deepEqual(proximos(doc, hoje, 1).map((x) => x.hora), ['06:00', '18:00']);
 });
+
+test('janela livre', () => {
+  const { livreAdicionar, livrePedir } = require('../../netlify/functions/body-coach/horarios.js');
+  let avulsos = livreAdicionar([], hoje, '10:00', 60, 'Academia');
+  assert.equal(avulsos[0].alunoUid, 'LIVRE');
+  avulsos = livrePedir(avulsos, avulsos[0].id, 'aluno1');
+  assert.equal(avulsos[0].alunoUid, 'aluno1');
+});
