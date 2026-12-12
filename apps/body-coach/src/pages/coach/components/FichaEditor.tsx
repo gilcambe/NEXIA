@@ -3,6 +3,7 @@ import { DIVISOES, type Divisao } from '@/lib/dayPlan';
 import { EXERCICIOS, type Grupo } from '@/lib/exerciseDb';
 import { idDoNome, novoExercicio, rascunhoDaFicha, type ExercicioCoach, type FichaCoach } from '@/lib/coach/fichaCoach';
 import { confirmar } from '../../../lib/dialogo';
+import VideoDoCoach from '@/components/feature/VideoDoCoach';
 
 const GRUPOS: { id: Grupo; nome: string }[] = [
   { id: 'peito', nome: 'Peito' }, { id: 'costas', nome: 'Costas' }, { id: 'ombros', nome: 'Ombros' }, { id: 'biceps', nome: 'Bíceps' },
@@ -31,6 +32,7 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
   const [dia, setDia] = useState(0);
   const [escolhendo, setEscolhendo] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null); // só um exercício aberto por vez: a ficha cabe na tela
+  const [video, setVideo] = useState<{ id: string; nome: string } | null>(null); // assistir ou gravar o vídeo do exercício
   const temQuestionario = Object.keys(respostas).some((k) => k !== 'mobility');
 
   if (!ficha) {
@@ -145,6 +147,9 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
                   <input value={x.obs} onChange={(e) => mudarEx(j, { obs: e.target.value })} maxLength={200} placeholder="ex.: descida em 3 segundos" className={`${campo} mt-0.5`} aria-label={`Observação de ${x.nome}`} />
                 </label>
               </div>
+              <button type="button" onClick={() => setVideo({ id: x.id, nome: x.nome })} className="mt-2 w-full rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-xs font-semibold text-primary-700" data-testid="ficha-video">
+                <i className="ri-video-line mr-1"></i>Vídeo do exercício: assistir, gravar ou enviar o seu
+              </button>
               </>)}
             </li>
           ))}
@@ -161,8 +166,10 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
           jaNoTreino={d.exercicios.map((x) => x.id)}
           onFechar={() => setEscolhendo(false)}
           onEscolher={(x) => { mudarDia((y) => ({ ...y, exercicios: [...y.exercicios, x] })); setAberto(d.exercicios.length); setEscolhendo(false); }}
+          onVideo={setVideo}
         />
       )}
+      {video && <JanelaVideo id={video.id} nome={video.nome} onFechar={() => setVideo(null)} />}
 
       {vazios > 0 && <p className="text-xs text-secondary-800">Treino sem exercício não vai para o aluno ({vazios}).</p>}
       <button type="button" disabled={salvando || ficha.dias.every((x) => !x.exercicios.length)} onClick={() => onSalvar(ficha)} className="w-full rounded-xl bg-primary-500 px-4 py-3 text-sm font-semibold text-background-50 disabled:opacity-50 dark:text-foreground-950">
@@ -179,7 +186,23 @@ export default function FichaEditor({ nomeAluno, respostas, inicial, salvando, o
 
 const fmtDescanso = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}min${s % 60 ? ` ${s % 60}s` : ''}` : `${s}s`);
 
-function EscolherExercicio({ jaNoTreino, onEscolher, onFechar }: { jaNoTreino: string[]; onEscolher: (x: ExercicioCoach) => void; onFechar: () => void }) {
+// Vídeo do exercício por cima da ficha: a demonstração (a do coach, se ele gravou) e o botão para gravar ou mandar da galeria.
+function JanelaVideo({ id, nome, onFechar }: { id: string; nome: string; onFechar: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[55] flex items-end justify-center bg-black/70 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Vídeo: ${nome}`} onClick={onFechar} data-testid="ficha-janela-video">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-background-50 p-4 shadow-xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="min-w-0 truncate font-heading text-base font-bold text-foreground-950">{nome}</h3>
+          <button type="button" onClick={onFechar} aria-label="Fechar vídeo" className="rounded-lg p-1 text-foreground-500"><i className="ri-close-line text-xl"></i></button>
+        </div>
+        <VideoDoCoach id={id} nome={nome} className="aspect-video w-full rounded-xl" />
+        <button type="button" onClick={onFechar} className="mt-3 w-full rounded-xl bg-primary-500 py-2.5 text-sm font-semibold text-background-50 dark:text-foreground-950">Voltar para a ficha</button>
+      </div>
+    </div>
+  );
+}
+
+function EscolherExercicio({ jaNoTreino, onEscolher, onFechar, onVideo }: { jaNoTreino: string[]; onEscolher: (x: ExercicioCoach) => void; onFechar: () => void; onVideo: (v: { id: string; nome: string }) => void }) {
   const [busca, setBusca] = useState('');
   const [grupo, setGrupo] = useState<Grupo | ''>('');
   const lista = useMemo(() => EXERCICIOS.filter((x) => (!grupo || x.grupo === grupo) && (!busca || norm(x.nome).includes(norm(busca)))), [busca, grupo]);
@@ -197,8 +220,9 @@ function EscolherExercicio({ jaNoTreino, onEscolher, onFechar }: { jaNoTreino: s
         </div>
         <ul className="mt-2 flex-1 space-y-1.5 overflow-y-auto">
           {lista.map((x) => (
-            <li key={x.id}>
-              <button type="button" onClick={() => onEscolher(novoExercicio(x.id))} className="flex w-full items-center justify-between rounded-xl border border-background-200 px-3 py-2.5 text-left text-sm hover:border-primary-300">
+            <li key={x.id} className="flex items-stretch gap-1.5">
+              <button type="button" onClick={() => onVideo({ id: x.id, nome: x.nome })} aria-label={`Assistir ${x.nome}`} className="shrink-0 rounded-xl border border-background-200 px-2.5 text-primary-600 hover:border-primary-300" data-testid="escolher-assistir"><i className="ri-play-circle-line text-xl"></i></button>
+              <button type="button" onClick={() => onEscolher(novoExercicio(x.id))} className="flex min-w-0 flex-1 items-center justify-between rounded-xl border border-background-200 px-3 py-2.5 text-left text-sm hover:border-primary-300">
                 <span><span className="font-medium text-foreground-900">{x.nome}</span><span className="block text-xs text-foreground-500">{GRUPOS.find((g) => g.id === x.grupo)?.nome}{jaNoTreino.includes(x.id) ? ' · já está no treino' : ''}</span></span>
                 <i className="ri-add-circle-line text-lg text-primary-500"></i>
               </button>
