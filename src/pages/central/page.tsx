@@ -21,7 +21,7 @@ import { BotaoAvisar } from "./Painel";
 import { Compacto, Grupo, useCelular } from "./celular";
 import CascaKernex from "./kernex/Casca";
 
-// Central Kernex: painel de controle de toda a Kernex. No computador, menu lateral + cabeçalho; no celular, app com barra de abas embaixo e uma tela por assunto.
+// Central Kernex: painel de controle de toda a Kernex.
 const ABAS: { id: Aba; nome: string; frase: string; icone: string }[] = [
   { id: "inicio", nome: "Início", frase: "Visão geral", icone: "inicio" },
   { id: "falta", nome: "O que falta", frase: "Andamento de tudo", icone: "prs" },
@@ -44,10 +44,9 @@ const DO_MAIS: Aba[] = ["clientes", "prs", "dinheiro", "divulgar"];
 
 const ACESSO_RAPIDO = [
   { nome: "Abrir Cortex", href: "/cortex-app", logo: "/central/logos/cortex.svg" },
-  { nome: "Abrir Vault", href: "/projetos", logo: null },
+  { nome: "Abrir Projetos", href: "/projetos", logo: null },
   { nome: "Abrir GitHub", href: "https://github.com/gilcambe/nexia", logo: "/central/logos/github.svg" },
   { nome: "Abrir Firebase", href: "https://console.firebase.google.com/project/nexia-c8710", logo: "/central/logos/firebase.svg" },
-  { nome: "Abrir Cloudflare", href: "https://dash.cloudflare.com/", logo: "/central/logos/cloudflare.svg" },
 ];
 
 export default function CentralPage() {
@@ -61,14 +60,10 @@ export default function CentralPage() {
   const [carregando, setCarregando] = useState(false);
   const [conferidoEm, setConferidoEm] = useState<string | null>(null);
   const celular = useCelular();
-  const [busca, setBusca] = useState("");
-  // Alerta aberto: undefined = fechado; null = lista de todos; número = um alerta.
+  const [busca, setBusca] = useState(() => sessionStorage.getItem("central-busca") || "");
   const [alerta, setAlerta] = useState<number | null | undefined>(undefined);
   const [versaoNova, setVersaoNova] = useState(false);
-  // Decidido 1 vez ao abrir. Só ?antiga=1 (ou o link de Conectar IAs, #sistema) abre a antiga.
-  // 09/11: o dono abria /central#inicio (o # que a antiga grava no endereço) e caía sempre na antiga.
   const [antiga] = useState(() => new URLSearchParams(location.search).get("antiga") === "1" || location.hash === "#sistema");
-  // Na nova, tira o # velho do endereço para o favorito do navegador ficar /central.
   useEffect(() => { if (!antiga && location.hash) history.replaceState(null, "", location.pathname + location.search); }, [antiga]);
   const [claro, setClaro] = useState<boolean>(() => {
     try {
@@ -152,6 +147,7 @@ export default function CentralPage() {
   const buscar2 = (texto: string) => {
     setBusca(texto);
     try { sessionStorage.setItem("central-busca", texto); } catch { /* sem storage */ }
+    location.hash = "#clientes";
     if (texto.trim()) ir("clientes");
   };
 
@@ -179,7 +175,7 @@ export default function CentralPage() {
       <div className="px-5 mt-6 text-xs font-medium text-slate-500">Acesso rápido</div>
       <div className="px-3 mt-2 space-y-0.5">
         {ACESSO_RAPIDO.map((l) => (
-          <a key={l.nome} href={l.href} target={l.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer"
+          <a key={l.nome} href={l.href} target="_blank" rel="noopener noreferrer"
             className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
             {l.logo ? <img src={l.logo} alt="" className="w-5 h-5" /> : <Icone nome="vault" className="w-5 h-5 text-emerald-600" />}
             {l.nome}
@@ -215,8 +211,12 @@ export default function CentralPage() {
 
   return (
     <div className={`${claro ? "central-claro bg-slate-50 text-slate-900" : "bg-[#0a0a0f] text-slate-100"} min-h-screen font-display antialiased pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0`}>
+      {/* Menu lateral fixo (desktop) */}
       <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 overflow-y-auto z-20">{MenuLateral}</aside>
+
+      {/* Conteúdo à direita do menu */}
       <div className="lg:pl-64">
+        {/* Cabeçalho */}
         <header className="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200">
           <div className="flex items-center gap-3 px-4 lg:px-8 h-16">
             {(DO_MAIS.includes(aba) || (aba !== "inicio" && aba !== "mais")) && (
@@ -230,13 +230,13 @@ export default function CentralPage() {
             <a href="/central" className="shrink-0 rounded-xl bg-indigo-600 text-[#fff] px-3 h-10 inline-flex items-center text-sm font-semibold" data-testid="central-ir-nova">Abrir a Central nova</a>
             <label className="hidden md:flex flex-1 max-w-xl items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 h-10 text-slate-400">
               <Icone nome="busca" className="w-5 h-5" />
-              <input value={busca} onChange={(e) => setBusca(e.target.value)} onKeyDown={(e) => e.key === "Enter" && buscar2(busca)}
+              <input value={busca} onChange={(e) => buscar2(e.target.value)}
                 placeholder="Buscar tenants, serviços, clientes…" className="flex-1 bg-transparent outline-none text-sm text-slate-700" data-testid="central-busca" />
             </label>
             <div className="hidden lg:flex ml-auto items-center gap-2 rounded-xl border border-slate-200 px-3 py-1.5" data-testid="central-estado">
               <span className={`w-2.5 h-2.5 rounded-full ${carregando && !conferidoEm ? "bg-slate-300" : vermelho ? "bg-red-500" : avisos.length ? "bg-amber-400" : "bg-emerald-500"}`} />
               <span className="leading-tight">
-                <span className="block text-xs font-medium text-slate-700">{carregando && !conferidoEm ? "Conferindo…" : vermelho ? "Algo parou" : avisos.length ? `${avisos.length} pontos de atenção` : "Sistema online"}</span>
+                <span className="block text-xs font-medium text-slate-700">{carregando && !conferidoEm ? "Conferindo…" : avisos.length ? `${avisos.length} coisas precisam de você` : "Tudo funcionando"}</span>
                 <span className="block text-[11px] text-slate-400">Atualizado {haQuanto(conferidoEm)}</span>
               </span>
             </div>
@@ -244,17 +244,18 @@ export default function CentralPage() {
               <Icone nome="sino" className="w-6 h-6" />
               {avisos.length > 0 && <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[#fff] text-[10px] leading-4 text-center">{avisos.length}</span>}
             </button>
-            <button onClick={alternarTema} className="p-2 text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg hover:bg-slate-100" aria-label={claro ? "Ativar tema escuro" : "Ativar tema claro"} data-testid="central-tema">
-              <span className="text-base leading-none">{claro ? "🌙" : "☀️"}</span>
-            </button>
             <div className="hidden sm:flex items-center gap-2">
               <span className="w-9 h-9 rounded-full bg-slate-800 text-[#fff] flex items-center justify-center text-sm font-semibold">{(user?.email || "?").charAt(0).toUpperCase()}</span>
               <span className="hidden xl:block text-sm text-slate-700 max-w-[180px] truncate">{user?.email}</span>
+              <button onClick={alternarTema} className="p-2 text-slate-600 hover:text-slate-900 cursor-pointer rounded-lg hover:bg-slate-100" aria-label={claro ? "Ativar tema escuro" : "Ativar tema claro"} data-testid="central-tema">
+                <span className="text-base leading-none">{claro ? "🌙" : "☀️"}</span>
+              </button>
             </div>
           </div>
         </header>
 
-        <main className="px-4 lg:px-8 py-6 max-w-7xl">
+        {/* Área principal */}
+        <main className="px-4 lg:px-8 py-6 max-w-7xl mx-auto">
           {!authLoading && !user && (
             <p className="text-slate-500">Faça <button className="text-indigo-600 underline cursor-pointer" onClick={() => navigate("/login")}>login</button> como administrador para abrir a Central.</p>
           )}
@@ -275,7 +276,7 @@ export default function CentralPage() {
                   </Grupo>
                   <Grupo titulo="Acesso rápido">
                     {ACESSO_RAPIDO.map((l) => (
-                      <a key={l.nome} href={l.href} target={l.href.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3.5 bg-white active:bg-slate-50">
+                      <a key={l.nome} href={l.href} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3.5 bg-white active:bg-slate-50">
                         <span className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center shrink-0">{l.logo ? <img src={l.logo} alt="" className="w-6 h-6" /> : <Icone nome="vault" className="w-6 h-6 text-emerald-600" />}</span>
                         <span className="flex-1 text-[15px] font-medium text-slate-900">{l.nome}</span>
                         <Icone nome="externo" className="w-4 h-4 text-slate-300" />
