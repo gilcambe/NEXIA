@@ -25,10 +25,10 @@
 
   /** Cartão "Previsto" com a receber e a pagar (itens vêm do servidor). Vazio se não há nada previsto. */
   function cartao(itens, titulo) {
-    const lista = Array.isArray(itens) ? itens : [];
-    if (!lista.length) return '';
-    return `<div class="card" id="prv-cartao"><b>${esc(titulo || 'Previsto')}</b><div class="fraco">Ainda não aconteceu: só conta quando cair.</div>${lista.map(linha).join('')}</div>`;
-  }
+  const lista = Array.isArray(itens) ? itens : [];
+  if (!lista.length) return '';
+  return `<div class="card" id="prv-cartao"><b>${esc(titulo || 'Previsto')}</b><div class="fraco">Ainda não aconteceu: só conta quando cair.</div>${lista.map(linha).join('')}</div>`;
+}
 
   /** Liga os botões [data-prv] dentro de el. Confere se o botão existe antes de ligar. */
   function ligar(el) {
