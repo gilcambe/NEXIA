@@ -1,6 +1,8 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import type { Macros, PlanoAlimentar, RefeicaoPlano } from '@/lib/planoAlimentar';
 import { confirmar } from '../../../lib/dialogo';
+import { perguntar } from '@/lib/coachAI';
+import { planoDoJson } from '@/lib/dietaDoJson';
 
 export type Plano = Pick<PlanoAlimentar, 'refeicoes' | 'totais' | 'extras'>;
 // sem largura: quem usa escolhe (w-full na maioria; na linha do alimento o nome estica e a quantidade fica fixa)
@@ -35,17 +37,25 @@ export default function DietaEditor({ nomeAluno, inicial, salvando, onSalvar, on
     if (!f) return;
     setErro(''); setLendo(true);
     try {
-      const { lerPlanoPdf } = await import('@/lib/planoAlimentarPdf');
-      const p = await lerPlanoPdf(f);
-      if (!p.refeicoes.length) throw new Error('vazio');
-      setPlano({ refeicoes: p.refeicoes, totais: p.totais, extras: p.extras });
+      // 1º: PDF dos sistemas de nutrição (leitura exata). 2º: qualquer PDF, foto ou print, lido pela IA.
+      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+        const { lerPlanoPdf } = await import('@/lib/planoAlimentarPdf');
+        const p = await lerPlanoPdf(f).catch(() => null);
+        if (p?.refeicoes.length) { setPlano({ refeicoes: p.refeicoes, totais: p.totais, extras: p.extras }); return; }
+      }
+      const { textoDoArquivo } = await import('@/lib/avaliacao/lerArquivo');
+      const texto = (await textoDoArquivo(f, () => undefined)).trim();
+      if (texto.replace(/[^a-zA-ZÀ-ÿ]/g, '').length < 20) throw new Error('curto');
+      const p = planoDoJson(await perguntar('nutrologo', texto.slice(0, 12000), {}, undefined, undefined, 'dieta'), 'Plano');
+      if (!p?.refeicoes.length) throw new Error('vazio');
+      setPlano({ refeicoes: p.refeicoes, totais: p.totais, extras: p.extras ?? [] });
     } catch {
-      setErro('Não consegui ler as refeições deste PDF. Use o PDF do plano alimentar exportado pelo sistema de nutrição, ou monte à mão.');
+      setErro('Não consegui ler a dieta deste arquivo. Tente uma foto mais nítida ou o PDF original, ou monte à mão.');
     } finally {
       setLendo(false);
     }
   };
-  const entrada = <input ref={arquivo} type="file" accept="application/pdf,.pdf" className="hidden" onChange={importar} data-testid="dieta-pdf" />;
+  const entrada = <input ref={arquivo} type="file" className="hidden" onChange={importar} data-testid="dieta-pdf" />;
 
   if (!plano) {
     return (
@@ -56,7 +66,7 @@ export default function DietaEditor({ nomeAluno, inicial, salvando, onSalvar, on
           <i className="ri-restaurant-line mr-1"></i>Montar com 5 refeições
         </button>
         <button type="button" onClick={() => arquivo.current?.click()} disabled={lendo} className="w-full rounded-xl border border-background-200 bg-background-50 px-4 py-3 text-sm font-semibold text-foreground-700 disabled:opacity-60">
-          <i className={lendo ? 'ri-loader-4-line mr-1 animate-spin' : 'ri-file-upload-line mr-1'}></i>{lendo ? 'Lendo o PDF...' : 'Importar PDF da nutricionista'}
+          <i className={lendo ? 'ri-loader-4-line mr-1 animate-spin' : 'ri-file-upload-line mr-1'}></i>{lendo ? 'Lendo o arquivo...' : 'Importar dieta (PDF, foto ou print)'}
         </button>
         {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
         {entrada}
