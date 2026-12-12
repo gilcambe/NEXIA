@@ -13,12 +13,30 @@ async function acoesAvaliacoes(body, uid, db, ctx = {}, eu = null) {
   if (acao === 'avaliar') {
     const estrelas = Math.round(Number(body.estrelas));
     if (!(estrelas >= 1 && estrelas <= 5)) return [400, { error: 'Escolha de 1 a 5 estrelas.' }];
-    const texto = limpa(body.texto, 400);
+    
+    // Regra: 30+ dias com coach
+    const vinculo = await db.collection('bc_vinculos').doc(uid).get();
+    const v = vinculo.data() || {};
+    if (!v.data || (Date.now() - v.data < 30 * 24 * 60 * 60 * 1000)) {
+        return [403, { error: 'Você precisa estar com seu coach há pelo menos 30 dias para avaliar.' }];
+    }
+
+    const texto = limpa(body.texto, 280);
     const publicar = body.publicar === true && estrelas >= 4;
     const antes = (await col.doc(uid).get()).data?.() || {};
-    // trocou o texto ou a nota: volta para o admin aprovar de novo
-    const aprovado = !!antes.aprovado && antes.texto === texto && antes.estrelas === estrelas && antes.publicar === publicar;
-    const a = { estrelas, texto, publicar, aprovado, nome: limpa((eu && eu.nome) || body.nome, 60), papel: (eu && eu.papel) || 'aluno', em: Date.now() };
+    
+    // Coach precisa aprovar (não mais apenas o admin, ou admin aprova o que o coach validou)
+    const aprovado = false; 
+    const a = { 
+        estrelas, 
+        texto, 
+        publicar, 
+        aprovado, 
+        nome: limpa((eu && eu.nome) || body.nome, 60), 
+        papel: 'aluno', 
+        coachId: v.coachId,
+        em: Date.now() 
+    };
     await col.doc(uid).set(a);
     return [200, { ok: true }];
   }
