@@ -18,6 +18,7 @@ import { apiOuGuardar, gravarOuGuardar } from '@/lib/pendentes';
 import PreTreinoCoach from './components/PreTreinoCoach';
 import PreTreino from './components/PreTreino';
 import MusicaTreino from './components/MusicaTreino';
+import CheckinAcademia from './components/CheckinAcademia';
 import EntretenimentoTreino from './components/EntretenimentoTreino';
 import { minutosDoTexto } from '@/lib/entretenimento';
 import GravarParaCoach from '@/components/feature/GravarParaCoach';
@@ -548,6 +549,7 @@ function WorkoutFlow({ session, lesoes = [], avisos = [], origem, inicial, onSes
       )}
       <div className="space-y-2">
         {phase === 'PRE_SESSION' && <MusicaTreino variante="cartao" />}
+        {phase === 'PRE_SESSION' && <CheckinAcademia />}
         {phase !== 'SESSION_COMPLETE' && phase !== 'SESSION_REVIEW' && <MonitorCardiaco compacto soConectado={phase !== 'PRE_SESSION' && phase !== 'WARMUP' && !ferramentas} />}
         {phase === 'PRE_SESSION' && (
           <div className="rounded-2xl border border-background-200 bg-background-50 p-4 sm:p-6">
