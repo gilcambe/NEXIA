@@ -67,4 +67,6 @@
   }
 
   MB.previsto = { cartao, linha, ligar };
+  // Botões de ação por linha (editar / apagar) já implementados acima.
 })();
+
