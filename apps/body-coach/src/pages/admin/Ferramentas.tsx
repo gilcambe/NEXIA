@@ -18,6 +18,8 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
   // Feedback local ao lado do botão clicado
   const [presenteandoDia, setPresenteandoDia] = useState<number | null>(null);
   const [statusPresente, setStatusPresente] = useState<{ dia?: number; tipo: 'ok' | 'erro'; texto: string } | null>(null);
+  const [criandoConvite, setCriandoConvite] = useState(false);
+  const [statusConvite, setStatusConvite] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   const valido = emailValido(email);
   const dicaEmail = !valido ? 'digite um e-mail válido' : undefined;
@@ -27,8 +29,13 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
     setPresenteandoDia(dias);
     setStatusPresente(null);
     try {
-      await fazer({ acao: 'dono_presente', email: email.trim(), dias }, `Presente de ${dias} dias enviado para ${email.trim()}.`);
-      setStatusPresente({ dia: dias, tipo: 'ok', texto: `Presente de ${dias} dias enviado com sucesso!` });
+      if (dias === 0) {
+        await fazer({ acao: 'dono_isentar_email', email: email.trim(), isento: true }, `Isenção vitalícia aplicada para ${email.trim()}.`);
+        setStatusPresente({ dia: 0, tipo: 'ok', texto: 'Isenção vitalícia enviada com sucesso!' });
+      } else {
+        await fazer({ acao: 'dono_presente', email: email.trim(), dias }, `Presente de ${dias} dias enviado para ${email.trim()}.`);
+        setStatusPresente({ dia: dias, tipo: 'ok', texto: `Presente de ${dias} dias enviado com sucesso!` });
+      }
     } catch (err: unknown) {
       const msgErro = err instanceof Error ? err.message : 'Erro ao presentear';
       setStatusPresente({ dia: dias, tipo: 'erro', texto: msgErro });
@@ -37,11 +44,25 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
     }
   }
 
+  async function handleConviteVitalicio() {
+    setCriandoConvite(true);
+    setStatusConvite(null);
+    try {
+      await fazer({ acao: 'cupom_convite', dias: 0 }, 'Convite vitalício criado com sucesso.');
+      setStatusConvite({ tipo: 'ok', texto: 'Convite vitalício criado com sucesso!' });
+    } catch (err: unknown) {
+      const msgErro = err instanceof Error ? err.message : 'Erro ao criar convite';
+      setStatusConvite({ tipo: 'erro', texto: msgErro });
+    } finally {
+      setCriandoConvite(false);
+    }
+  }
+
   return (
     <>
       <Card>
         <h2 className="font-semibold text-foreground-900"><i className="ri-gift-line mr-1"></i>Presentear</h2>
-        <p className="text-sm text-foreground-500">A pessoa precisa já ter entrado no app uma vez.</p>
+        <p className="text-sm text-foreground-500">A pessoa pode já ter conta ou receber assim que entrar pela primeira vez.</p>
         <input
           value={email}
           onChange={(e) => {
@@ -54,7 +75,13 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
         />
 
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          {[7, 30, 90, 365].map((d) => (
+          {[
+            { rotulo: '7 dias', dias: 7 },
+            { rotulo: '30 dias', dias: 30 },
+            { rotulo: '90 dias', dias: 90 },
+            { rotulo: '365 dias', dias: 365 },
+            { rotulo: 'Vitalício', dias: 0 },
+          ].map(({ rotulo, dias: d }) => (
             <div key={d} title={dicaEmail} className="inline-flex items-center gap-2">
               <button
                 type="button"
@@ -63,7 +90,7 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
                 onClick={() => void handlePresentear(d)}
                 className={botao}
               >
-                {presenteandoDia === d ? 'Enviando...' : `${d} dias`}
+                {presenteandoDia === d ? 'Enviando...' : rotulo}
               </button>
               {statusPresente?.dia === d && (
                 <div
@@ -77,7 +104,7 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
               )}
             </div>
           ))}
-          {statusPresente && !statusPresente.dia && (
+          {statusPresente && statusPresente.dia === undefined && (
             <div
               className={`flex items-center gap-1.5 text-sm font-medium ${
                 statusPresente.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
@@ -98,9 +125,38 @@ export default function Ferramentas({ cupons, fazer }: { cupons: Cupom[]; fazer:
           <label className="col-span-2 text-sm">Máximo de usos (0 = sem limite)<input value={cupom.maxUsos} onChange={(e) => setCupom({ ...cupom, maxUsos: e.target.value })} inputMode="numeric" className={campo} /></label>
         </div>
         <button disabled={cupom.codigo.length < 3} onClick={() => void fazer({ acao: 'cupom_criar', codigo: cupom.codigo, pct: Number(cupom.pct), dias: Number(cupom.dias), maxUsos: Number(cupom.maxUsos) }, `Cupom ${cupom.codigo} criado.`)} className={`${botao} mt-2 w-full`}>Criar cupom</button>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-background-200 pt-3">
+          <button
+            type="button"
+            disabled={criandoConvite}
+            onClick={() => void handleConviteVitalicio()}
+            className={botao}
+          >
+            {criandoConvite ? 'Gerando...' : 'Gerar convite vitalício (1 uso)'}
+          </button>
+          {statusConvite && (
+            <div
+              className={`flex items-center gap-1.5 text-sm font-medium ${
+                statusConvite.tipo === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+              }`}
+            >
+              <i className={statusConvite.tipo === 'ok' ? 'ri-checkbox-circle-line' : 'ri-error-warning-line'} />
+              <span>{statusConvite.texto}</span>
+            </div>
+          )}
+        </div>
         {cupons.length > 0 && (
           <ul className="mt-3 divide-y divide-background-200 text-sm">
-            {cupons.map((c) => <li key={c.codigo} className="flex justify-between py-2"><b>{c.codigo}</b><span>{c.pct}% · {c.usos}{c.maxUsos ? `/${c.maxUsos}` : ''} usos · até {dataCurta(c.validoAte)}</span></li>)}
+            {cupons.map((c) => (
+              <li key={c.codigo} className="flex justify-between py-2">
+                <b>{c.codigo}</b>
+                <span>
+                  {(c as { vitalicio?: boolean }).vitalicio || (c as { dias?: number }).dias === 0 ? 'Vitalício' : `${c.pct}%`} · {c.usos}
+                  {c.maxUsos ? `/${c.maxUsos}` : ''} usos
+                  {c.validoAte ? ` · até ${dataCurta(c.validoAte)}` : ''}
+                </span>
+              </li>
+            ))}
           </ul>
         )}
       </Card>

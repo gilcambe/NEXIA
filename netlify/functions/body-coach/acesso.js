@@ -57,6 +57,13 @@ async function acessoDe(db, uid, ctx = {}, agora = Date.now()) {
       const isentoDoc = await db.collection('bc_isentos_pendentes').doc(emailNorm).get().catch(() => null);
       const isentoData = isentoDoc && isentoDoc.data ? isentoDoc.data() : null;
       if (isentoData && isentoData.isento !== false) isento = true;
+      const pgDoc = await db.collection('pending_gifts').doc(emailNorm).get().catch(() => null);
+      const pgData = pgDoc && pgDoc.data ? pgDoc.data() : null;
+      if (pgData && !pgData.aplicado) {
+        if (pgData.isento || pgData.vitalicio || pgData.dias === 0) isento = true;
+        else if (pgData.dias > 0) pagoAte = Math.max(pagoAte, agora + Math.round(pgData.dias) * DIA);
+        await db.collection('pending_gifts').doc(emailNorm).set({ aplicado: true, em: agora }, { merge: true }).catch(() => {});
+      }
     }
     const gratisAte = agora + (tipo === 'coach' ? cfg.diasGratisCoach : cfg.diasGratis) * DIA;
     const fim = Math.max(gratisAte, pagoAte);
@@ -309,10 +316,14 @@ async function acoesAdmin(body, db, ctx) {
     const email = typeof body.email === 'string' && body.email.includes('@') ? body.email.trim().toLowerCase() : '';
     if (!alvo && email) {
       await db.collection('bc_isentos_pendentes').doc(email).set({ email, isento: body.isento !== false, em: Date.now() });
+      await db.collection('pending_gifts').doc(email).set({ email, isento: body.isento !== false, vitalicio: true, dias: 0, em: Date.now() });
       return [200, { ok: true, pendente: true, email }];
     }
     if (!alvo) return [404, { error: 'Não achei essa conta.' }];
     await col.doc(alvo).set({ isento: body.isento === true }, { merge: true });
+    if (email) {
+      await db.collection('pending_gifts').doc(email).set({ email, isento: body.isento === true, vitalicio: true, dias: 0, em: Date.now(), aplicado: true });
+    }
     cache.delete(alvo);
     return [200, { ok: true }];
   }
@@ -357,6 +368,7 @@ async function acoesAdmin(body, db, ctx) {
     const snap = await col.where('email', '==', email).limit(1).get();
     if (!snap.docs[0]) {
       await db.collection('bc_presentes_pendentes').doc(email).set({ email, dias, vitalicio, em: Date.now() });
+      await db.collection('pending_gifts').doc(email).set({ email, dias, vitalicio, isento: vitalicio, em: Date.now() });
       return [200, { ok: true, pendente: true, email, dias, vitalicio }];
     }
     const uidAlvo = snap.docs[0].id;
@@ -387,7 +399,7 @@ async function acoesAdmin(body, db, ctx) {
   }
   // Convite com desconto em 2 toques: o dono escolhe "20%", "30 dias grátis" ou "vitalício" e o código nasce sozinho (1 uso, vale 30 dias).
   if (acao === 'cupom_convite') {
-    const vitalicio = body.tipo === 'vitalicio' || body.vitalicio === true || body.valor === 'vitalicio' || (body.tipo === 'dias' && Number(body.valor) === 0);
+    const vitalicio = body.tipo === 'vitalicio' || body.vitalicio === true || body.valor === 'vitalicio' || body.dias === 0 || body.dias === '0' || (body.tipo === 'dias' && Number(body.valor) === 0);
     const dias = body.tipo === 'dias' && !vitalicio;
     const valor = vitalicio ? 0 : Math.round(Number(body.valor) || (dias ? 30 : 20));
     if (!vitalicio && (dias ? !(valor >= 1 && valor <= 90) : !(valor >= 5 && valor <= 90))) return [400, { error: dias ? 'De 1 a 90 dias grátis.' : 'O desconto vai de 5% a 90%.' }];
